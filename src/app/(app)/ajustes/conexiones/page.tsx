@@ -48,6 +48,7 @@ export default async function ConnectionsPage() {
     scopes.some((s) => s.includes("calendar")) && "calendario",
     scopes.some((s) => s.includes("spreadsheets")) && "hojas",
     scopes.some((s) => s.includes("drive")) && "Drive",
+    scopes.some((s) => s.includes("gmail")) && "Gmail",
   ].filter(Boolean);
 
   return (
@@ -55,8 +56,8 @@ export default async function ConnectionsPage() {
       <Tile>
         <TileTitle>Google</TileTitle>
         <p className="text-muted mt-1 text-sm">
-          Para leer tu calendario, la hoja de la nutricionista y los extractos de Drive. Los permisos se dan una sola
-          vez aquí; al entrar en la app ya no se vuelven a pedir.
+          Para leer tu calendario, la hoja de la nutricionista, los extractos de Drive y los correos de MyInvestor. Los
+          permisos se dan una sola vez aquí; al entrar en la app ya no se vuelven a pedir.
         </p>
         <ul className="mt-4 flex flex-col gap-2">
           <Status
