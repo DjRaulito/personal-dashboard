@@ -3,6 +3,7 @@ import Link from "next/link";
 import { clsx } from "clsx";
 import { AllocationBar } from "@/components/investments/charts";
 import { PositionsBoard } from "@/components/investments/positions-board";
+import { MailSync } from "@/components/investments/mail-sync";
 import { PriceRefresher } from "@/components/investments/price-refresher";
 import { buttonClass, Tile, TileTitle } from "@/components/ui";
 import { boardAssets } from "@/lib/investments/board-assets";
@@ -28,9 +29,14 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
-        <PriceRefresher stale={!pf.lastPriceDate || pf.lastPriceDate < pf.today} />
-        <details className="relative ml-auto">
+      <div className="flex flex-wrap items-start gap-2">
+        <div className="self-center">
+          <PriceRefresher stale={!pf.lastPriceDate || pf.lastPriceDate < pf.today} />
+        </div>
+        <div className="ml-auto max-w-sm">
+          <MailSync />
+        </div>
+        <details className="relative">
           <summary
             className={clsx(buttonClass.secondary, "cursor-pointer list-none [&::-webkit-details-marker]:hidden")}
           >

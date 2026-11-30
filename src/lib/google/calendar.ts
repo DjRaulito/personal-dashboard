@@ -4,16 +4,19 @@ import type { DateRange } from "@/lib/calendar/range";
 
 /**
  * Permisos que pedimos a Google al iniciar sesión: leer tu calendario (bloque «Hoy» y Armario),
- * leer hojas de cálculo (la hoja de control de la nutricionista) y leer Drive (los extractos del
- * banco de la carpeta «Extractos»).
+ * leer hojas de cálculo (la hoja de control de la nutricionista), leer Drive (los extractos del
+ * banco de la carpeta «Extractos») y leer Gmail (los correos de operaciones de MyInvestor).
  */
 export const GOOGLE_SCOPES = [
   "https://www.googleapis.com/auth/calendar.readonly",
   "https://www.googleapis.com/auth/spreadsheets.readonly",
   "https://www.googleapis.com/auth/drive.readonly",
+  "https://www.googleapis.com/auth/gmail.readonly",
 ] as const;
 
 export const DRIVE_READ_SCOPE = "https://www.googleapis.com/auth/drive.readonly";
+
+export const GMAIL_READ_SCOPE = "https://www.googleapis.com/auth/gmail.readonly";
 
 export const SHEETS_READ_SCOPE = "https://www.googleapis.com/auth/spreadsheets.readonly";
 

@@ -3,6 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { GMAIL_READ_SCOPE, GoogleAuthError } from "@/lib/google/calendar";
+import { GmailDisabledError } from "@/lib/google/gmail";
+import { getGoogleAccess } from "@/lib/google/server";
+import { syncMyInvestorMail } from "@/lib/investments/mail-sync";
 import { getPortfolio } from "@/lib/investments/server";
 import type { Database } from "@/lib/supabase/database.types";
 import { createClient } from "@/lib/supabase/server";
@@ -409,4 +413,63 @@ export async function deleteAsset(id: string): Promise<{ ok: boolean; message: s
   if (error) return { ok: false, message: "No se pudo borrar." };
   refresh();
   return { ok: true, message: "Activo borrado." };
+}
+
+// ---------------------------------------------------------------------------
+// «Actualizar desde el correo»: compras y ventas de los correos de MyInvestor
+// ---------------------------------------------------------------------------
+
+export interface MailSyncSummary {
+  ok: boolean;
+  message: string;
+  added?: Array<{ date: string; type: "buy" | "sell"; name: string; quantity: number; amountEur: number | null }>;
+  unreadable?: string[];
+}
+
+export async function syncFromMail(): Promise<MailSyncSummary> {
+  const { supabase } = await session();
+  try {
+    const access = await getGoogleAccess();
+    if (access.status === "not_configured") return { ok: false, message: "Google no está configurado en la app." };
+    if (access.status !== "ok" || !access.scopes.includes(GMAIL_READ_SCOPE)) {
+      return {
+        ok: false,
+        message: "Falta el permiso para leer Gmail: pulsa «Reconectar» en Ajustes → Conexiones (una sola vez).",
+      };
+    }
+    const r = await syncMyInvestorMail(supabase, access.accessToken);
+    if (r.added.length) refresh();
+    const parts = [
+      r.added.length === 0
+        ? "Tu cartera ya estaba al día."
+        : r.added.length === 1
+          ? "1 operación nueva añadida."
+          : `${r.added.length} operaciones nuevas añadidas.`,
+    ];
+    if (r.unreadable.length) parts.push(`${r.unreadable.length} correos no se pudieron leer.`);
+    return {
+      ok: true,
+      message: parts.join(" "),
+      added: r.added.map((o) => ({
+        date: o.date,
+        type: o.type,
+        name: o.name,
+        quantity: o.quantity,
+        amountEur: o.netEur,
+      })),
+      unreadable: r.unreadable,
+    };
+  } catch (e) {
+    if (e instanceof GoogleAuthError) {
+      return { ok: false, message: "Google ha caducado el acceso: pulsa «Reconectar» en Ajustes → Conexiones." };
+    }
+    if (e instanceof GmailDisabledError) {
+      return {
+        ok: false,
+        message: "La API de Gmail está desactivada en tu proyecto de Google Cloud: actívala (Gmail API → Habilitar).",
+      };
+    }
+    console.error("[correo myinvestor]", e instanceof Error ? e.message : e);
+    return { ok: false, message: "No se pudo leer el correo. Inténtalo de nuevo." };
+  }
 }
