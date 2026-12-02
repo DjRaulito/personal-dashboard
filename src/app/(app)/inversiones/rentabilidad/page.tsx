@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { clsx } from "clsx";
 import { DailyPnlChart } from "@/components/investments/charts";
+import { FundsRisk } from "@/components/investments/funds-risk";
 import { MonthlyReturns } from "@/components/investments/monthly-returns";
 import { EmptyState, Tile, TileTitle } from "@/components/ui";
 import { BENCHMARK, benchmarkCloses } from "@/lib/investments/benchmark";
@@ -92,6 +94,17 @@ export default async function ReturnsPage() {
           Rentabilidad ponderada por tiempo: no la cambian las aportaciones ni las retiradas. {BENCHMARK.name}: ETF
           iShares Core MSCI World en euros ({BENCHMARK.symbol}), solo variación de precio.
         </p>
+      </Tile>
+
+      <Tile>
+        <TileTitle>Tus fondos: rentabilidad y riesgo</TileTitle>
+        <p className="text-muted mt-1 text-sm">
+          Con el histórico de cada fondo, no con tus compras. Rentabilidad media por año, volatilidad anual y la mayor
+          caída desde un máximo.
+        </p>
+        <Suspense fallback={<p className="text-muted mt-4 text-sm">Calculando con el histórico de cada fondo…</p>}>
+          <FundsRisk />
+        </Suspense>
       </Tile>
 
       <Tile>

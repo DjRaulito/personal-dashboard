@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { clsx } from "clsx";
 import { HISTORY_RANGES, type HistoryRange, type HistoryResult } from "@/lib/investments/history";
 
@@ -50,14 +50,34 @@ export function PositionHistory({ assetId, currency }: { assetId: string; curren
   const current = state?.key === key ? state : null;
   const data = current?.data;
   const change = data?.changePct ?? null;
+  // Punto que se está tocando en el gráfico (null = ninguno)
+  const [scrub, setScrub] = useState<{ key: string; index: number } | null>(null);
+  const points = data?.points ?? [];
+  const picked = scrub?.key === key ? points[scrub.index] : undefined;
+  const pickedChange = picked && points[0]?.value > 0 ? picked.value / points[0].value - 1 : null;
 
   return (
     <section aria-label="Evolución del precio" className="bg-surface-2 rounded-inner flex flex-col gap-3 p-4">
-      <p className="text-sm" aria-live="polite">
+      <p className="min-h-5 text-sm" aria-live="polite">
         {!current ? (
           <span className="text-muted">Cargando…</span>
         ) : current.error ? (
           <span className="text-attention">! No se pudo cargar el histórico.</span>
+        ) : picked ? (
+          <>
+            <span className="font-semibold tabular-nums">
+              {fmtDate(picked.date)} · {num(picked.value)} {currency}
+            </span>
+            {pickedChange != null && (
+              <>
+                {" "}
+                <span className={clsx("tabular-nums", pickedChange >= 0 ? "text-finance" : "text-expense")}>
+                  {fmtPct(pickedChange)}
+                </span>{" "}
+                <span className="text-muted">desde el inicio</span>
+              </>
+            )}
+          </>
         ) : change == null ? (
           <span className="text-muted">Sin precios en este periodo.</span>
         ) : (
@@ -69,7 +89,13 @@ export function PositionHistory({ assetId, currency }: { assetId: string; curren
           </>
         )}
       </p>
-      <Line points={data?.points ?? []} currency={currency} up={(change ?? 0) >= 0} />
+      <Line
+        points={points}
+        currency={currency}
+        up={(change ?? 0) >= 0}
+        active={picked ? scrub!.index : null}
+        onScrub={(index) => setScrub(index == null ? null : { key, index })}
+      />
       <div role="tablist" aria-label="Periodo" className="flex flex-wrap gap-1">
         {HISTORY_RANGES.map((r) => (
           <button
@@ -91,40 +117,120 @@ export function PositionHistory({ assetId, currency }: { assetId: string; curren
   );
 }
 
-function Line({ points, currency, up }: { points: { date: string; value: number }[]; currency: string; up: boolean }) {
+const num = (v: number) => v.toLocaleString("es-ES", { maximumFractionDigits: 4 });
+
+/**
+ * Línea del precio. Al tocarla o pasar el ratón muestra el precio de ese día (arriba, en la cabecera);
+ * con el teclado, las flechas recorren los días.
+ */
+function Line({
+  points,
+  currency,
+  up,
+  active,
+  onScrub,
+}: {
+  points: { date: string; value: number }[];
+  currency: string;
+  up: boolean;
+  active: number | null;
+  onScrub: (index: number | null) => void;
+}) {
+  const box = useRef<HTMLDivElement>(null);
   if (points.length < 2) return <div className="h-32" aria-hidden="true" />;
+  // Se dibujan como mucho ~250 puntos, pero al tocar se elige entre todos los días
   const step = Math.ceil(points.length / 250);
-  const data = points.filter((_, i) => i % step === 0 || i === points.length - 1);
-  const values = data.map((p) => p.value);
+  const values = points.map((p) => p.value);
   const min = Math.min(...values);
   const max = Math.max(...values);
   const span = max - min || 1;
-  const x = (i: number) => (i / (data.length - 1)) * 100;
+  const n = points.length - 1;
+  const x = (i: number) => (i / n) * 100;
   const y = (v: number) => 92 - ((v - min) / span) * 84;
-  const d = data.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(2)},${y(p.value).toFixed(2)}`).join(" ");
-  const first = data[0];
-  const last = data.at(-1)!;
+  const d = points
+    .map((p, i) => ({ p, i }))
+    .filter(({ i }) => i % step === 0 || i === n)
+    .map(({ p, i }, k) => `${k ? "L" : "M"}${x(i).toFixed(2)},${y(p.value).toFixed(2)}`)
+    .join(" ");
+  const first = points[0];
+  const last = points[n];
   const color = up ? "var(--finance)" : "var(--expense)";
-  const num = (v: number) => v.toLocaleString("es-ES", { maximumFractionDigits: 4 });
+
+  const pick = (clientX: number) => {
+    const r = box.current?.getBoundingClientRect();
+    if (!r || r.width === 0) return;
+    const t = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+    onScrub(Math.round(t * n));
+  };
+  const onKey = (e: React.KeyboardEvent) => {
+    const jump = e.shiftKey ? Math.max(1, Math.round(n / 20)) : 1;
+    const from = active ?? n;
+    if (e.key === "ArrowLeft") onScrub(Math.max(0, from - jump));
+    else if (e.key === "ArrowRight") onScrub(Math.min(n, from + jump));
+    else if (e.key === "Home") onScrub(0);
+    else if (e.key === "End") onScrub(n);
+    else if (e.key === "Escape") onScrub(null);
+    else return;
+    e.preventDefault();
+  };
+
   return (
     <figure>
-      <svg
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-        className="h-32 w-full overflow-visible"
-        role="img"
-        aria-label={`De ${num(first.value)} ${currency} el ${fmtDate(first.date)} a ${num(last.value)} ${currency} el ${fmtDate(last.date)}`}
+      <div
+        ref={box}
+        role="slider"
+        tabIndex={0}
+        aria-label="Precio por día"
+        aria-valuemin={0}
+        aria-valuemax={n}
+        aria-valuenow={active ?? n}
+        aria-valuetext={`${fmtDate(points[active ?? n].date)}: ${num(points[active ?? n].value)} ${currency}`}
+        className="focus-visible:outline-finance relative h-32 w-full cursor-crosshair touch-pan-y rounded outline-offset-4 select-none"
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture?.(e.pointerId);
+          pick(e.clientX);
+        }}
+        onPointerMove={(e) => {
+          // Ratón: basta con pasar por encima; dedo o lápiz: mientras se arrastra
+          if (e.pointerType === "mouse" || e.buttons) pick(e.clientX);
+        }}
+        onPointerUp={(e) => e.pointerType !== "mouse" && onScrub(null)}
+        onPointerCancel={() => onScrub(null)}
+        onPointerLeave={(e) => e.pointerType === "mouse" && onScrub(null)}
+        onKeyDown={onKey}
+        onBlur={() => onScrub(null)}
       >
-        <path d={`${d} L100,100 L0,100 Z`} fill={color} opacity="0.12" />
-        <path
-          d={d}
-          fill="none"
-          stroke={color}
-          strokeWidth="2.5"
-          strokeLinejoin="round"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
+        <svg
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          className="absolute inset-0 h-full w-full overflow-visible"
+          aria-hidden="true"
+        >
+          <path d={`${d} L100,100 L0,100 Z`} fill={color} opacity="0.12" />
+          <path
+            d={d}
+            fill="none"
+            stroke={color}
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+        {active != null && (
+          <>
+            <span
+              aria-hidden="true"
+              className="bg-border-strong pointer-events-none absolute inset-y-0 w-px"
+              style={{ left: `${x(active)}%` }}
+            />
+            <span
+              aria-hidden="true"
+              className="border-surface pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2"
+              style={{ left: `${x(active)}%`, top: `${y(points[active].value)}%`, background: color }}
+            />
+          </>
+        )}
+      </div>
       <figcaption aria-hidden="true" className="text-muted mt-1 flex justify-between text-[11px] tabular-nums">
         <span>
           {fmtDate(first.date)} · {num(first.value)}
