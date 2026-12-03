@@ -173,11 +173,15 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
       )}
 
       <Tile>
-        <div className="flex flex-wrap items-end gap-3">
-          <form key={JSON.stringify(sp)} method="get" className="flex flex-wrap items-end gap-3">
+        <div className="flex min-w-0 flex-wrap items-end gap-3">
+          <form
+            key={JSON.stringify(sp)}
+            method="get"
+            className="grid w-full grid-cols-2 items-end gap-3 sm:flex sm:w-auto sm:flex-wrap"
+          >
             {table && <input type="hidden" name="vista" value="tabla" />}
             <input type="hidden" name="dir" defaultValue={sp.dir ?? ""} />
-            <div className="flex flex-col gap-1.5 text-sm">
+            <div className="col-span-2 flex flex-col gap-1.5 text-sm">
               <label htmlFor="orden" className="text-muted">
                 Ordenar por
               </label>
@@ -191,13 +195,13 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
                       : "De mayor a menor. Cambiar a de menor a mayor"
                   }
                   title={sort.dir === "asc" ? "De menor a mayor" : "De mayor a menor"}
-                  className={clsx(buttonClass.secondary, "px-3 tabular-nums")}
+                  className={clsx(buttonClass.secondary, "shrink-0 px-3 tabular-nums")}
                 >
                   {sort.dir === "asc" ? "↑" : "↓"}
                 </Link>
               </div>
             </div>
-            <label className="flex flex-col gap-1.5 text-sm">
+            <label className="flex min-w-0 flex-col gap-1.5 text-sm">
               <span className="text-muted">Estado</span>
               <select name="estado" defaultValue={filters.status} className={inputClass}>
                 <option value="activos">En juego</option>
@@ -209,7 +213,7 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
                 <option value="todos">Todos</option>
               </select>
             </label>
-            <label className="flex flex-col gap-1.5 text-sm">
+            <label className="flex min-w-0 flex-col gap-1.5 text-sm">
               <span className="text-muted">Municipio</span>
               <select name="municipio" defaultValue={filters.municipality} className={inputClass}>
                 <option value="">Todos</option>
@@ -218,7 +222,7 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
                 ))}
               </select>
             </label>
-            <label className="flex items-center gap-2 py-2.5 text-sm">
+            <label className="flex items-center gap-2 py-1 text-sm sm:py-2.5">
               <input
                 type="checkbox"
                 name="cumple"
@@ -228,7 +232,7 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
               />
               Solo los que cumplen todo
             </label>
-            <label className="flex items-center gap-2 py-2.5 text-sm">
+            <label className="flex items-center gap-2 py-1 text-sm sm:py-2.5">
               <input
                 type="checkbox"
                 name="sinver"
@@ -238,11 +242,11 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
               />
               Solo sin ver
             </label>
-            <button type="submit" className={buttonClass.secondary}>
+            <button type="submit" className={clsx(buttonClass.secondary, "col-span-2 sm:col-auto")}>
               Filtrar
             </button>
           </form>
-          <div className="ml-auto flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 sm:ml-auto">
             {unread > 0 && (
               <Link
                 href={pageHref(sp, { sinver: filters.onlyUnseen ? undefined : "1" })}
@@ -291,9 +295,9 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
       ) : table ? (
         <ListingTable list={list} sort={sp.orden ? sort : null} href={(p) => pageHref(sp, p)} />
       ) : (
-        <ul className="grid gap-3.5 lg:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 sm:gap-3.5 lg:grid-cols-2">
           {list.map((l, i) => (
-            <li key={l.id}>
+            <li key={l.id} className="min-w-0">
               <ListingCard
                 l={l}
                 rank={i + 1}
@@ -366,20 +370,29 @@ function ListingCard({
   const b = l.ev.conservative;
   const target = l.ev.purchasePrice !== l.price ? l.ev.purchasePrice : null;
   const unseen = isUnseen(l);
-  const stats: { label: string; value: string; className?: string }[] = [
+  // En el móvil van los cuatro en una fila con etiquetas cortas
+  const stats: { label: string; short: string; value: string; className?: string }[] = [
     {
       label: "ROI apalancado",
+      short: "ROI",
       value: pct(b?.leveragedRoi),
       className: l.ev.roiClass === "fuera" ? "text-expense" : l.ev.roiClass ? "text-finance" : undefined,
     },
     {
       label: "Bruta",
+      short: "Bruta",
       value: pct(b?.grossYield),
       className: b && b.grossYield * 100 >= grossMin ? "text-finance" : undefined,
     },
-    { label: "Cash flow", value: b ? `${eur(b.cashflowMonth, true)}/mes` : "—", className: tone(b?.cashflowMonth) },
+    {
+      label: "Cash flow/mes",
+      short: "CF/mes",
+      value: eur(b?.cashflowMonth, true),
+      className: tone(b?.cashflowMonth),
+    },
     {
       label: "Aportación",
+      short: "Aport.",
       value: eur(b?.contribution),
       className: b && b.contribution > maxContribution ? "text-expense" : undefined,
     },
@@ -388,20 +401,22 @@ function ListingCard({
     <Link
       href={`${PAGE}/${l.id}`}
       className={clsx(
-        "rounded-tile bg-surface focus-visible:outline-content flex h-full flex-col gap-4 border p-5 transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:hover:translate-y-0",
+        "rounded-tile bg-surface focus-visible:outline-content flex h-full min-w-0 flex-col gap-3 border p-4 transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:hover:translate-y-0 sm:gap-4 sm:p-5",
         unseen ? "border-content/70 ring-content/25 ring-1" : "border-border",
         (l.status === "descartado" || l.listingState === "retirado") && "opacity-60",
       )}
     >
-      <div className="flex items-start gap-4">
-        <div className="bg-surface-2 rounded-inner relative flex h-14 w-14 shrink-0 flex-col items-center justify-center">
+      <div className="flex items-start gap-3 sm:gap-4">
+        <div className="bg-surface-2 rounded-inner relative flex h-12 w-12 shrink-0 flex-col items-center justify-center sm:h-14 sm:w-14">
           {unseen && (
             <span
               aria-hidden
               className="bg-content ring-surface absolute -top-1 -right-1 h-3 w-3 rounded-full ring-2"
             />
           )}
-          <span className="font-display text-xl leading-none font-extrabold tabular-nums">{l.ev.score.total}</span>
+          <span className="font-display text-lg leading-none font-extrabold tabular-nums sm:text-xl">
+            {l.ev.score.total}
+          </span>
           <span className="text-muted text-[10px]">#{rank}</span>
         </div>
         <div className="min-w-0 flex-1">
@@ -410,18 +425,28 @@ function ListingCard({
             {[l.sqm && `${num(l.sqm)} m²`, l.rooms != null && `${l.rooms} hab.`, l.source].filter(Boolean).join(" · ")}
           </p>
         </div>
-        <div className="text-right">
-          <p className="font-display text-xl font-extrabold tabular-nums">{eur(l.price)}</p>
+        <div className="shrink-0 text-right">
+          <p className="font-display text-lg font-extrabold whitespace-nowrap tabular-nums sm:text-xl">
+            {eur(l.price)}
+          </p>
           {target && <p className="text-muted text-xs tabular-nums">objetivo {eur(target)}</p>}
           {l.sqm && <p className="text-muted text-xs tabular-nums">{eur(l.price / l.sqm)}/m²</p>}
         </div>
       </div>
       <Badges l={l} />
-      <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <dl className="grid grid-cols-4 gap-1.5 sm:gap-2">
         {stats.map((s) => (
-          <div key={s.label} className="bg-surface-2 rounded-inner px-3 py-2">
-            <dt className="text-muted text-xs">{s.label}</dt>
-            <dd className={clsx("mt-0.5 text-sm font-semibold whitespace-nowrap tabular-nums", s.className)}>
+          <div key={s.label} className="bg-surface-2 rounded-inner min-w-0 px-2 py-1.5 sm:px-3 sm:py-2">
+            <dt className="text-muted truncate text-[11px] sm:text-xs">
+              <span className="sm:hidden">{s.short}</span>
+              <span className="hidden sm:inline">{s.label}</span>
+            </dt>
+            <dd
+              className={clsx(
+                "mt-0.5 truncate text-[13px] font-semibold whitespace-nowrap tabular-nums sm:text-sm",
+                s.className,
+              )}
+            >
               {s.value}
             </dd>
           </div>
@@ -429,13 +454,18 @@ function ListingCard({
       </dl>
       {l.ev.discountNeeded != null && l.ev.discountNeeded > 0 && l.ev.maxPrice && (
         <p className="text-muted text-xs tabular-nums">
-          Precio máximo {eur(l.ev.maxPrice.max)}: hace falta una rebaja de {eur(l.ev.discountNeeded)} (
+          Precio máximo {eur(l.ev.maxPrice.max)}: falta una rebaja de {eur(l.ev.discountNeeded)} (
           {pct(l.ev.discountNeeded / l.price, 0)}).
         </p>
       )}
       <p className="text-muted mt-auto text-xs">
-        Renta conservadora{b ? ` ${eur(b.rent)}/mes` : ""} · caja total {eur(b?.equity)} · visto por primera vez el{" "}
-        {date(l.firstSeenAt)}
+        <span className="sm:hidden">
+          Renta cons.{b ? ` ${eur(b.rent)}/mes` : " —"} · caja {eur(b?.equity)} · desde el {date(l.firstSeenAt)}
+        </span>
+        <span className="hidden sm:inline">
+          Renta conservadora{b ? ` ${eur(b.rent)}/mes` : ""} · caja total {eur(b?.equity)} · visto por primera vez el{" "}
+          {date(l.firstSeenAt)}
+        </span>
       </p>
     </Link>
   );
