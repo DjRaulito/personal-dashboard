@@ -2,18 +2,26 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { clsx } from "clsx";
 import { date, dateTime, eur, num, pct, tone, VERDICT_TONE } from "@/components/properties/format";
+import { SortSelect } from "@/components/properties/listing-controls";
 import { MarkAllSeenButton } from "@/components/tasks/mark-all-seen";
 import { buttonClass, EmptyState, inputClass, Tile, TileTitle } from "@/components/ui";
 import { ROI_CLASS_LABELS, VERDICT_LABELS, type RoiClass } from "@/lib/realestate/engine";
 import { CONDITION_LABELS, STATUS_LABELS, STATUSES } from "@/lib/realestate/schemas";
 import { getProperties } from "@/lib/realestate/server";
 import {
+  CARD_SORTS,
   evaluateListings,
   filterListings,
+  isUnseen,
   municipalities,
   parseFilters,
+  parseSort,
+  SORTS,
+  sortListings,
   summarize,
   type EvaluatedListing,
+  type ListingSort,
+  type SortKey,
 } from "@/lib/realestate/view";
 
 export const metadata: Metadata = { title: "Inmuebles · Finanzas" };
@@ -21,17 +29,40 @@ export const dynamic = "force-dynamic";
 
 const PAGE = "/tareas/inmuebles";
 
-type SearchParams = { estado?: string; municipio?: string; cumple?: string; vista?: string };
+type SearchParams = {
+  estado?: string;
+  municipio?: string;
+  cumple?: string;
+  sinver?: string;
+  vista?: string;
+  orden?: string;
+  dir?: string;
+};
+
+/** Enlace a esta misma página cambiando solo algunos parámetros. */
+function pageHref(sp: SearchParams, patch: Partial<SearchParams>) {
+  const merged: Record<string, string | undefined> = { ...sp, ...patch };
+  const q = new URLSearchParams(Object.entries(merged).filter((e): e is [string, string] => Boolean(e[1])));
+  const s = q.toString();
+  return s ? `${PAGE}?${s}` : PAGE;
+}
 
 export default async function PropertiesPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const sp = await searchParams;
   const data = await getProperties();
   const all = evaluateListings(data.listings, data.history, data.settings, new Date());
   const filters = parseFilters(sp);
-  const list = filterListings(all, filters);
+  const sort = parseSort(sp);
+  // Sin orden elegido se mantiene el de siempre: puntos, con descartados y retirados al final
+  const filtered = filterListings(all, filters);
+  const list = sp.orden ? sortListings(filtered, sort) : filtered;
   const summary = summarize(all, data.runs);
   const table = sp.vista === "tabla";
-  const unread = all.filter((l) => l.status === "nuevo" && !l.seen && l.listingState !== "retirado").length;
+  const unread = all.filter(isUnseen).length;
+  const sortOptions = (CARD_SORTS.includes(sort.key) ? CARD_SORTS : [sort.key, ...CARD_SORTS]).map((k) => ({
+    value: k,
+    label: SORTS[k].label,
+  }));
 
   if (all.length === 0) {
     return (
@@ -50,12 +81,8 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
   }
 
   const best = summary.best;
-  const viewHref = (vista: "tarjetas" | "tabla") => {
-    const q = new URLSearchParams(Object.entries(sp).filter(([k, v]) => k !== "vista" && v) as [string, string][]);
-    if (vista === "tabla") q.set("vista", "tabla");
-    const s = q.toString();
-    return s ? `${PAGE}?${s}` : PAGE;
-  };
+  const viewHref = (vista: "tarjetas" | "tabla") => pageHref(sp, { vista: vista === "tabla" ? "tabla" : undefined });
+  const flipDir = sort.dir === "asc" ? "desc" : "asc";
 
   return (
     <>
@@ -147,8 +174,29 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
 
       <Tile>
         <div className="flex flex-wrap items-end gap-3">
-          <form method="get" className="flex flex-wrap items-end gap-3">
+          <form key={JSON.stringify(sp)} method="get" className="flex flex-wrap items-end gap-3">
             {table && <input type="hidden" name="vista" value="tabla" />}
+            <input type="hidden" name="dir" defaultValue={sp.dir ?? ""} />
+            <div className="flex flex-col gap-1.5 text-sm">
+              <label htmlFor="orden" className="text-muted">
+                Ordenar por
+              </label>
+              <div className="flex gap-1.5">
+                <SortSelect id="orden" value={sort.key} options={sortOptions} className={inputClass} />
+                <Link
+                  href={pageHref(sp, { orden: sort.key, dir: flipDir })}
+                  aria-label={
+                    sort.dir === "asc"
+                      ? "De menor a mayor. Cambiar a de mayor a menor"
+                      : "De mayor a menor. Cambiar a de menor a mayor"
+                  }
+                  title={sort.dir === "asc" ? "De menor a mayor" : "De mayor a menor"}
+                  className={clsx(buttonClass.secondary, "px-3 tabular-nums")}
+                >
+                  {sort.dir === "asc" ? "↑" : "↓"}
+                </Link>
+              </div>
+            </div>
             <label className="flex flex-col gap-1.5 text-sm">
               <span className="text-muted">Estado</span>
               <select name="estado" defaultValue={filters.status} className={inputClass}>
@@ -180,11 +228,37 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
               />
               Solo los que cumplen todo
             </label>
+            <label className="flex items-center gap-2 py-2.5 text-sm">
+              <input
+                type="checkbox"
+                name="sinver"
+                value="1"
+                defaultChecked={filters.onlyUnseen}
+                className="accent-finance h-4 w-4"
+              />
+              Solo sin ver
+            </label>
             <button type="submit" className={buttonClass.secondary}>
               Filtrar
             </button>
           </form>
           <div className="ml-auto flex flex-wrap gap-2">
+            {unread > 0 && (
+              <Link
+                href={pageHref(sp, { sinver: filters.onlyUnseen ? undefined : "1" })}
+                aria-pressed={filters.onlyUnseen}
+                className={clsx(
+                  "inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold transition-colors duration-150",
+                  filters.onlyUnseen ? "bg-content text-ink" : "bg-surface-2 text-text hover:bg-border",
+                )}
+              >
+                <span
+                  aria-hidden
+                  className={clsx("h-2 w-2 rounded-full", filters.onlyUnseen ? "bg-ink" : "bg-content")}
+                />
+                {unread} sin ver
+              </Link>
+            )}
             <nav aria-label="Vista" className="bg-surface-2 flex rounded-full p-1">
               {(["tarjetas", "tabla"] as const).map((v) => (
                 <Link
@@ -210,10 +284,12 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
 
       {list.length === 0 ? (
         <Tile>
-          <EmptyState>Ningún piso con estos filtros.</EmptyState>
+          <EmptyState>
+            {filters.onlyUnseen && unread === 0 ? "Ya has visto todos los pisos." : "Ningún piso con estos filtros."}
+          </EmptyState>
         </Tile>
       ) : table ? (
-        <ListingTable list={list} />
+        <ListingTable list={list} sort={sp.orden ? sort : null} href={(p) => pageHref(sp, p)} />
       ) : (
         <ul className="grid gap-3.5 lg:grid-cols-2">
           {list.map((l, i) => (
@@ -244,16 +320,19 @@ function Badges({ l }: { l: EvaluatedListing }) {
   const v = VERDICT_TONE[l.ev.verdict];
   return (
     <div className="flex flex-wrap gap-1.5 text-xs font-medium">
+      {isUnseen(l) && (
+        <span className="bg-content text-ink inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-semibold">
+          <span aria-hidden className="bg-ink h-1.5 w-1.5 rounded-full" />
+          Sin ver
+        </span>
+      )}
       {l.ev.roiClass && l.ev.roiClass !== "fuera" && (
         <span className={clsx("rounded-full px-2.5 py-0.5", CLASS_TONE[l.ev.roiClass])}>
           {ROI_CLASS_LABELS[l.ev.roiClass]}
         </span>
       )}
       <span className={clsx("bg-surface-2 rounded-full px-2.5 py-0.5", v.text)}>{VERDICT_LABELS[l.ev.verdict]}</span>
-      {l.isNew && <span className="bg-selected text-on-selected rounded-full px-2.5 py-0.5">Nuevo hoy</span>}
-      {!l.seen && !l.isNew && l.status === "nuevo" && (
-        <span className="bg-selected text-on-selected rounded-full px-2.5 py-0.5">Sin ver</span>
-      )}
+      {l.isNew && <span className="bg-surface-2 text-content rounded-full px-2.5 py-0.5">Nuevo hoy</span>}
       {l.change && l.change.amount < 0 && (
         <span className="bg-surface-2 text-finance rounded-full px-2.5 py-0.5 tabular-nums">
           Rebaja {pct(l.change.pct, 0)}
@@ -286,6 +365,7 @@ function ListingCard({
   // Todo con renta conservadora: es la que clasifica
   const b = l.ev.conservative;
   const target = l.ev.purchasePrice !== l.price ? l.ev.purchasePrice : null;
+  const unseen = isUnseen(l);
   const stats: { label: string; value: string; className?: string }[] = [
     {
       label: "ROI apalancado",
@@ -308,17 +388,24 @@ function ListingCard({
     <Link
       href={`${PAGE}/${l.id}`}
       className={clsx(
-        "rounded-tile border-border bg-surface focus-visible:outline-content flex h-full flex-col gap-4 border p-5 transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:hover:translate-y-0",
+        "rounded-tile bg-surface focus-visible:outline-content flex h-full flex-col gap-4 border p-5 transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:hover:translate-y-0",
+        unseen ? "border-content/70 ring-content/25 ring-1" : "border-border",
         (l.status === "descartado" || l.listingState === "retirado") && "opacity-60",
       )}
     >
       <div className="flex items-start gap-4">
-        <div className="bg-surface-2 rounded-inner flex h-14 w-14 shrink-0 flex-col items-center justify-center">
+        <div className="bg-surface-2 rounded-inner relative flex h-14 w-14 shrink-0 flex-col items-center justify-center">
+          {unseen && (
+            <span
+              aria-hidden
+              className="bg-content ring-surface absolute -top-1 -right-1 h-3 w-3 rounded-full ring-2"
+            />
+          )}
           <span className="font-display text-xl leading-none font-extrabold tabular-nums">{l.ev.score.total}</span>
           <span className="text-muted text-[10px]">#{rank}</span>
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold">{placeOf(l)}</p>
+          <p className={clsx("truncate", unseen ? "font-bold" : "font-semibold")}>{placeOf(l)}</p>
           <p className="text-muted truncate text-sm">
             {[l.sqm && `${num(l.sqm)} m²`, l.rooms != null && `${l.rooms} hab.`, l.source].filter(Boolean).join(" · ")}
           </p>
@@ -354,32 +441,41 @@ function ListingCard({
   );
 }
 
-function ListingTable({ list }: { list: EvaluatedListing[] }) {
-  const head = [
-    "#",
-    "Zona",
-    "Precio",
-    "Objetivo",
-    "Rebaja necesaria",
-    "m²",
-    "€/m²",
-    "Hab.",
-    "Estado",
-    "Alquiler cons. / base",
-    "Bruta",
-    "ROI apal. cons. / base",
-    "ROI sin apal.",
-    "Reval. base / ROI total",
-    "Aportación",
-    "Caja total",
-    "Cuota",
-    "CF/mes",
-    "CF al estrés",
-    "Precio máx.",
-    "Clase",
-    "Puntos",
-    "Confianza",
-    "Veredicto",
+function ListingTable({
+  list,
+  sort,
+  href,
+}: {
+  list: EvaluatedListing[];
+  /** null: orden por defecto, sin columna marcada */
+  sort: ListingSort | null;
+  href: (p: Partial<SearchParams>) => string;
+}) {
+  const head: [string, SortKey | null][] = [
+    ["#", null],
+    ["Zona", "zona"],
+    ["Precio", "precio"],
+    ["Objetivo", "objetivo"],
+    ["Rebaja necesaria", "rebaja"],
+    ["m²", "superficie"],
+    ["€/m²", "m2"],
+    ["Hab.", "habitaciones"],
+    ["Estado", "estado"],
+    ["Alquiler cons. / base", "alquiler"],
+    ["Bruta", "bruta"],
+    ["ROI apal. cons. / base", "roi"],
+    ["ROI sin apal.", "roisin"],
+    ["Reval. base / ROI total", "roitotal"],
+    ["Aportación", "aportacion"],
+    ["Caja total", "caja"],
+    ["Cuota", "cuota"],
+    ["CF/mes", "cashflow"],
+    ["CF al estrés", "estres"],
+    ["Precio máx.", "maximo"],
+    ["Clase", "clase"],
+    ["Puntos", "puntos"],
+    ["Confianza", "confianza"],
+    ["Veredicto", "veredicto"],
   ];
   return (
     <Tile className="p-0 sm:p-0">
@@ -388,11 +484,39 @@ function ListingTable({ list }: { list: EvaluatedListing[] }) {
           <caption className="sr-only">Ranking de pisos con sus números (renta conservadora)</caption>
           <thead className="text-muted text-left">
             <tr>
-              {head.map((h, i) => (
-                <th key={h} scope="col" className={clsx("py-2 pr-3 font-medium", i > 1 && "text-right")}>
-                  {h}
-                </th>
-              ))}
+              {head.map(([h, key], i) => {
+                const active = key != null && sort?.key === key;
+                const dir = active ? (sort?.dir ?? null) : null;
+                return (
+                  <th
+                    key={h}
+                    scope="col"
+                    aria-sort={dir === "asc" ? "ascending" : dir === "desc" ? "descending" : undefined}
+                    className={clsx("py-2 pr-3 font-medium", i > 1 && "text-right")}
+                  >
+                    {key ? (
+                      <Link
+                        href={href({
+                          orden: key,
+                          dir: active ? (dir === "asc" ? "desc" : "asc") : SORTS[key].dir,
+                        })}
+                        scroll={false}
+                        className={clsx(
+                          "hover:text-text inline-flex items-center gap-1 whitespace-nowrap",
+                          active && "text-text font-semibold",
+                        )}
+                      >
+                        {h}
+                        <span aria-hidden className={clsx("text-[10px]", !active && "opacity-0")}>
+                          {dir === "asc" ? "▲" : "▼"}
+                        </span>
+                      </Link>
+                    ) : (
+                      h
+                    )}
+                  </th>
+                );
+              })}
             </tr>
           </thead>
           <tbody>
@@ -400,12 +524,22 @@ function ListingTable({ list }: { list: EvaluatedListing[] }) {
               const b = l.ev.conservative;
               const rent = l.data.rent;
               const appr = l.ev.appreciation?.base;
+              const unseen = isUnseen(l);
               return (
                 <tr key={l.id} className="border-border border-t tabular-nums">
-                  <td className="text-muted py-2.5 pr-3">{i + 1}</td>
+                  <td className="text-muted py-2.5 pr-3">
+                    <span className="inline-flex items-center gap-1.5">
+                      {unseen && <span aria-hidden className="bg-content h-2 w-2 rounded-full" />}
+                      {i + 1}
+                    </span>
+                  </td>
                   <td className="max-w-56 py-2.5 pr-3">
-                    <Link href={`${PAGE}/${l.id}`} className="block truncate font-medium hover:underline">
+                    <Link
+                      href={`${PAGE}/${l.id}`}
+                      className={clsx("block truncate hover:underline", unseen ? "font-bold" : "font-medium")}
+                    >
                       {placeOf(l)}
+                      {unseen && <span className="sr-only"> (sin ver)</span>}
                     </Link>
                     <a href={l.url} target="_blank" rel="noreferrer" className="text-muted text-xs hover:underline">
                       {l.source || "anuncio"} ↗

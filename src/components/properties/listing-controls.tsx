@@ -93,3 +93,38 @@ export function CopyButton({ text, label = "Copiar" }: { text: string; label?: s
     </button>
   );
 }
+
+/** Selector de orden de la lista: aplica al cambiar y vuelve a la dirección por defecto de cada columna. */
+export function SortSelect({
+  id,
+  value,
+  options,
+  className,
+}: {
+  id?: string;
+  value: string;
+  options: { value: string; label: string }[];
+  className?: string;
+}) {
+  return (
+    <select
+      id={id}
+      name="orden"
+      defaultValue={value}
+      className={className}
+      onChange={(e) => {
+        const form = e.currentTarget.form;
+        if (!form) return;
+        const dir = form.elements.namedItem("dir");
+        if (dir instanceof HTMLInputElement) dir.value = "";
+        form.requestSubmit();
+      }}
+    >
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  );
+}

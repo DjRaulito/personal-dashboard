@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_SETTINGS } from "./schemas";
-import { evaluateListings, filterListings, parseFilters, summarize, toListing, type ListingRecord } from "./view";
+import {
+  evaluateListings,
+  filterListings,
+  parseFilters,
+  parseSort,
+  sortListings,
+  summarize,
+  toListing,
+  type ListingRecord,
+} from "./view";
 
 const NOW = new Date("2026-11-16T10:00:00Z");
 
@@ -72,6 +81,26 @@ describe("lista de inmuebles", () => {
     expect(filterListings(list, parseFilters({ municipio: "Zona B" })).map((l) => l.id)).toEqual(["caro"]);
     expect(filterListings(list, parseFilters({ cumple: "1" })).map((l) => l.id)).toEqual(["bueno"]);
     expect(parseFilters({ estado: "raro" }).status).toBe("activos");
+  });
+
+  it("filtra los que no has visto", () => {
+    const seen = evaluateListings(
+      [record({ id: "visto", seen_at: NOW.toISOString() }), record({ id: "pendiente" })].map(toListing),
+      new Map(),
+      DEFAULT_SETTINGS,
+      NOW,
+    );
+    expect(filterListings(seen, parseFilters({ sinver: "1" })).map((l) => l.id)).toEqual(["pendiente"]);
+  });
+
+  it("ordena por cualquier columna y deja sin dato al final", () => {
+    const ids = (orden: string, dir?: string) => sortListings(list, parseSort({ orden, dir })).map((l) => l.id);
+    expect(ids("precio")[ids("precio").length - 1]).toBe("caro");
+    expect(ids("precio", "desc")[0]).toBe("caro");
+    expect(ids("roi").at(-1)).toBe("sin-renta");
+    expect(ids("roi", "asc").at(-1)).toBe("sin-renta");
+    expect(parseSort({ orden: "raro" })).toEqual({ key: "puntos", dir: "desc" });
+    expect(parseSort({ orden: "m2" })).toEqual({ key: "m2", dir: "asc" });
   });
 
   it("tolera datos viejos o rotos", () => {
