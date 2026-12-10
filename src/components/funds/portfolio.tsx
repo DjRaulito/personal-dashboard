@@ -141,17 +141,7 @@ export function PortfolioTable({
     };
     // Las series y los pesos se derivan de itemsKey
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    canSimulate,
-    itemsKey,
-    histories,
-    benchmark,
-    period,
-    today,
-    draft.mode,
-    draft.amount,
-    draft.monthly,
-  ]);
+  }, [canSimulate, itemsKey, histories, benchmark, period, today, draft.mode, draft.amount, draft.monthly]);
 
   const youngest = sim?.partial
     ? items
