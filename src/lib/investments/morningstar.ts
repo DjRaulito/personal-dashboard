@@ -136,3 +136,56 @@ export function parseMorningstarDetails(json: unknown): MorningstarDetails | nul
     row.OngoingCharge != null && row.OngoingCharge >= 0 && row.OngoingCharge < 20 ? row.OngoingCharge / 100 : null;
   return { id: row.SecId, name: row.Name ?? null, ter, category: row.CategoryName ?? null };
 }
+
+const findSchema = z.object({
+  rows: z
+    .array(
+      z.object({
+        SecId: z.string(),
+        Name: z.string().optional(),
+        Isin: z.string().optional(),
+        OngoingCharge: z.coerce.number().optional().catch(undefined),
+        CategoryName: z.string().optional().catch(undefined),
+      }),
+    )
+    .default([]),
+});
+
+export interface MorningstarHit {
+  isin: string;
+  name: string;
+  category: string | null;
+  /** Gastos corrientes en fracción. */
+  ter: number | null;
+}
+
+/** Busca fondos y ETFs por nombre o ISIN (vacío si falla). */
+export async function morningstarFind(term: string, pageSize = 12): Promise<MorningstarHit[]> {
+  try {
+    const url =
+      `https://lt.morningstar.com/api/rest.svc/klr5zyak8x/security/screener?page=1&pageSize=${pageSize}&outputType=json&version=1` +
+      "&languageId=es-ES&currencyId=EUR&universeIds=FOESP%24%24ALL%7CFOEUR%24%24ALL%7CETEUR%24%24ALL" +
+      "&securityDataPoints=SecId%7CName%7CIsin%7COngoingCharge%7CCategoryName" +
+      `&term=${encodeURIComponent(term)}`;
+    const res = await fetch(url, { headers: { "User-Agent": UA }, cache: "no-store" });
+    if (!res.ok) return [];
+    return parseMorningstarFind(await res.json());
+  } catch {
+    return [];
+  }
+}
+
+export function parseMorningstarFind(json: unknown): MorningstarHit[] {
+  const parsed = findSchema.safeParse(json);
+  if (!parsed.success) return [];
+  const seen = new Set<string>();
+  const out: MorningstarHit[] = [];
+  for (const r of parsed.data.rows) {
+    const isin = r.Isin?.trim().toUpperCase();
+    if (!isin || !/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(isin) || seen.has(isin)) continue;
+    seen.add(isin);
+    const ter = r.OngoingCharge != null && r.OngoingCharge >= 0 && r.OngoingCharge < 20 ? r.OngoingCharge / 100 : null;
+    out.push({ isin, name: r.Name?.trim() || isin, category: r.CategoryName?.trim() || null, ter });
+  }
+  return out;
+}

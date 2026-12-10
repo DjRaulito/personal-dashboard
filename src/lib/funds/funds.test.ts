@@ -3,7 +3,16 @@ import { candidatesFromSheets, candidatesFromText } from "./import";
 import { extractIsins, isValidIsin } from "./isin";
 import { addDays, packHistory, periodStats, periodWindow, unpackHistory, type Point } from "./metrics";
 import { simulate, weightedAverage, xirr } from "./simulate";
-import { looksDistributing, matchType, normalizeTypeText, type FundType } from "./types";
+import { parseMorningstarFind } from "@/lib/investments/morningstar";
+import { BENCHMARK_PROXIES, proposeBenchmark } from "./benchmark";
+import {
+  DEFAULT_TYPES,
+  looksDistributing,
+  matchType,
+  normalizeTypeText,
+  typeFromCategory,
+  type FundType,
+} from "./types";
 
 const TYPES: FundType[] = [
   { id: "mon", parentId: null, name: "Monetario", position: 0, expectedReturn: null, color: null },
@@ -197,5 +206,84 @@ describe("simulación", () => {
     ).toBeCloseTo(0.1, 2);
     expect(weightedAverage([0.1, 0.2], [0.5, 0.5])).toBeCloseTo(0.15);
     expect(weightedAverage([0.1, null], [0.5, 0.5])).toBeNull();
+  });
+});
+
+describe("typeFromCategory", () => {
+  const types: FundType[] = [];
+  let pos = 0;
+  for (const t of DEFAULT_TYPES) {
+    const id = `t${pos}`;
+    types.push({ id, parentId: null, name: t.name, position: pos++, expectedReturn: null, color: null });
+    for (const [j, c] of (t.children ?? []).entries())
+      types.push({ id: `${id}-${j}`, parentId: id, name: c, position: j, expectedReturn: null, color: null });
+  }
+  const name = (r: { typeId: string; subtypeId: string | null } | null) =>
+    [types.find((t) => t.id === r?.typeId)?.name, types.find((t) => t.id === r?.subtypeId)?.name]
+      .filter(Boolean)
+      .join(" / ");
+
+  it("encaja las categorías de Morningstar con tus tipos", () => {
+    expect(name(typeFromCategory("Monetarios EUR", "x", types))).toBe("Monetario");
+    expect(name(typeFromCategory("RF Diversificada Corto Plazo EUR", "x", types))).toBe("Renta fija corto plazo");
+    expect(name(typeFromCategory("RF Diversificada EUR", "x", types))).toBe("Renta fija medio plazo");
+    expect(name(typeFromCategory("Mixtos Moderados EUR", "x", types))).toBe("Mixto / Moderado");
+    expect(name(typeFromCategory("RV Global Emergentes", "x", types))).toBe("Renta variable / Emergentes");
+    expect(name(typeFromCategory("RV Global Cap. Grande Blend", "Vanguard Global Stock Index", types))).toBe(
+      "Renta variable / Indexados",
+    );
+    expect(name(typeFromCategory("Materias Primas - Metales Preciosos", "x", types))).toBe("Otros / Materias primas");
+    expect(name(typeFromCategory(null, "x", types))).toBe("Otros");
+  });
+});
+
+describe("parseMorningstarFind", () => {
+  it("lee ISIN, categoría y gastos, sin duplicados ni ISIN raros", () => {
+    const hits = parseMorningstarFind({
+      rows: [
+        { SecId: "A", Name: "Fondo A", Isin: "IE00B03HCZ61", CategoryName: "RV Global", OngoingCharge: 0.18 },
+        { SecId: "B", Name: "Fondo A otra", Isin: "IE00B03HCZ61" },
+        { SecId: "C", Name: "Sin ISIN" },
+      ],
+    });
+    expect(hits).toEqual([{ isin: "IE00B03HCZ61", name: "Fondo A", category: "RV Global", ter: 0.0018 }]);
+  });
+});
+
+describe("proposeBenchmark", () => {
+  const f = (weightBp: number, typeName: string, name = "Fondo", subtypeName: string | null = null) => ({
+    weightBp,
+    name,
+    category: null,
+    typeName,
+    subtypeName,
+  });
+
+  it("usa el índice de cada fondo con su peso", () => {
+    expect(
+      proposeBenchmark([
+        f(5000, "Renta variable", "Vanguard Global Stock Index"),
+        f(2500, "Renta variable", "iShares MSCI World Small Cap"),
+        f(2500, "Renta fija corto plazo"),
+      ]),
+    ).toEqual([
+      { key: "world", weightBp: 5000 },
+      { key: "small", weightBp: 2500 },
+      { key: "govShort", weightBp: 2500 },
+    ]);
+  });
+
+  it("reparte los mixtos entre bolsa y bonos y suma exactamente 100 %", () => {
+    const r = proposeBenchmark([
+      f(3333, "Mixto", "x", "Moderado"),
+      f(3333, "Monetario"),
+      f(3334, "Renta variable", "Emerging Markets"),
+    ]);
+    expect(r.reduce((s, x) => s + x.weightBp, 0)).toBe(10_000);
+    expect(r.map((x) => x.key).sort()).toEqual(["agg", "cash", "em", "world"]);
+  });
+
+  it("los ISIN de los índices son válidos", () => {
+    for (const p of Object.values(BENCHMARK_PROXIES)) expect(isValidIsin(p.isin)).toBe(true);
   });
 });

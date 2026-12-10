@@ -112,8 +112,8 @@ export function FundImporter({ tree, types, existing }: { tree: TypeNode[]; type
             {result}
           </p>
           {added > 0 && <FundsRefresher pending={added} runToken={runToken} />}
-          <Link href="/inversiones/carteras" className={clsx(buttonClass.secondary, "self-start")}>
-            Ir al creador de carteras
+          <Link href="/inversiones/fondos" className={clsx(buttonClass.secondary, "self-start")}>
+            Ver la base de fondos
           </Link>
         </div>
       )}

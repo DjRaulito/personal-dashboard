@@ -100,8 +100,9 @@ interface CatalogProps {
   tree: TypeNode[];
   funds: CatalogFund[];
   period: FundPeriod;
-  selected: Set<string>;
-  onToggle: (fund: CatalogFund) => void;
+  /** Con selección: botón +/✓ en cada fila (añadir a una cartera). */
+  selected?: Set<string>;
+  onToggle?: (fund: CatalogFund) => void;
   onOpen: (fund: CatalogFund) => void;
 }
 
@@ -172,12 +173,14 @@ function TypeTable({
         </span>
       </h2>
       <div className="relative mt-3 overflow-x-auto">
-        <table className="w-full min-w-[440px] text-sm tabular-nums">
+        <table className={clsx("w-full text-sm tabular-nums", onToggle ? "min-w-[440px]" : "min-w-[300px]")}>
           <thead>
             <tr className="text-muted text-xs">
-              <th scope="col" className="w-10 py-2">
-                <span className="sr-only">Añadir a la cartera</span>
-              </th>
+              {onToggle && (
+                <th scope="col" className="w-10 py-2">
+                  <span className="sr-only">Añadir a la cartera</span>
+                </th>
+              )}
               {head("name", "Fondo", "asc")}
               {COLUMNS.map((c) =>
                 head(
@@ -200,33 +203,42 @@ function TypeTable({
             <tbody key={g.id}>
               {g.name && (
                 <tr>
-                  <th scope="rowgroup" colSpan={7} className="text-muted pt-3 pb-1 text-left text-xs font-semibold">
+                  <th
+                    scope="rowgroup"
+                    colSpan={onToggle ? 7 : 6}
+                    className="text-muted pt-3 pb-1 text-left text-xs font-semibold"
+                  >
                     {g.name}
                   </th>
                 </tr>
               )}
               {sortFunds(g.funds, sort.key, sort.dir, period).map((f) => {
-                const isIn = selected.has(f.id);
+                const isIn = selected?.has(f.id) ?? false;
                 return (
                   <tr key={f.id} className="border-border border-t">
-                    <td className="py-1.5 pr-1">
-                      <button
-                        type="button"
-                        onClick={() => onToggle(f)}
-                        aria-pressed={isIn}
-                        aria-label={isIn ? `Quitar ${f.name} de la cartera` : `Añadir ${f.name} a la cartera`}
-                        title={isIn ? "Quitar de la cartera" : "Añadir a la cartera"}
-                        className={clsx(
-                          "flex h-8 w-8 items-center justify-center rounded-full border transition-colors",
-                          isIn
-                            ? "bg-selected text-on-selected border-transparent"
-                            : "border-border-strong hover:bg-surface-2",
-                        )}
-                      >
-                        {isIn ? <Check size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
-                      </button>
-                    </td>
-                    <th scope="row" className="max-w-[180px] py-2 pl-2 text-left font-medium sm:max-w-[340px]">
+                    {onToggle && (
+                      <td className="py-1.5 pr-1">
+                        <button
+                          type="button"
+                          onClick={() => onToggle(f)}
+                          aria-pressed={isIn}
+                          aria-label={isIn ? `Quitar ${f.name} de la cartera` : `Añadir ${f.name} a la cartera`}
+                          title={isIn ? "Quitar de la cartera" : "Añadir a la cartera"}
+                          className={clsx(
+                            "flex h-8 w-8 items-center justify-center rounded-full border transition-colors",
+                            isIn
+                              ? "bg-selected text-on-selected border-transparent"
+                              : "border-border-strong hover:bg-surface-2",
+                          )}
+                        >
+                          {isIn ? <Check size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
+                        </button>
+                      </td>
+                    )}
+                    <th
+                      scope="row"
+                      className={clsx("max-w-[150px] py-2 text-left font-medium sm:max-w-[340px]", onToggle && "pl-2")}
+                    >
                       <button
                         type="button"
                         onClick={() => onOpen(f)}

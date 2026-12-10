@@ -24,6 +24,15 @@ export interface Draft {
   amount: number;
   monthly: number;
   items: DraftItem[];
+  /** Benchmark propio (vacío = MSCI World). */
+  benchmark: DraftItem[];
+}
+
+/** Con qué se compara la cartera: series alineables y sus pesos (suman 1). */
+export interface BenchSpec {
+  name: string;
+  series: Point[][];
+  weights: number[];
 }
 
 export interface Holding {
@@ -54,7 +63,17 @@ export function normalizeWeights(weights: number[]): number[] {
   return scaled;
 }
 
-function WeightInput({ bp, label, onChange }: { bp: number; label: string; onChange: (bp: number) => void }) {
+export function WeightInput({
+  bp,
+  label,
+  autoFocus,
+  onChange,
+}: {
+  bp: number;
+  label: string;
+  autoFocus?: boolean;
+  onChange: (bp: number) => void;
+}) {
   const shown = num(bp / 100, bp % 100 === 0 ? 0 : bp % 10 === 0 ? 1 : 2);
   const [text, setText] = useState(shown);
   const [focused, setFocused] = useState(false);
@@ -66,6 +85,7 @@ function WeightInput({ bp, label, onChange }: { bp: number; label: string; onCha
       <input
         inputMode="decimal"
         aria-label={`Peso de ${label}`}
+        autoFocus={autoFocus}
         className={clsx(inputClass, "!w-[4.75rem] py-1.5 pr-6 text-right tabular-nums")}
         value={text}
         onFocus={(e) => {
@@ -90,6 +110,8 @@ function WeightInput({ bp, label, onChange }: { bp: number; label: string; onCha
 }
 
 interface Props {
+  /** Fondo recién añadido: su peso queda listo para escribir. */
+  focusId?: string | null;
   draft: Draft;
   setDraft: (fn: (d: Draft) => Draft) => void;
   funds: Map<string, CatalogFund>;
@@ -98,11 +120,12 @@ interface Props {
   today: string;
   histories: Record<string, Point[]>;
   loadingHistories: boolean;
-  benchmark: Point[];
+  bench: BenchSpec | null;
   holdings: Holding[];
 }
 
 export function PortfolioTable({
+  focusId,
   draft,
   setDraft,
   funds,
@@ -111,7 +134,7 @@ export function PortfolioTable({
   today,
   histories,
   loadingHistories,
-  benchmark,
+  bench,
   holdings,
 }: Props) {
   const items = draft.items.filter((i) => funds.has(i.fundId));
@@ -125,23 +148,22 @@ export function PortfolioTable({
     setDraft((d) => ({ ...d, items: d.items.map((it) => (it.fundId === fundId ? { ...it, weightBp: bp } : it)) }));
   const remove = (fundId: string) => setDraft((d) => ({ ...d, items: d.items.filter((it) => it.fundId !== fundId) }));
 
-  // Simulación con precios reales (el MSCI World, con peso 0, para alinear fechas y compararlo)
+  // Simulación con precios reales (el benchmark, con peso 0, para alinear fechas y compararlo)
   const series = items.map((i) => histories[i.fundId] ?? []);
   const missing = items.filter((i, k) => series[k].length < 3).map((i) => funds.get(i.fundId)!);
   const canSimulate = items.length > 0 && sumBp === FULL && missing.length === 0;
-  const withBench = benchmark.length > 3;
   const itemsKey = JSON.stringify(items);
   const { sim, benchSim } = useMemo(() => {
     if (!canSimulate) return { sim: null, benchSim: null };
-    const all = withBench ? [...series, benchmark] : series;
+    const all = bench ? [...series, ...bench.series] : series;
     const base = { series: all, period, today, mode: draft.mode, amount: draft.amount, monthly: draft.monthly };
     return {
-      sim: simulate({ ...base, weights: withBench ? [...weights, 0] : weights }),
-      benchSim: withBench ? simulate({ ...base, weights: [...weights.map(() => 0), 1] }) : null,
+      sim: simulate({ ...base, weights: bench ? [...weights, ...bench.weights.map(() => 0)] : weights }),
+      benchSim: bench ? simulate({ ...base, weights: [...weights.map(() => 0), ...bench.weights] }) : null,
     };
     // Las series y los pesos se derivan de itemsKey
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [canSimulate, itemsKey, histories, benchmark, period, today, draft.mode, draft.amount, draft.monthly]);
+  }, [canSimulate, itemsKey, histories, bench, period, today, draft.mode, draft.amount, draft.monthly]);
 
   const youngest = sim?.partial
     ? items
@@ -180,20 +202,44 @@ export function PortfolioTable({
     }));
   };
 
+  const footStatus = canSimulate
+    ? sim
+      ? `Simulada con precios reales${sim.partial ? ` desde ${day(sim.stats.from)}` : ""}`
+      : "Sin datos comunes en este periodo"
+    : loadingHistories
+      ? "Cargando precios…"
+      : sumBp !== FULL
+        ? "Los pesos tienen que sumar 100 %"
+        : "Faltan precios de algún fondo";
+
   const distributing = items.map((i) => funds.get(i.fundId)!).filter((f) => f.distributing && f.source !== "yahoo");
 
   if (items.length === 0) {
     return (
       <p className="text-muted py-6 text-center text-sm">
-        Pulsa <span className="text-text font-semibold">+</span> en cualquier fondo del catálogo para añadirlo a esta
-        cartera.
+        Busca un fondo arriba y elígelo para añadirlo a la cartera. Después le pones el peso.
       </p>
     );
   }
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="relative overflow-x-auto">
+      <MobileRows
+        items={items}
+        funds={funds}
+        tree={tree}
+        period={period}
+        money={money}
+        focusId={focusId}
+        sumBp={sumBp}
+        sim={sim}
+        benchSim={benchSim}
+        benchName={bench?.name ?? null}
+        status={footStatus}
+        setWeight={setWeight}
+        remove={remove}
+      />
+      <div className="relative hidden overflow-x-auto sm:block">
         <table className="w-full min-w-[620px] text-sm tabular-nums">
           <thead>
             <tr className="text-muted text-xs">
@@ -243,7 +289,12 @@ export function PortfolioTable({
                     </span>
                   </th>
                   <td className="py-2 pl-2 text-right">
-                    <WeightInput bp={it.weightBp} label={f.name} onChange={(bp) => setWeight(it.fundId, bp)} />
+                    <WeightInput
+                      bp={it.weightBp}
+                      label={f.name}
+                      autoFocus={it.fundId === focusId}
+                      onChange={(bp) => setWeight(it.fundId, bp)}
+                    />
                   </td>
                   <td className="text-muted py-2 pl-2 text-right">{eur((money * it.weightBp) / FULL)}</td>
                   {m ? (
@@ -275,17 +326,7 @@ export function PortfolioTable({
             <tr className="border-border-strong border-t-2">
               <th scope="row" className="py-3 text-left font-semibold">
                 Cartera
-                <span className="text-muted block text-[11px] font-normal">
-                  {canSimulate
-                    ? sim
-                      ? `Simulada con precios reales${sim.partial ? ` desde ${day(sim.stats.from)}` : ""}`
-                      : "Sin datos comunes en este periodo"
-                    : loadingHistories
-                      ? "Cargando precios…"
-                      : sumBp !== FULL
-                        ? "Los pesos tienen que sumar 100 %"
-                        : "Faltan precios de algún fondo"}
-                </span>
+                <span className="text-muted block text-[11px] font-normal">{footStatus}</span>
               </th>
               <td
                 className={clsx("py-3 pl-2 text-right font-semibold", sumBp === FULL ? "" : "text-attention")}
@@ -312,6 +353,22 @@ export function PortfolioTable({
               )}
               <td />
             </tr>
+            {benchSim && bench && (
+              <tr className="text-muted">
+                <th scope="row" className="pb-3 text-left text-xs font-normal">
+                  Benchmark: {bench.name}
+                </th>
+                <td colSpan={2} />
+                <td className={clsx("pb-3 pl-2 text-right text-xs", trendClass(benchSim.stats.ret))}>
+                  {pct(benchSim.stats.ret)}
+                </td>
+                <td className="pb-3 pl-2 text-right text-xs">{pct(benchSim.stats.vol, false)}</td>
+                <td className={clsx("pb-3 pl-2 text-right text-xs", trendClass(benchSim.stats.maxDrawdown))}>
+                  {pct(benchSim.stats.maxDrawdown)}
+                </td>
+                <td />
+              </tr>
+            )}
           </tfoot>
         </table>
       </div>
@@ -375,12 +432,12 @@ export function PortfolioTable({
       {sim && curve.length > 1 && (
         <div>
           <h3 className="mb-3 text-sm font-semibold">
-            Evolución {benchSim ? "frente al MSCI World con el mismo dinero" : ""}
+            Evolución {benchSim && bench ? `frente a ${bench.name} con el mismo dinero` : ""}
           </h3>
           <CompareChart points={curve} showInvested={draft.mode === "dca"} />
           {benchSim && (
             <p className="text-muted mt-3 text-sm">
-              MSCI World en el mismo periodo: {pct(benchSim.stats.ret)} de rentabilidad
+              {bench?.name} en el mismo periodo: {pct(benchSim.stats.ret)} de rentabilidad
               {sim.stats.from && ` (${period === "3A" || period === "5A" ? "media anual" : "del periodo"})`},
               volatilidad {pct(benchSim.stats.vol, false)} y máxima caída {pct(benchSim.stats.maxDrawdown)}.
             </p>
@@ -562,5 +619,127 @@ function RealComparison({
         </table>
       </div>
     </details>
+  );
+}
+
+/** En el móvil: una fila compacta por fondo (nombre, peso e importe, y las tres métricas debajo). */
+function MobileRows({
+  items,
+  funds,
+  tree,
+  period,
+  money,
+  focusId,
+  sumBp,
+  sim,
+  benchSim,
+  benchName,
+  status,
+  setWeight,
+  remove,
+}: {
+  items: DraftItem[];
+  funds: Map<string, CatalogFund>;
+  tree: TypeNode[];
+  period: FundPeriod;
+  money: number;
+  focusId?: string | null;
+  sumBp: number;
+  sim: ReturnType<typeof simulate>;
+  benchSim: ReturnType<typeof simulate>;
+  benchName: string | null;
+  status: string;
+  setWeight: (fundId: string, bp: number) => void;
+  remove: (fundId: string) => void;
+}) {
+  const metrics = (ret: number, vol: number, dd: number) => (
+    <span className="flex min-w-0 gap-2 text-[11px] whitespace-nowrap">
+      <span>
+        <span className="text-muted">Rent. </span>
+        <span className={clsx("font-semibold", trendClass(ret))}>{pct(ret)}</span>
+      </span>
+      <span>
+        <span className="text-muted">Vol. </span>
+        {pct(vol, false)}
+      </span>
+      <span>
+        <span className="text-muted">Caída </span>
+        <span className={trendClass(dd)}>{pct(dd)}</span>
+      </span>
+    </span>
+  );
+  return (
+    <ul className="flex flex-col sm:hidden">
+      {items.map((it) => {
+        const f = funds.get(it.fundId)!;
+        const m = f.metrics[period];
+        const type = tree.find((t) => t.id === f.typeId);
+        return (
+          <li key={it.fundId} className="border-border flex flex-col gap-1.5 border-t py-2.5 first:border-t-0">
+            <div className="flex items-start gap-2">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium" title={f.name}>
+                  {f.name}
+                </span>
+                <span className="text-muted flex items-center gap-1.5 text-[11px]">
+                  <span
+                    aria-hidden="true"
+                    className={clsx("h-1.5 w-1.5 rounded-full", type?.color ? TYPE_COLOR_BG[type.color] : "bg-muted")}
+                  />
+                  {type?.name ?? "Sin tipo"} · {eur((money * it.weightBp) / FULL)}
+                </span>
+              </span>
+              <button
+                type="button"
+                onClick={() => remove(it.fundId)}
+                aria-label={`Quitar ${f.name}`}
+                className="text-muted hover:text-text hover:bg-surface-2 -mt-1 -mr-1 rounded-full p-1.5"
+              >
+                <X size={16} aria-hidden="true" />
+              </button>
+            </div>
+            <div className="flex items-center justify-between gap-2 tabular-nums">
+              {m ? (
+                metrics(m.ret, m.vol, m.maxDrawdown)
+              ) : (
+                <span className="text-muted text-xs">
+                  {f.historyStart ? `Datos desde ${month(f.historyStart)}` : "Sin datos"}
+                </span>
+              )}
+              <span className="shrink-0">
+                <WeightInput
+                  bp={it.weightBp}
+                  label={f.name}
+                  autoFocus={it.fundId === focusId}
+                  onChange={(bp) => setWeight(it.fundId, bp)}
+                />
+              </span>
+            </div>
+          </li>
+        );
+      })}
+      <li className="border-border-strong flex flex-col gap-1.5 border-t-2 py-3 tabular-nums">
+        <div className="flex items-start justify-between gap-2">
+          <span className="min-w-0">
+            <span className="block text-sm font-semibold">Cartera</span>
+            <span className="text-muted block text-[11px]">{status}</span>
+          </span>
+          <span
+            className={clsx("shrink-0 text-sm font-semibold", sumBp === FULL ? "" : "text-attention")}
+            aria-live="polite"
+          >
+            {sumBp !== FULL && "! "}
+            {num(sumBp / 100, sumBp % 100 ? 1 : 0)} % · {eur(money * Math.min(1, sumBp / FULL))}
+          </span>
+        </div>
+        {sim && metrics(sim.stats.ret, sim.stats.vol, sim.stats.maxDrawdown)}
+        {benchSim && benchName && (
+          <span className="text-muted mt-1 flex flex-col gap-0.5 text-[11px]">
+            <span className="truncate">Benchmark: {benchName}</span>
+            {metrics(benchSim.stats.ret, benchSim.stats.vol, benchSim.stats.maxDrawdown)}
+          </span>
+        )}
+      </li>
+    </ul>
   );
 }

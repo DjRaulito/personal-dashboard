@@ -13,11 +13,11 @@ export default async function ImportFundsPage() {
   const [types, { data }] = await Promise.all([loadTypes(supabase), supabase.from("funds").select("isin")]);
   return (
     <>
-      <BackLink href="/inversiones/carteras">Creador de carteras</BackLink>
+      <BackLink href="/inversiones/fondos">Base de fondos</BackLink>
       <Tile>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <TileTitle>Importar fondos</TileTitle>
-          <a href="/inversiones/carteras/exportar" className="text-muted hover:text-text text-sm underline">
+          <a href="/inversiones/fondos/exportar" className="text-muted hover:text-text text-sm underline">
             Exportar tu catálogo (CSV)
           </a>
         </div>

@@ -53,6 +53,7 @@ export type Database = {
       fund_portfolios: {
         Row: {
           amount_cents: number;
+          benchmark: Json;
           created_at: string;
           id: string;
           mode: string;
@@ -64,6 +65,7 @@ export type Database = {
         };
         Insert: {
           amount_cents?: number;
+          benchmark?: Json;
           created_at?: string;
           id?: string;
           mode?: string;
@@ -75,6 +77,7 @@ export type Database = {
         };
         Update: {
           amount_cents?: number;
+          benchmark?: Json;
           created_at?: string;
           id?: string;
           mode?: string;

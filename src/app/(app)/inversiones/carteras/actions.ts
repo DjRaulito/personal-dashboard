@@ -5,8 +5,17 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { isValidIsin } from "@/lib/funds/isin";
 import { FUND_PERIODS, type Point } from "@/lib/funds/metrics";
-import { loadHistories, refreshFunds, type FundsRefreshResult } from "@/lib/funds/server";
-import { TYPE_COLORS } from "@/lib/funds/types";
+import {
+  loadCatalog,
+  loadHistories,
+  loadTypes,
+  refreshFunds,
+  type CatalogFund,
+  type FundsRefreshResult,
+} from "@/lib/funds/server";
+import { BENCHMARK_PROXIES, proposeBenchmark, type ProxyKey } from "@/lib/funds/benchmark";
+import { TYPE_COLORS, typeFromCategory } from "@/lib/funds/types";
+import { morningstarFind } from "@/lib/investments/morningstar";
 import { createClient } from "@/lib/supabase/server";
 
 async function session() {
@@ -18,8 +27,8 @@ async function session() {
   return { supabase, user };
 }
 
-const PATH = "/inversiones/carteras";
-const refresh = () => revalidatePath(PATH, "layout");
+// La base de fondos (/inversiones/fondos) y el creador (/inversiones/carteras) comparten datos
+const refresh = () => revalidatePath("/inversiones", "layout");
 
 export interface ActionResult {
   ok: boolean;
@@ -74,6 +83,73 @@ export async function addFundsAction(items: unknown[]): Promise<AddFundsResult> 
   }
   refresh();
   return { ok: true, added: rows.length, duplicates, invalid };
+}
+
+export interface FundSearchHit {
+  isin: string;
+  name: string;
+  category: string | null;
+  ter: number | null;
+}
+
+/** Busca fondos y ETFs por nombre o ISIN en Morningstar (para los que aún no están en tu base). */
+export async function searchFundsAction(term: string): Promise<FundSearchHit[]> {
+  await session();
+  const q = z.string().trim().max(80).parse(term);
+  if (q.length < 3) return [];
+  const hits = await morningstarFind(q);
+  const isin = q.toUpperCase();
+  // Un ISIN que Morningstar no conoce aún puede estar en Yahoo (ETFs): se ofrece igualmente
+  if (isValidIsin(isin) && !hits.some((h) => h.isin === isin)) {
+    hits.unshift({ isin, name: isin, category: null, ter: null });
+  }
+  return hits;
+}
+
+const searchedFund = z.object({
+  isin: z.string().trim().toUpperCase().refine(isValidIsin, "ISIN no válido"),
+  name: z.string().trim().max(200),
+  category: z.string().trim().max(120).nullable(),
+});
+
+/**
+ * Da de alta en tu base un fondo encontrado en el buscador (con el tipo que encaja con su
+ * categoría) y descarga sus precios en el momento. Si ya estaba, lo devuelve sin más.
+ */
+export async function addSearchedFundAction(
+  input: unknown,
+): Promise<ActionResult & { fund?: CatalogFund; typeName?: string }> {
+  const { supabase } = await session();
+  const parsed = searchedFund.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "ISIN no válido." };
+  const f = parsed.data;
+  const { data: existing } = await supabase.from("funds").select("id").eq("isin", f.isin).maybeSingle();
+  let id = existing?.id;
+  const types = await loadTypes(supabase);
+  if (!id) {
+    const guess = typeFromCategory(f.category, f.name, types);
+    if (!guess) return { ok: false, message: "Crea antes algún tipo de fondo." };
+    const { data, error } = await supabase
+      .from("funds")
+      .insert({
+        isin: f.isin,
+        name: f.name === f.isin ? "" : f.name,
+        category: f.category,
+        type_id: guess.typeId,
+        subtype_id: guess.subtypeId,
+      })
+      .select("id")
+      .single();
+    if (error || !data) return { ok: false, message: "No se pudo añadir el fondo a tu base." };
+    id = data.id;
+    await refreshFunds(supabase, { budgetMs: 20_000, ids: [id] });
+  }
+  const [fund] = await loadCatalog(supabase, [id]);
+  refresh();
+  if (!fund) return { ok: false, message: "No se pudo añadir el fondo a tu base." };
+  const type = types.find((t) => t.id === fund.typeId);
+  const sub = types.find((t) => t.id === fund.subtypeId);
+  return { ok: true, fund, typeName: [type?.name, sub?.name].filter(Boolean).join(" · ") };
 }
 
 /** Busca o actualiza una tanda de fondos (se llama en bucle desde la página). */
@@ -149,6 +225,10 @@ const portfolioDraft = z.object({
   monthlyCents: z.number().int().min(0).max(10_000_000_000),
   period: z.enum(FUND_PERIODS),
   items: z.array(z.object({ fundId: uuid, weightBp: z.number().int().min(0).max(10_000) })).max(60),
+  benchmark: z
+    .array(z.object({ fundId: uuid, weightBp: z.number().int().min(0).max(10_000) }))
+    .max(20)
+    .default([]),
 });
 
 export async function savePortfolioAction(draft: unknown): Promise<ActionResult & { id?: string }> {
@@ -162,6 +242,7 @@ export async function savePortfolioAction(draft: unknown): Promise<ActionResult 
     amount_cents: d.amountCents,
     monthly_cents: d.monthlyCents,
     period: d.period,
+    benchmark: d.benchmark,
     updated_at: new Date().toISOString(),
   };
   const res = d.id
@@ -191,6 +272,82 @@ export async function deletePortfolioAction(id: string): Promise<ActionResult> {
   if (error) return { ok: false, message: "No se pudo borrar la cartera." };
   refresh();
   return { ok: true };
+}
+
+/**
+ * Propone un benchmark para una cartera: el índice de cada fondo (MSCI World, Small Cap,
+ * emergentes, deuda euro a 1-3 años…) con su peso. Los ETF de índice que falten se dan de alta.
+ */
+export async function proposeBenchmarkAction(
+  items: unknown,
+): Promise<ActionResult & { items?: { fund: CatalogFund; weightBp: number; label: string }[] }> {
+  const { supabase } = await session();
+  const list = z
+    .array(z.object({ fundId: uuid, weightBp: z.number().int().min(0).max(10_000) }))
+    .max(60)
+    .parse(items);
+  const [types, funds] = await Promise.all([
+    loadTypes(supabase),
+    loadCatalog(
+      supabase,
+      list.map((i) => i.fundId),
+    ),
+  ]);
+  const byId = new Map(funds.map((f) => [f.id, f]));
+  const proposal = proposeBenchmark(
+    list.flatMap((i) => {
+      const f = byId.get(i.fundId);
+      if (!f) return [];
+      return [
+        {
+          weightBp: i.weightBp,
+          name: f.name,
+          category: f.category,
+          typeName: types.find((t) => t.id === f.typeId)?.name ?? "",
+          subtypeName: types.find((t) => t.id === f.subtypeId)?.name ?? null,
+        },
+      ];
+    }),
+  );
+  if (proposal.length === 0) return { ok: false, message: "Pon antes algún peso a los fondos de la cartera." };
+
+  // ETF de índice: los que ya están en tu base y los que hay que dar de alta
+  const isins = proposal.map((p) => BENCHMARK_PROXIES[p.key].isin);
+  const { data: existing } = await supabase.from("funds").select("id, isin").in("isin", isins);
+  const idByIsin = new Map((existing ?? []).map((f) => [f.isin, f.id]));
+  const missing = proposal.map((p) => p.key).filter((k) => !idByIsin.has(BENCHMARK_PROXIES[k].isin));
+  if (missing.length) {
+    const rows = missing.flatMap((k: ProxyKey) => {
+      const proxy = BENCHMARK_PROXIES[k];
+      const guess = typeFromCategory(proxy.category, proxy.name, types);
+      return guess
+        ? [
+            {
+              isin: proxy.isin,
+              name: proxy.name,
+              category: proxy.category,
+              type_id: guess.typeId,
+              subtype_id: guess.subtypeId,
+              note: `Índice de referencia (benchmark): ${proxy.label}.`,
+            },
+          ]
+        : [];
+    });
+    const { data: inserted, error } = await supabase.from("funds").insert(rows).select("id, isin");
+    if (error) return { ok: false, message: "No se pudieron añadir los índices de referencia." };
+    for (const f of inserted ?? []) idByIsin.set(f.isin, f.id);
+    await refreshFunds(supabase, { budgetMs: 30_000, ids: (inserted ?? []).map((f) => f.id) });
+  }
+  const proxies = await loadCatalog(supabase, [...idByIsin.values()]);
+  const proxyById = new Map(proxies.map((f) => [f.isin, f]));
+  refresh();
+  return {
+    ok: true,
+    items: proposal.flatMap((p) => {
+      const fund = proxyById.get(BENCHMARK_PROXIES[p.key].isin);
+      return fund ? [{ fund, weightBp: p.weightBp, label: BENCHMARK_PROXIES[p.key].label }] : [];
+    }),
+  };
 }
 
 // ---------------------------------------------------------------------------
