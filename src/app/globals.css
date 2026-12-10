@@ -152,3 +152,8 @@ h2,
   font-size: 0.7em;
   vertical-align: 0.12em;
 }
+
+/* Apartados plegados (TileTitle): solo queda visible la fila del título */
+section[data-collapsed] > :not([data-tile-title]):not(:has([data-tile-title])) {
+  display: none;
+}

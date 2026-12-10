@@ -43,14 +43,8 @@ export function Tile({ children, className }: { children: React.ReactNode; class
   );
 }
 
-export function TileTitle({ children, dot = "bg-finance" }: { children: React.ReactNode; dot?: string }) {
-  return (
-    <h2 className="flex items-center gap-3 font-semibold">
-      <span aria-hidden="true" className={clsx("h-2.5 w-2.5 rounded-full", dot)} />
-      {children}
-    </h2>
-  );
-}
+// Título plegable de un apartado (componente de cliente)
+export { TileTitle } from "./tile-title";
 
 export function FormMessage({ state }: { state: { ok: boolean; message?: string } }) {
   if (!state.message) return null;

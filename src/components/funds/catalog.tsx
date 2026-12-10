@@ -7,7 +7,7 @@ import type { FundPeriod, Stats } from "@/lib/funds/metrics";
 import type { CatalogFund } from "@/lib/funds/server";
 import { TYPE_COLOR_BG, type TypeNode } from "@/lib/funds/types";
 import { trendClass } from "@/lib/trend";
-import { Tile } from "@/components/ui";
+import { Tile, TileTitle } from "@/components/ui";
 import { day, month, pct, num } from "./format";
 
 export type SortKey = "name" | "ret" | "vol" | "dd" | "ratio" | "ter";
@@ -162,16 +162,12 @@ function TypeTable({
 
   return (
     <Tile className="!p-4 sm:!p-5">
-      <h2 className="flex items-center gap-3 font-semibold">
-        <span
-          aria-hidden="true"
-          className={clsx("h-2.5 w-2.5 rounded-full", type.color ? TYPE_COLOR_BG[type.color] : "bg-muted")}
-        />
-        {type.name}
-        <span className="text-muted text-sm font-normal">
+      <div className="flex items-center gap-3">
+        <TileTitle dot={type.color ? TYPE_COLOR_BG[type.color] : "bg-muted"}>{type.name}</TileTitle>
+        <span className="text-muted text-sm">
           {funds.length} {funds.length === 1 ? "fondo" : "fondos"}
         </span>
-      </h2>
+      </div>
       <div className="relative mt-3 overflow-x-auto">
         <table className={clsx("w-full text-sm tabular-nums", onToggle ? "min-w-[440px]" : "min-w-[300px]")}>
           <thead>
