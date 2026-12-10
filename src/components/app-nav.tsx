@@ -10,6 +10,7 @@ import {
   House,
   ListChecks,
   MoreHorizontal,
+  Search,
   Settings,
   Shirt,
   Wallet,
@@ -18,6 +19,7 @@ import {
 import { clsx } from "clsx";
 import { isActive, NAV_ITEMS, SETTINGS_ITEM, type NavIcon, type NavItem } from "@/lib/navigation";
 import { LinkPending } from "./link-pending";
+import { CommandPalette, openCommandPalette } from "./kit/command-palette";
 
 const ICONS: Record<NavIcon, LucideIcon> = {
   home: House,
@@ -58,6 +60,15 @@ function TopBar({ pathname }: { pathname: string }) {
           );
         })}
       </ul>
+      <button
+        type="button"
+        onClick={openCommandPalette}
+        aria-label="Buscar (⌘K)"
+        className="text-muted hover:text-text focus-visible:outline-text flex h-10 shrink-0 items-center gap-2 rounded-full bg-white/8 px-3.5 text-sm transition-colors duration-150 hover:bg-white/15 focus-visible:outline-2"
+      >
+        <Search aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
+        <kbd className="hidden font-sans text-xs lg:inline">⌘K</kbd>
+      </button>
       <Link
         href={SETTINGS_ITEM.href}
         aria-label="Ajustes"
@@ -110,6 +121,19 @@ function MoreMenu({ items, pathname }: { items: NavItem[]; pathname: string }) {
           <span className={active ? "whitespace-nowrap" : "sr-only"}>Más</span>
         </summary>
         <ul className="bg-surface-solid border-border-strong rounded-inner absolute right-0 bottom-full mb-3 w-52 overflow-hidden border py-1 shadow-xl">
+          <li>
+            <button
+              type="button"
+              onClick={() => {
+                if (ref.current) ref.current.open = false;
+                openCommandPalette();
+              }}
+              className="text-muted flex w-full items-center gap-3 px-4 py-3 text-left text-sm"
+            >
+              <Search aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
+              Buscar…
+            </button>
+          </li>
           {items.map((item) => {
             const Icon = ICONS[item.icon];
             const on = isActive(item.href, pathname);
@@ -142,6 +166,7 @@ export function AppNav() {
 
   return (
     <nav aria-label="Principal">
+      <CommandPalette />
       <div className="sticky top-0 z-20 hidden px-4 pt-4 sm:px-7 md:block">
         <TopBar pathname={pathname} />
       </div>

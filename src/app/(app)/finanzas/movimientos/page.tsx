@@ -8,6 +8,8 @@ import { dayKey } from "@/lib/datetime";
 import { categoryLabels, categoryOptions } from "@/lib/finance/categories";
 import { filtersHref, PAGE_SIZE, parseFilters } from "@/lib/finance/filters";
 import { getAccounts, getCategories, listTransactions } from "@/lib/finance/server";
+import { Select } from "@/components/kit/select";
+import { MonthInput } from "@/components/kit/date-input";
 
 export const metadata: Metadata = { title: "Movimientos · Finanzas" };
 
@@ -73,25 +75,25 @@ export default async function TransactionsPage({
             aria-label="Buscar concepto"
             className={`${inputClass} lg:col-span-2`}
           />
-          <select name="cuenta" defaultValue={filters.cuenta ?? ""} aria-label="Cuenta" className={inputClass}>
+          <Select name="cuenta" defaultValue={filters.cuenta ?? ""} aria-label="Cuenta" className={inputClass}>
             <option value="">Todas las cuentas</option>
             {accounts.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.name}
               </option>
             ))}
-          </select>
-          <select name="categoria" defaultValue={filters.categoria ?? ""} aria-label="Categoría" className={inputClass}>
+          </Select>
+          <Select name="categoria" defaultValue={filters.categoria ?? ""} aria-label="Categoría" className={inputClass}>
             <option value="">Todas las categorías</option>
             <option value="sin">Sin categoría</option>
             <CategoryOptions groups={groups} />
-          </select>
-          <input name="mes" type="month" defaultValue={filters.mes} aria-label="Mes" className={inputClass} />
-          <select name="tipo" defaultValue={filters.tipo ?? ""} aria-label="Tipo" className={inputClass}>
+          </Select>
+          <MonthInput name="mes" defaultValue={filters.mes} aria-label="Mes" className={inputClass} />
+          <Select name="tipo" defaultValue={filters.tipo ?? ""} aria-label="Tipo" className={inputClass}>
             <option value="">Gastos e ingresos</option>
             <option value="gastos">Solo gastos</option>
             <option value="ingresos">Solo ingresos</option>
-          </select>
+          </Select>
           <div className="flex gap-2 sm:col-span-2 lg:col-span-6">
             <button type="submit" className={buttonClass.secondary}>
               Filtrar

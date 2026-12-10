@@ -7,6 +7,7 @@ import { inputClass } from "@/components/ui";
 import type { categoryOptions } from "@/lib/finance/categories";
 import { filtersHref, type TransactionFilters as Filters } from "@/lib/finance/filters";
 import { CategoryOptions } from "./category-select";
+import { Select } from "@/components/kit/select";
 
 const selectClass = `${inputClass} w-auto min-w-0 py-2`;
 
@@ -60,7 +61,7 @@ export function TransactionFilters({
         autoComplete="off"
         className={`${inputClass} min-w-40 flex-1 py-2`}
       />
-      <select
+      <Select
         aria-label="Categoría"
         value={filters.categoria ?? ""}
         onChange={(e) => apply({ categoria: (e.target.value || undefined) as Filters["categoria"] })}
@@ -69,8 +70,8 @@ export function TransactionFilters({
         <option value="">Todas las categorías</option>
         <option value="sin">Sin categoría</option>
         <CategoryOptions groups={categoryGroups} />
-      </select>
-      <select
+      </Select>
+      <Select
         aria-label="Tipo"
         value={filters.tipo ?? ""}
         onChange={(e) => apply({ tipo: (e.target.value || undefined) as Filters["tipo"] })}
@@ -79,9 +80,9 @@ export function TransactionFilters({
         <option value="">Gastos e ingresos</option>
         <option value="gastos">Solo gastos</option>
         <option value="ingresos">Solo ingresos</option>
-      </select>
+      </Select>
       {accounts.length > 1 && (
-        <select
+        <Select
           aria-label="Cuenta"
           value={filters.cuenta ?? ""}
           onChange={(e) => apply({ cuenta: e.target.value || undefined })}
@@ -93,7 +94,7 @@ export function TransactionFilters({
               {a.name}
             </option>
           ))}
-        </select>
+        </Select>
       )}
       {active && (
         <button

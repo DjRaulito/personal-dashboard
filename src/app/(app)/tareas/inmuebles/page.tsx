@@ -23,6 +23,7 @@ import {
   type ListingSort,
   type SortKey,
 } from "@/lib/realestate/view";
+import { Select } from "@/components/kit/select";
 
 export const metadata: Metadata = { title: "Inmuebles · Finanzas" };
 export const dynamic = "force-dynamic";
@@ -203,7 +204,7 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
             </div>
             <label className="flex min-w-0 flex-col gap-1.5 text-sm">
               <span className="text-muted">Estado</span>
-              <select name="estado" defaultValue={filters.status} className={inputClass}>
+              <Select name="estado" defaultValue={filters.status} className={inputClass}>
                 <option value="activos">En juego</option>
                 {STATUSES.map((s) => (
                   <option key={s} value={s}>
@@ -211,16 +212,16 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
                   </option>
                 ))}
                 <option value="todos">Todos</option>
-              </select>
+              </Select>
             </label>
             <label className="flex min-w-0 flex-col gap-1.5 text-sm">
               <span className="text-muted">Municipio</span>
-              <select name="municipio" defaultValue={filters.municipality} className={inputClass}>
+              <Select name="municipio" defaultValue={filters.municipality} className={inputClass}>
                 <option value="">Todos</option>
                 {municipalities(all).map((m) => (
                   <option key={m}>{m}</option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="flex items-center gap-2 py-1 text-sm sm:py-2.5">
               <input

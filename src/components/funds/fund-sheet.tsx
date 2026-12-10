@@ -16,6 +16,7 @@ import type { CatalogFund } from "@/lib/funds/server";
 import type { TypeNode } from "@/lib/funds/types";
 import { trendClass } from "@/lib/trend";
 import { day, month, num, pct } from "./format";
+import { Select } from "@/components/kit/select";
 
 function TypeSelects({
   tree,
@@ -32,16 +33,16 @@ function TypeSelects({
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <Field label="Tipo">
-        <select className={inputClass} value={typeId} onChange={(e) => onChange(e.target.value, null)}>
+        <Select className={inputClass} value={typeId} onChange={(e) => onChange(e.target.value, null)}>
           {tree.map((t) => (
             <option key={t.id} value={t.id}>
               {t.name}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
       <Field label="Subtipo">
-        <select
+        <Select
           className={inputClass}
           value={subtypeId ?? ""}
           disabled={!type?.children.length}
@@ -53,7 +54,7 @@ function TypeSelects({
               {c.name}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
     </div>
   );

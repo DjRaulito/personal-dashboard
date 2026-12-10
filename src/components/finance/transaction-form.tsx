@@ -6,6 +6,9 @@ import { PhotoButton } from "@/components/ai/photo-button";
 import { buttonClass, Field, FormMessage, inputClass } from "@/components/ui";
 import type { categoryOptions } from "@/lib/finance/categories";
 import { CategoryOptions } from "./category-select";
+import { Select } from "@/components/kit/select";
+import { setFieldValue } from "@/components/kit/form-sync";
+import { DateInput } from "@/components/kit/date-input";
 
 export interface TransactionFormValues {
   id: string;
@@ -41,7 +44,7 @@ export function TransactionForm({
     if (!form) return;
     for (const [name, value] of Object.entries(values)) {
       const el = form.elements.namedItem(name);
-      if (value !== null && (el instanceof HTMLInputElement || el instanceof HTMLSelectElement)) el.value = value;
+      if (value !== null) setFieldValue(el, value);
     }
   }
 
@@ -99,28 +102,22 @@ export function TransactionForm({
           />
         </Field>
         <Field label="Fecha" error={state.errors?.booked_on}>
-          <input
-            type="date"
-            name="booked_on"
-            required
-            defaultValue={transaction?.booked_on ?? today}
-            className={inputClass}
-          />
+          <DateInput name="booked_on" required defaultValue={transaction?.booked_on ?? today} className={inputClass} />
         </Field>
         <Field label="Cuenta" error={state.errors?.account_id}>
-          <select name="account_id" required defaultValue={transaction?.account_id} className={inputClass}>
+          <Select name="account_id" required defaultValue={transaction?.account_id} className={inputClass}>
             {accounts.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.name}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Tipo">
-          <select name="direction" defaultValue={isExpense ? "gasto" : "ingreso"} className={inputClass}>
+          <Select name="direction" defaultValue={isExpense ? "gasto" : "ingreso"} className={inputClass}>
             <option value="gasto">Gasto</option>
             <option value="ingreso">Ingreso</option>
-          </select>
+          </Select>
         </Field>
         <Field label="Importe" error={state.errors?.amount}>
           <input
@@ -135,10 +132,10 @@ export function TransactionForm({
           />
         </Field>
         <Field label="Categoría" className="sm:col-span-2">
-          <select name="category_id" defaultValue={transaction?.category_id ?? ""} className={inputClass}>
+          <Select name="category_id" defaultValue={transaction?.category_id ?? ""} className={inputClass}>
             <option value="">{transaction ? "Sin categoría" : "Automática (según reglas)"}</option>
             <CategoryOptions groups={categoryGroups} />
-          </select>
+          </Select>
         </Field>
         <Field label="Notas" className="sm:col-span-2 lg:col-span-4">
           <input name="notes" maxLength={1000} defaultValue={transaction?.notes ?? ""} className={inputClass} />

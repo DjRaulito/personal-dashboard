@@ -5,6 +5,7 @@ import { saveRule } from "@/app/(app)/finanzas/actions";
 import { buttonClass, Field, FormMessage, inputClass } from "@/components/ui";
 import type { categoryOptions } from "@/lib/finance/categories";
 import { CategoryOptions } from "./category-select";
+import { Select } from "@/components/kit/select";
 
 export function RuleForm({
   categoryGroups,
@@ -25,29 +26,29 @@ export function RuleForm({
     <form autoComplete="off" ref={formRef} action={action} className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Si el concepto…" error={state.errors?.match_type}>
-          <select name="match_type" defaultValue="contains" className={inputClass}>
+          <Select name="match_type" defaultValue="contains" className={inputClass}>
             <option value="contains">contiene la palabra o frase</option>
             <option value="starts_with">empieza por</option>
             <option value="equals">es exactamente</option>
-          </select>
+          </Select>
         </Field>
         <Field label="Texto" error={state.errors?.pattern}>
           <input name="pattern" required maxLength={100} defaultValue={defaultPattern} className={inputClass} />
         </Field>
         <Field label="Aplicar a" error={state.errors?.amount_sign}>
-          <select name="amount_sign" defaultValue="any" className={inputClass}>
+          <Select name="amount_sign" defaultValue="any" className={inputClass}>
             <option value="any">Gastos e ingresos</option>
             <option value="expense">Solo gastos</option>
             <option value="income">Solo ingresos</option>
-          </select>
+          </Select>
         </Field>
         <Field label="Categoría" error={state.errors?.category_id}>
-          <select name="category_id" required defaultValue={defaultCategory ?? ""} className={inputClass}>
+          <Select name="category_id" required defaultValue={defaultCategory ?? ""} className={inputClass}>
             <option value="" disabled>
               Elegir…
             </option>
             <CategoryOptions groups={categoryGroups} />
-          </select>
+          </Select>
         </Field>
         <Field label="Prioridad (menor = antes)" error={state.errors?.priority}>
           <input

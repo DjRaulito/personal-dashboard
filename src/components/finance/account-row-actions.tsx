@@ -5,6 +5,7 @@ import { deleteAccount, setAccountArchived } from "@/app/(app)/finanzas/actions"
 import { buttonClass } from "@/components/ui";
 import type { Account } from "@/lib/finance/accounts";
 import { AccountForm } from "./account-form";
+import { ask } from "@/components/kit/feedback";
 
 export function AccountRowActions({ account }: { account: Account }) {
   const [editing, setEditing] = useState(false);
@@ -28,8 +29,8 @@ export function AccountRowActions({ account }: { account: Account }) {
           type="button"
           disabled={pending}
           className={buttonClass.danger}
-          onClick={() => {
-            if (confirm(`¿Borrar "${account.name}" y todos sus movimientos? No se puede deshacer.`)) {
+          onClick={async () => {
+            if (await ask(`¿Borrar "${account.name}" y todos sus movimientos? No se puede deshacer.`)) {
               startTransition(() => deleteAccount(account.id));
             }
           }}

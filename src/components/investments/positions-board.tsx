@@ -13,6 +13,8 @@ import { AssetSettings } from "./asset-settings";
 import { PositionHistory } from "./position-history";
 import { AssetRisk } from "./risk";
 import { TradeForm, tradeTitle, type TradeMode } from "./trade-form";
+import { ask } from "@/components/kit/feedback";
+import { DateInput } from "@/components/kit/date-input";
 
 const eur = (v: number, signed = false) =>
   `${signed && v > 0 ? "+" : ""}${v.toLocaleString("es-ES", { style: "currency", currency: "EUR" })}`.replace("-", "−");
@@ -355,13 +357,7 @@ function OperationRow({ op, currency }: { op: BoardOperation; currency: string }
     return (
       <li className="border-border flex flex-col gap-2 border-t py-3">
         <div className="grid grid-cols-2 gap-2">
-          <input
-            type="date"
-            aria-label="Fecha"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-            className={inputClass}
-          />
+          <DateInput aria-label="Fecha" value={date} onChange={(e) => setDate(e.target.value)} className={inputClass} />
           {trade ? (
             <>
               <input
@@ -449,8 +445,8 @@ function OperationRow({ op, currency }: { op: BoardOperation; currency: string }
         type="button"
         aria-label="Borrar operación"
         disabled={pending}
-        onClick={() => {
-          if (!confirm("¿Borrar esta operación?")) return;
+        onClick={async () => {
+          if (!(await ask("¿Borrar esta operación?"))) return;
           start(async () => {
             await deleteOperation(op.id);
             router.refresh();

@@ -157,3 +157,116 @@ h2,
 section[data-collapsed] > :not([data-tile-title]):not(:has([data-tile-title])) {
   display: none;
 }
+
+/* ---------- Base UI ---------- */
+/* Los paneles flotantes (portales) quedan siempre por encima del contenido de la página */
+#contenido {
+  isolation: isolate;
+}
+body {
+  position: relative;
+}
+
+/* Avisos (toasts): abajo, encima de la barra de navegación en el móvil */
+.app-toast-viewport {
+  position: fixed;
+  z-index: 60;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: calc(5.75rem + env(safe-area-inset-bottom));
+  margin: 0 auto;
+  max-width: 26rem;
+}
+@media (min-width: 768px) {
+  .app-toast-viewport {
+    left: auto;
+    right: 1.5rem;
+    bottom: 1.5rem;
+    width: 24rem;
+  }
+}
+.app-toast {
+  --gap: 0.6rem;
+  --peek: 0.6rem;
+  --scale: calc(max(0, 1 - (var(--toast-index) * 0.08)));
+  --shrink: calc(1 - var(--scale));
+  --height: var(--toast-frontmost-height, var(--toast-height));
+  --offset-y: calc(var(--toast-offset-y) * -1 + (var(--toast-index) * var(--gap) * -1) + var(--toast-swipe-movement-y));
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  box-sizing: border-box;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-inner);
+  background: var(--surface-solid);
+  color: var(--text);
+  box-shadow: 0 18px 50px -12px rgb(0 0 0 / 0.65);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  transform-origin: bottom center;
+  user-select: none;
+  z-index: calc(1000 - var(--toast-index));
+  height: var(--height);
+  transform: translateX(var(--toast-swipe-movement-x))
+    translateY(
+      calc(var(--toast-swipe-movement-y) - (var(--toast-index) * var(--peek)) - (var(--shrink) * var(--height)))
+    )
+    scale(var(--scale));
+  transition:
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.45s,
+    height 0.15s;
+}
+.app-toast::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  width: 100%;
+  height: calc(var(--gap) + 1px);
+}
+.app-toast[data-expanded] {
+  transform: translateX(var(--toast-swipe-movement-x)) translateY(var(--offset-y));
+  height: var(--toast-height);
+}
+.app-toast[data-starting-style],
+.app-toast[data-ending-style] {
+  transform: translateY(150%);
+}
+.app-toast[data-limited] {
+  opacity: 0;
+}
+.app-toast[data-ending-style] {
+  opacity: 0;
+}
+.app-toast[data-ending-style][data-swipe-direction="right"] {
+  transform: translateX(calc(var(--toast-swipe-movement-x) + 150%)) translateY(var(--offset-y));
+}
+.app-toast[data-ending-style][data-swipe-direction="down"] {
+  transform: translateY(calc(var(--toast-swipe-movement-y) + 150%));
+}
+.app-toast:focus-visible {
+  outline: 2px solid var(--content);
+  outline-offset: 2px;
+}
+.app-toast-content {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  overflow: hidden;
+  transition: opacity 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.app-toast-content[data-behind] {
+  opacity: 0;
+}
+.app-toast-content[data-expanded] {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-toast,
+  .app-toast-content {
+    transition: opacity 0.15s;
+  }
+}

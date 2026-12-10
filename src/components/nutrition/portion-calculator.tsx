@@ -14,6 +14,7 @@ import {
   type LogEntry,
   type PlanGroup,
 } from "@/lib/nutrition/portions";
+import { Select } from "@/components/kit/select";
 
 // Campos compactos en línea: sin el ancho completo de los formularios normales
 const compact = inputClass.replace("w-full ", "");
@@ -133,7 +134,7 @@ function GroupCalculator({
         <label className="sr-only" htmlFor={`food-${group.id}`}>
           Alimento
         </label>
-        <select
+        <Select
           id={`food-${group.id}`}
           value={foodId}
           onChange={(e) => {
@@ -156,7 +157,7 @@ function GroupCalculator({
               </option>
             ))}
           </optgroup>
-        </select>
+        </Select>
         <label className="sr-only" htmlFor={`amount-${group.id}`}>
           Cantidad
         </label>

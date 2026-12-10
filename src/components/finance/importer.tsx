@@ -7,6 +7,7 @@ import { buttonClass, Field, inputClass } from "@/components/ui";
 import { DATE_FORMATS, guessMapping, mapRows, mappingSchema, type ImportMapping } from "@/lib/finance/import";
 import { formatCents } from "@/lib/finance/money";
 import { readSheetFile, type SheetRows } from "@/lib/finance/read-sheet";
+import { Select } from "@/components/kit/select";
 
 interface Profile {
   name: string;
@@ -87,7 +88,7 @@ export function Importer({
 
   const columnSelect = (key: "dateColumn" | "amountColumn" | "debitColumn" | "creditColumn", label: string) => (
     <Field label={label}>
-      <select value={mapping[key] ?? ""} onChange={(e) => set(key, Number(e.target.value))} className={inputClass}>
+      <Select value={mapping[key] ?? ""} onChange={(e) => set(key, Number(e.target.value))} className={inputClass}>
         <option value="" disabled>
           Elegir…
         </option>
@@ -96,7 +97,7 @@ export function Importer({
             {columnLabel(rows!, mapping, i)}
           </option>
         ))}
-      </select>
+      </Select>
     </Field>
   );
 
@@ -130,7 +131,7 @@ export function Importer({
     <div className="flex flex-col gap-6">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Cuenta de destino">
-          <select
+          <Select
             value={accountId}
             onChange={(e) => {
               setAccountId(e.target.value);
@@ -145,7 +146,7 @@ export function Importer({
                 {profileFor(a.id) ? " · plantilla guardada" : ""}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Extracto (.csv, .txt o .xlsx)">
           <input
@@ -193,7 +194,7 @@ export function Importer({
               </label>
               {columnSelect("dateColumn", "Fecha")}
               <Field label="Formato de fecha">
-                <select
+                <Select
                   value={mapping.dateFormat}
                   onChange={(e) => set("dateFormat", e.target.value as ImportMapping["dateFormat"])}
                   className={inputClass}
@@ -201,7 +202,7 @@ export function Importer({
                   {DATE_FORMATS.map((f) => (
                     <option key={f}>{f}</option>
                   ))}
-                </select>
+                </Select>
               </Field>
               <fieldset className="text-sm sm:col-span-2 lg:col-span-4">
                 <legend className="text-muted mb-1.5">Concepto (puedes unir varias columnas)</legend>
@@ -227,14 +228,14 @@ export function Importer({
                 </div>
               </fieldset>
               <Field label="Importe en">
-                <select
+                <Select
                   value={mapping.amountMode}
                   onChange={(e) => set("amountMode", e.target.value as ImportMapping["amountMode"])}
                   className={inputClass}
                 >
                   <option value="single">Una columna (con signo)</option>
                   <option value="split">Dos columnas (cargo y abono)</option>
-                </select>
+                </Select>
               </Field>
               {mapping.amountMode === "single" ? (
                 columnSelect("amountColumn", "Columna del importe")
@@ -245,14 +246,14 @@ export function Importer({
                 </>
               )}
               <Field label="Separador decimal">
-                <select
+                <Select
                   value={mapping.decimal}
                   onChange={(e) => set("decimal", e.target.value as ImportMapping["decimal"])}
                   className={inputClass}
                 >
                   <option value=",">Coma (1.234,56)</option>
                   <option value=".">Punto (1,234.56)</option>
-                </select>
+                </Select>
               </Field>
               <label className="flex items-center gap-2 self-end pb-2.5 text-sm sm:col-span-2">
                 <input

@@ -3,6 +3,7 @@ import { buttonClass, Field, inputClass, Tile, TileTitle } from "@/components/ui
 import { CURRENCIES } from "@/lib/profile";
 import { createClient } from "@/lib/supabase/server";
 import { updateProfile } from "../actions";
+import { Select } from "@/components/kit/select";
 
 export const metadata: Metadata = { title: "Cuenta · Ajustes" };
 
@@ -45,13 +46,13 @@ export default async function AccountSettingsPage({ searchParams }: { searchPara
             />
           </Field>
           <Field label="Moneda">
-            <select name="currency" defaultValue={profile?.currency ?? "EUR"} className={inputClass}>
+            <Select name="currency" defaultValue={profile?.currency ?? "EUR"} className={inputClass}>
               {CURRENCIES.map((c) => (
                 <option key={c} value={c}>
                   {c}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <p className="text-muted text-sm">Zona horaria: {profile?.timezone ?? "Europe/Madrid"}</p>
           <button type="submit" className={`${buttonClass.primary} self-start`}>

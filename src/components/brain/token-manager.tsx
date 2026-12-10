@@ -3,6 +3,7 @@
 import { useActionState, useState, useTransition } from "react";
 import { createToken, forgetAll, revokeToken } from "@/app/(app)/cerebro/actions";
 import { buttonClass, Field, FormMessage, inputClass } from "@/components/ui";
+import { ask } from "@/components/kit/feedback";
 
 export interface TokenInfo {
   id: string;
@@ -74,8 +75,8 @@ export function TokenManager({ endpoint, tokens }: { endpoint: string; tokens: T
               <button
                 type="button"
                 disabled={revoking}
-                onClick={() => {
-                  if (confirm("¿Revocar este token? La IA que lo use perderá el acceso."))
+                onClick={async () => {
+                  if (await ask("¿Revocar este token? La IA que lo use perderá el acceso."))
                     startRevoke(() => revokeToken(t.id));
                 }}
                 className={buttonClass.danger}
@@ -114,8 +115,8 @@ export function ForgetAllButton({ disabled }: { disabled: boolean }) {
     <button
       type="button"
       disabled={disabled || pending}
-      onClick={() => {
-        if (confirm("¿Borrar TODA la memoria? No se puede deshacer.")) start(() => forgetAll());
+      onClick={async () => {
+        if (await ask("¿Borrar TODA la memoria? No se puede deshacer.")) start(() => forgetAll());
       }}
       className={buttonClass.danger}
     >

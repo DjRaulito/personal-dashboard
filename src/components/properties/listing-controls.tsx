@@ -4,12 +4,14 @@ import { useActionState, useState, useTransition } from "react";
 import { deleteListing, saveNotes, setStatus } from "@/app/(app)/tareas/inmuebles/actions";
 import { buttonClass, Field, FormMessage, inputClass } from "@/components/ui";
 import { STATUS_LABELS, STATUSES, type Status } from "@/lib/realestate/schemas";
+import { Select } from "@/components/kit/select";
+import { ask } from "@/components/kit/feedback";
 
 export function StatusSelect({ id, status }: { id: string; status: Status }) {
   const [pending, start] = useTransition();
   return (
     <Field label="Tu decisión">
-      <select
+      <Select
         defaultValue={status}
         disabled={pending}
         className={inputClass}
@@ -23,7 +25,7 @@ export function StatusSelect({ id, status }: { id: string; status: Status }) {
             {STATUS_LABELS[s]}
           </option>
         ))}
-      </select>
+      </Select>
     </Field>
   );
 }
@@ -63,8 +65,8 @@ export function DeleteListingButton({ id }: { id: string }) {
       type="button"
       disabled={pending}
       className={buttonClass.danger}
-      onClick={() => {
-        if (confirm("¿Borrar este anuncio y su historial? Si la tarea lo vuelve a encontrar, aparecerá como nuevo."))
+      onClick={async () => {
+        if (await ask("¿Borrar este anuncio y su historial? Si la tarea lo vuelve a encontrar, aparecerá como nuevo."))
           start(() => deleteListing(id));
       }}
     >
@@ -107,7 +109,7 @@ export function SortSelect({
   className?: string;
 }) {
   return (
-    <select
+    <Select
       id={id}
       name="orden"
       defaultValue={value}
@@ -125,6 +127,6 @@ export function SortSelect({
           {o.label}
         </option>
       ))}
-    </select>
+    </Select>
   );
 }

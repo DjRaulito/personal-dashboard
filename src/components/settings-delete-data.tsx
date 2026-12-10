@@ -5,6 +5,7 @@ import { Trash2 } from "lucide-react";
 import { deleteModuleData } from "@/app/(app)/ajustes/actions";
 import { buttonClass, Field, FormMessage, inputClass } from "@/components/ui";
 import { confirmWord, MODULE_TABLES, type DataModule } from "@/lib/settings/data";
+import { Select } from "@/components/kit/select";
 
 /** Borrar todos los datos de un módulo, con confirmación escrita. */
 export function DeleteModuleData() {
@@ -27,7 +28,7 @@ export function DeleteModuleData() {
       }}
     >
       <Field label="Módulo">
-        <select
+        <Select
           value={module}
           onChange={(e) => {
             setModule(e.target.value as DataModule);
@@ -40,7 +41,7 @@ export function DeleteModuleData() {
               {MODULE_TABLES[m].label}
             </option>
           ))}
-        </select>
+        </Select>
       </Field>
       <Field label={`Escribe «${word}» para confirmar`}>
         <input

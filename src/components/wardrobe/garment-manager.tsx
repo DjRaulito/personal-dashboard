@@ -32,6 +32,7 @@ import {
   type Tone,
 } from "@/lib/wardrobe/colors";
 import { RetouchDialog } from "./retouch";
+import { closeSheet, Sheet } from "@/components/sheet";
 import {
   CATEGORIES,
   CATEGORY_LABELS,
@@ -46,6 +47,7 @@ import {
   type GarmentColor,
   type Occasion,
 } from "@/lib/wardrobe/types";
+import { Select } from "@/components/kit/select";
 
 interface Fields {
   name: string;
@@ -153,7 +155,7 @@ function ColorList({
               placeholder="P. ej. azul marino oscuro"
               className={clsx(inputClass, "col-span-2 sm:col-span-1")}
             />
-            <select
+            <Select
               aria-label={`Color ${i + 1}: tono`}
               value={c.tone}
               onChange={(e) => set(i, { tone: e.target.value as Tone })}
@@ -164,8 +166,8 @@ function ColorList({
                   {TONE_LABELS[t]}
                 </option>
               ))}
-            </select>
-            <select
+            </Select>
+            <Select
               aria-label={`Color ${i + 1}: familia`}
               value={c.family}
               onChange={(e) => {
@@ -179,7 +181,7 @@ function ColorList({
                   {COLOR_INFO[f].label}
                 </option>
               ))}
-            </select>
+            </Select>
             <button
               type="button"
               aria-label={`Quitar color ${i + 1}`}
@@ -234,7 +236,7 @@ function GarmentFields({
           />
         </Field>
         <Field label="Categoría">
-          <select
+          <Select
             value={value.category}
             onChange={(e) => onChange({ ...value, category: e.target.value as Category | "" })}
             required
@@ -247,13 +249,13 @@ function GarmentFields({
                 {CATEGORY_LABELS[c]}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
       </div>
       <ColorList value={value} onChange={onChange} disabled={disabled} />
       <div className="grid gap-3 sm:grid-cols-3">
         <Field label="Dibujo">
-          <select
+          <Select
             value={value.pattern}
             onChange={(e) => onChange({ ...value, pattern: e.target.value as Pattern })}
             disabled={disabled}
@@ -264,7 +266,7 @@ function GarmentFields({
                 {PATTERN_LABELS[p][0].toUpperCase() + PATTERN_LABELS[p].slice(1)}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Tejido (opcional)">
           <input
@@ -277,7 +279,7 @@ function GarmentFields({
           />
         </Field>
         <Field label="Formalidad">
-          <select
+          <Select
             value={value.formality}
             onChange={(e) => onChange({ ...value, formality: Number(e.target.value) })}
             disabled={disabled}
@@ -288,7 +290,7 @@ function GarmentFields({
                 {FORMALITY_LABELS[f]}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
       </div>
       <fieldset disabled={disabled}>
@@ -585,7 +587,8 @@ function Uploader({ userId, aiReady }: { userId: string; aiReady: boolean }) {
 // ---------------------------------------------------------------------------
 
 function EditDialog({ garment, userId, onClose }: { garment: Garment; userId: string; onClose: () => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const close = () => closeSheet(formRef.current);
   const [fields, setFields] = useState<Fields>({
     name: garment.name,
     category: garment.category,
@@ -629,30 +632,21 @@ function EditDialog({ garment, userId, onClose }: { garment: Garment; userId: st
     if (!result.ok) throw new Error(result.message ?? "No se pudo guardar la foto retocada.");
   }
 
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
-
   return (
-    <dialog
-      ref={dialog}
-      onClose={onClose}
-      aria-label={`Editar ${garment.name}`}
-      className="bg-surface-solid text-text border-border rounded-tile m-auto w-[min(34rem,calc(100vw-2rem))] border p-6 backdrop:bg-black/60"
-    >
+    <Sheet title="Editar prenda" onClose={onClose}>
       <form
+        ref={formRef}
         className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault();
           setError(null);
           start(async () => {
             const result = await updateGarment({ ok: true }, toFormData(fields, { id: garment.id }));
-            if (result.ok) dialog.current?.close();
+            if (result.ok) close();
             else setError(result.message ?? Object.values(result.errors ?? {})[0] ?? "No se pudo guardar.");
           });
         }}
       >
-        <h2 className="font-display text-xl font-bold">Editar prenda</h2>
         <GarmentFields value={fields} onChange={setFields} disabled={pending} />
         {error && (
           <p role="alert" className="text-attention text-sm">
@@ -663,7 +657,7 @@ function EditDialog({ garment, userId, onClose }: { garment: Garment; userId: st
           <button type="submit" disabled={pending} className={buttonClass.primary}>
             {pending ? "Guardando…" : "Guardar"}
           </button>
-          <button type="button" onClick={() => dialog.current?.close()} className={buttonClass.secondary}>
+          <button type="button" onClick={() => close()} className={buttonClass.secondary}>
             Cancelar
           </button>
           {garment.url && (
@@ -684,7 +678,7 @@ function EditDialog({ garment, userId, onClose }: { garment: Garment; userId: st
               if (!confirmDelete) return setConfirmDelete(true);
               start(async () => {
                 await deleteGarment(garment.id);
-                dialog.current?.close();
+                close();
               });
             }}
           >
@@ -698,12 +692,12 @@ function EditDialog({ garment, userId, onClose }: { garment: Garment; userId: st
           source={retouch}
           onDone={async (mask) => {
             await saveRetouch(retouch, mask);
-            dialog.current?.close();
+            close();
           }}
           onClose={() => setRetouch(null)}
         />
       )}
-    </dialog>
+    </Sheet>
   );
 }
 
@@ -827,7 +821,7 @@ export function GarmentManager({
             <div className="mt-3 grid gap-2 sm:grid-cols-3">
               <label className="text-muted flex flex-col gap-1 text-xs">
                 Color
-                <select
+                <Select
                   value={color}
                   onChange={(e) => setColor(e.target.value as GarmentColor | "all")}
                   className={inputClass}
@@ -838,11 +832,11 @@ export function GarmentManager({
                       {COLOR_INFO[c].label}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label className="text-muted flex flex-col gap-1 text-xs">
                 Ocasión
-                <select
+                <Select
                   value={occasion}
                   onChange={(e) => setOccasion(e.target.value as Occasion | "all")}
                   className={inputClass}
@@ -853,15 +847,15 @@ export function GarmentManager({
                       {OCCASION_LABELS[o]}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label className="text-muted flex flex-col gap-1 text-xs">
                 Orden
-                <select value={order} onChange={(e) => setOrder(e.target.value as typeof order)} className={inputClass}>
+                <Select value={order} onChange={(e) => setOrder(e.target.value as typeof order)} className={inputClass}>
                   <option value="new">Las más nuevas</option>
                   <option value="rested">Las que llevas más sin ponerte</option>
                   <option value="recent">Puestas hace poco</option>
-                </select>
+                </Select>
               </label>
             </div>
             {sections.map((category) => (

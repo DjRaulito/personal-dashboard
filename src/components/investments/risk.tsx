@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { clsx } from "clsx";
 import { RISK_LABELS, RISK_PERIODS, type RiskByPeriod, type RiskPeriod } from "@/lib/investments/risk";
 import { trendClass } from "@/lib/trend";
+import { DataTable } from "@/components/kit/data-table";
 
 const pct = (v: number | null | undefined, signed = true) =>
   v == null
@@ -44,63 +45,70 @@ export interface RiskRow {
 /** Tabla de fondos: rentabilidad anual, volatilidad y máxima caída, con su propio histórico. */
 export function FundsRiskTable({ rows }: { rows: RiskRow[] }) {
   const [period, setPeriod] = useState<RiskPeriod>("3A");
-  const sorted = [...rows].sort((a, b) => {
-    if (a.reference !== b.reference) return a.reference ? -1 : 1;
-    const x = a.metrics[period]?.annualReturn ?? -Infinity;
-    const y = b.metrics[period]?.annualReturn ?? -Infinity;
-    return y - x;
-  });
   return (
     <div className="mt-4 flex flex-col gap-3">
       <PeriodTabs value={period} onChange={setPeriod} />
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[560px] text-sm tabular-nums">
-          <thead>
-            <tr className="text-muted text-xs">
-              <th scope="col" className="py-2 text-left font-medium">
-                Fondo
-              </th>
-              <th scope="col" className="py-2 text-right font-medium">
-                Rentabilidad anual
-              </th>
-              <th scope="col" className="py-2 text-right font-medium">
-                Volatilidad
-              </th>
-              <th scope="col" className="py-2 text-right font-medium">
-                Máxima caída
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {sorted.map((r) => {
+      <DataTable
+        key={period}
+        data={rows}
+        rowId={(r) => r.id}
+        pinned={(r) => Boolean(r.reference)}
+        initialSort={{ id: "return", desc: true }}
+        minWidth={560}
+        caption="Rentabilidad y riesgo de tus fondos"
+        columns={[
+          {
+            id: "name",
+            header: "Fondo",
+            rowHeader: true,
+            value: (r) => r.name,
+            cell: (r) => (
+              <span className={clsx("block max-w-[280px] truncate", r.reference && "text-muted")} title={r.name}>
+                {r.name}
+              </span>
+            ),
+          },
+          {
+            id: "return",
+            header: "Rentabilidad anual",
+            align: "right",
+            descFirst: true,
+            value: (r) => r.metrics[period]?.annualReturn,
+            cell: (r) => (
+              <span className={clsx("font-semibold", trendClass(r.metrics[period]?.annualReturn))}>
+                {pct(r.metrics[period]?.annualReturn)}
+              </span>
+            ),
+          },
+          {
+            id: "vol",
+            header: "Volatilidad",
+            align: "right",
+            value: (r) => r.metrics[period]?.volatility,
+            cell: (r) => pct(r.metrics[period]?.volatility, false),
+          },
+          {
+            id: "dd",
+            header: "Máxima caída",
+            align: "right",
+            descFirst: true,
+            value: (r) => r.metrics[period]?.maxDrawdown,
+            cell: (r) => {
               const m = r.metrics[period];
               return (
-                <tr key={r.id} className="border-border border-t">
-                  <th
-                    scope="row"
-                    className={clsx("max-w-[280px] truncate py-2.5 text-left font-medium", r.reference && "text-muted")}
-                    title={r.name}
-                  >
-                    {r.name}
-                  </th>
-                  <td className={clsx("py-2.5 text-right font-semibold", trendClass(m?.annualReturn))}>
-                    {pct(m?.annualReturn)}
-                  </td>
-                  <td className="py-2.5 text-right">{pct(m?.volatility, false)}</td>
-                  <td className="py-2.5 text-right">
-                    <span className={trendClass(m?.maxDrawdown)}>{pct(m?.maxDrawdown)}</span>
-                    {m?.peakDate && (
-                      <span className="text-muted block text-[11px]">
-                        {month(m.peakDate)} → {month(m.troughDate)}
-                      </span>
-                    )}
-                  </td>
-                </tr>
+                <>
+                  <span className={trendClass(m?.maxDrawdown)}>{pct(m?.maxDrawdown)}</span>
+                  {m?.peakDate && (
+                    <span className="text-muted block text-[11px]">
+                      {month(m.peakDate)} → {month(m.troughDate)}
+                    </span>
+                  )}
+                </>
               );
-            })}
-          </tbody>
-        </table>
-      </div>
+            },
+          },
+        ]}
+      />
     </div>
   );
 }

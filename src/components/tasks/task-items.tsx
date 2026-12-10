@@ -12,6 +12,7 @@ import {
   type TaskField,
 } from "@/lib/tasks/fields";
 import type { TaskItem } from "@/lib/tasks/server";
+import { DataTable } from "@/components/kit/data-table";
 
 // Cómo se pinta cada resultado de una tarea: tarjeta, fila de tabla o agrupado por día, y su detalle.
 
@@ -211,53 +212,56 @@ export function ItemTable({ fields, items, selected, onSelect, now }: ListProps)
   const r = fieldRoles(fields);
   const cols = fields.filter((f) => f.type !== "url" && f.type !== "image" && f !== r.title);
   const numeric = (f: TaskField) => ["number", "money", "area", "percent"].includes(f.type);
+  const sortValue = (f: TaskField, item: TaskItem) => {
+    const v = item.data[f.key];
+    if (v == null || v === "") return null;
+    if (typeof v === "number") return v;
+    if (typeof v === "boolean") return v ? 1 : 0;
+    return String(v).toLocaleLowerCase("es-ES");
+  };
+  const title = (item: TaskItem) => (r.title ? String(item.data[r.title.key] ?? item.key) : item.key);
   return (
-    <div className="-mx-6 overflow-x-auto px-6">
-      <table className="w-full min-w-[32rem] text-sm">
-        <thead>
-          <tr className="text-muted text-left text-xs">
-            <th scope="col" className="py-2 pr-3 font-medium">
-              {r.title?.label ?? "Resultado"}
-            </th>
-            {cols.map((f) => (
-              <th key={f.key} scope="col" className={clsx("px-3 py-2 font-medium", numeric(f) && "text-right")}>
-                {f.label}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((item) => (
-            <tr
-              key={item.id}
-              onClick={() => onSelect(item.id)}
-              className={clsx(
-                "border-border hover:bg-surface-2 cursor-pointer border-t",
-                selected === item.id && "bg-surface-2",
-                item.status === "discarded" && "opacity-60",
+    <DataTable
+      data={items}
+      rowId={(item) => item.id}
+      minWidth={512}
+      onRowClick={(item) => onSelect(item.id)}
+      rowClassName={(item) => clsx(selected === item.id && "bg-surface-2", item.status === "discarded" && "opacity-60")}
+      search={items.length > 8 ? { placeholder: "Buscar en la tabla", text: (item) => title(item) } : undefined}
+      columns={[
+        {
+          id: "__title",
+          header: r.title?.label ?? "Resultado",
+          rowHeader: true,
+          value: (item) => title(item).toLocaleLowerCase("es-ES"),
+          cell: (item) => (
+            <>
+              <button type="button" onClick={() => onSelect(item.id)} className="text-left font-semibold">
+                {title(item)}
+              </button>{" "}
+              <ItemBadge item={item} now={now} />
+            </>
+          ),
+        },
+        ...cols.map((f) => ({
+          id: f.key,
+          header: f.label,
+          align: numeric(f) ? ("right" as const) : ("left" as const),
+          descFirst: numeric(f),
+          value: (item: TaskItem) => sortValue(f, item),
+          cell: (item: TaskItem) => (
+            <>
+              {formatValue(f.type, item.data[f.key])}
+              {f === r.price && (
+                <span className="block">
+                  <PriceChange field={f} item={item} />
+                </span>
               )}
-            >
-              <th scope="row" className="py-2.5 pr-3 text-left font-semibold">
-                <button type="button" onClick={() => onSelect(item.id)} className="text-left">
-                  {r.title ? String(item.data[r.title.key] ?? item.key) : item.key}
-                </button>{" "}
-                <ItemBadge item={item} now={now} />
-              </th>
-              {cols.map((f) => (
-                <td key={f.key} className={clsx("px-3 py-2.5", numeric(f) && "text-right tabular-nums")}>
-                  {formatValue(f.type, item.data[f.key])}
-                  {f === r.price && (
-                    <span className="block">
-                      <PriceChange field={f} item={item} />
-                    </span>
-                  )}
-                </td>
-              ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+            </>
+          ),
+        })),
+      ]}
+    />
   );
 }
 

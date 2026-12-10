@@ -10,6 +10,8 @@ import { formatCents } from "@/lib/finance/money";
 import { suggestPattern } from "@/lib/finance/rules";
 import { CategoryOptions } from "./category-select";
 import { TransactionForm, type TransactionFormValues } from "./transaction-form";
+import { Select } from "@/components/kit/select";
+import { ask } from "@/components/kit/feedback";
 
 export interface TableRow extends TransactionFormValues {
   accountName: string;
@@ -85,7 +87,7 @@ export function TransactionsTable({
             <span className="text-sm font-medium tabular-nums" aria-live="polite">
               {ids.length} {ids.length === 1 ? "seleccionado" : "seleccionados"}
             </span>
-            <select
+            <Select
               aria-label="Categoría para los seleccionados"
               value={bulkCategory}
               onChange={(e) => setBulkCategory(e.target.value)}
@@ -94,7 +96,7 @@ export function TransactionsTable({
               <option value="">Elegir categoría…</option>
               <option value="none">Quitar categoría</option>
               <CategoryOptions groups={categoryGroups} />
-            </select>
+            </Select>
             <button
               type="button"
               disabled={pending || !bulkCategory}
@@ -107,8 +109,8 @@ export function TransactionsTable({
               type="button"
               disabled={pending}
               className={buttonClass.danger}
-              onClick={() => {
-                if (confirm(`¿Borrar ${ids.length} movimientos?`)) runBulk(() => deleteTransactions(ids));
+              onClick={async () => {
+                if (await ask(`¿Borrar ${ids.length} movimientos?`)) runBulk(() => deleteTransactions(ids));
               }}
             >
               Borrar
