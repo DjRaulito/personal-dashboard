@@ -54,6 +54,8 @@ export interface SavedPortfolio {
   monthlyCents: number;
   period: FundPeriod;
   items: { fundId: string; weightBp: number }[];
+  /** Benchmark propio (vacío = MSCI World). */
+  benchmark: { fundId: string; weightBp: number }[];
   updatedAt: string;
 }
 
@@ -102,13 +104,14 @@ export async function loadTypes(supabase: Supabase): Promise<FundType[]> {
   }));
 }
 
-export async function loadCatalog(supabase: Supabase): Promise<CatalogFund[]> {
-  const { data } = await supabase
+export async function loadCatalog(supabase: Supabase, ids?: string[]): Promise<CatalogFund[]> {
+  let query = supabase
     .from("funds")
     .select(
       "id, isin, name, type_id, subtype_id, currency, category, ter, distributing, favorite, note, status, status_detail, history_start, history_end, metrics, refreshed_at, price_symbol",
-    )
-    .order("name");
+    );
+  if (ids) query = query.in("id", ids);
+  const { data } = await query.order("name");
   return (data ?? []).map((f) => ({
     id: f.id,
     isin: f.isin,
@@ -135,7 +138,7 @@ export async function loadPortfolios(supabase: Supabase): Promise<SavedPortfolio
   const [{ data: list }, { data: items }] = await Promise.all([
     supabase
       .from("fund_portfolios")
-      .select("id, name, mode, amount_cents, monthly_cents, period, updated_at")
+      .select("id, name, mode, amount_cents, monthly_cents, period, benchmark, updated_at")
       .order("updated_at", { ascending: false }),
     supabase.from("fund_portfolio_items").select("portfolio_id, fund_id, weight_bp, position").order("position"),
   ]);
@@ -147,10 +150,20 @@ export async function loadPortfolios(supabase: Supabase): Promise<SavedPortfolio
     monthlyCents: Number(p.monthly_cents),
     period: p.period as FundPeriod,
     updatedAt: p.updated_at,
+    benchmark: parseBenchmark(p.benchmark),
     items: (items ?? [])
       .filter((i) => i.portfolio_id === p.id)
       .map((i) => ({ fundId: i.fund_id, weightBp: i.weight_bp })),
   }));
+}
+
+function parseBenchmark(json: unknown): { fundId: string; weightBp: number }[] {
+  if (!Array.isArray(json)) return [];
+  return json.flatMap((x) =>
+    x && typeof x === "object" && typeof x.fundId === "string" && Number.isInteger(x.weightBp)
+      ? [{ fundId: x.fundId as string, weightBp: x.weightBp as number }]
+      : [],
+  );
 }
 
 /** Históricos (en EUR) de unos fondos, para simular la cartera en el navegador. */

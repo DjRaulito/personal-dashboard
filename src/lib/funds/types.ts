@@ -123,3 +123,71 @@ export function looksDistributing(name: string): boolean {
   if (/ (acc|accumulating|accumulation|cap|capitalisation|capitalization) /.test(n)) return false;
   return / (dist|dis|distributing|distribution|inc|mincome|qinc|minc|mdis|qdis) /.test(n);
 }
+
+/** Primer tipo o subtipo cuyo nombre encaja con alguna de las etiquetas, por orden. */
+function firstMatch(labels: string[], types: FundType[]) {
+  for (const label of labels) {
+    const m = matchType(label, types);
+    if (m) return m;
+  }
+  return null;
+}
+
+/**
+ * Tipo (y subtipo) para un fondo nuevo según su categoría de Morningstar y su nombre,
+ * p. ej. «RF Diversificada Corto Plazo EUR» → Renta fija corto plazo. Si nada encaja, el último tipo.
+ */
+export function typeFromCategory(
+  category: string | null,
+  name: string,
+  types: FundType[],
+): { typeId: string; subtypeId: string | null } | null {
+  const c = normalizeTypeText(category ?? "");
+  const n = normalizeTypeText(name);
+  const tops = types.filter((t) => !t.parentId);
+  if (tops.length === 0) return null;
+  const has = (re: RegExp) => re.test(c);
+
+  let labels: string[];
+  let subs: string[] = [];
+  if (has(/monetari|money market/)) labels = ["Monetario"];
+  else if (has(/mixto|allocation|mixed/)) {
+    labels = ["Mixto"];
+    subs = has(/defensiv|conservador|cautious/)
+      ? ["Conservador"]
+      : has(/moderad|moderate/)
+        ? ["Moderado"]
+        : has(/flexible|agresiv|aggressive/)
+          ? ["Flexible"]
+          : [];
+  } else if (has(/alternativ|long short|market neutral|multiestrategia/)) labels = ["Alternativo"];
+  else if (has(/materia prima|commodit|metal|\boro\b|gold/)) {
+    labels = ["Materias primas", "Otros"];
+  } else if (has(/cripto|crypto|bitcoin/)) labels = ["Cripto", "Otros"];
+  else if (has(/renta fija|bono|bond|deuda|fixed income/)) {
+    labels = has(/ultra corto|corto plazo|short/)
+      ? ["Renta fija corto plazo", "RF corto"]
+      : has(/largo plazo|long|10 \d|15 \d|20 |25 |30 /)
+        ? ["Renta fija largo plazo", "RF largo"]
+        : ["Renta fija medio plazo", "RF medio"];
+  } else if (has(/renta variable|equity|accion/)) {
+    labels = ["Renta variable", "RV"];
+    subs = has(/emergente|emerging/)
+      ? ["Emergentes"]
+      : has(/sector|tematic|tecnolog|salud|energia|infraestructura|inmobiliari|biotec|ecolog/)
+        ? ["Sectorial y temático", "Sectorial"]
+        : /index|indice|msci|s p 500|ftse|stoxx|etf/.test(n)
+          ? ["Indexados"]
+          : ["Gestión activa"];
+  } else labels = [];
+
+  const found = firstMatch(labels, types);
+  if (!found) {
+    const fallback = tops.find((t) => normalizeTypeText(t.name) === "otro") ?? tops.at(-1)!;
+    return { typeId: fallback.id, subtypeId: null };
+  }
+  if (found.subtypeId || subs.length === 0) return found;
+  const children = types.filter((t) => t.parentId === found.typeId);
+  const sub = firstMatch(subs, children);
+  return { typeId: found.typeId, subtypeId: sub?.subtypeId ?? null };
+}

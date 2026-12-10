@@ -20,7 +20,7 @@ export default async function FundTypesPage() {
   }
   return (
     <>
-      <BackLink href="/inversiones/carteras">Creador de carteras</BackLink>
+      <BackLink href="/inversiones/fondos">Base de fondos</BackLink>
       <Tile>
         <TileTitle>Tipos de fondo</TileTitle>
         <p className="text-muted mt-2 max-w-3xl text-sm">

@@ -3,22 +3,31 @@
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import { clsx } from "clsx";
-import { FileSpreadsheet, Plus, Settings2 } from "lucide-react";
+import { Database } from "lucide-react";
 import {
   deletePortfolioAction,
   loadHistoriesAction,
   savePortfolioAction,
 } from "@/app/(app)/inversiones/carteras/actions";
 import { buttonClass, inputClass, Tile, TileTitle } from "@/components/ui";
-import { FUND_PERIODS, FUND_PERIOD_LABELS, periodHint, type FundPeriod, type Point } from "@/lib/funds/metrics";
+import type { FundPeriod, Point } from "@/lib/funds/metrics";
 import type { CatalogFund, SavedPortfolio } from "@/lib/funds/server";
 import type { TypeNode } from "@/lib/funds/types";
-import { Catalog } from "./catalog";
-import { AddFundSheet, FundSheet } from "./fund-sheet";
-import { equalSplit, PortfolioTable, type Draft, type Holding } from "./portfolio";
+import { FundSearch } from "./fund-search";
+import { PeriodTabs } from "./period-tabs";
+import { BenchmarkEditor } from "./benchmark-editor";
+import { equalSplit, PortfolioTable, type BenchSpec, type Draft, type Holding } from "./portfolio";
 import { FundsRefresher } from "./refresher";
 
-const NEW_DRAFT: Draft = { id: null, name: "", mode: "unica", amount: 10_000, monthly: 500, items: [] };
+const NEW_DRAFT: Draft = {
+  id: null,
+  name: "",
+  mode: "unica",
+  amount: 10_000,
+  monthly: 500,
+  items: [],
+  benchmark: [],
+};
 
 function fromSaved(p: SavedPortfolio): Draft {
   return {
@@ -28,6 +37,7 @@ function fromSaved(p: SavedPortfolio): Draft {
     amount: p.amountCents / 100,
     monthly: p.monthlyCents / 100,
     items: p.items.map((i) => ({ ...i })),
+    benchmark: p.benchmark.map((i) => ({ ...i })),
   };
 }
 
@@ -58,16 +68,16 @@ export function FundBuilder({
   const [savedSnapshot, setSavedSnapshot] = useState(initial ? snapshot(fromSaved(initial), initial.period) : "");
   const [histories, setHistories] = useState<Record<string, Point[]>>({});
   const [loadingHistories, setLoadingHistories] = useState(false);
-  const [query, setQuery] = useState("");
-  const [onlyFavorites, setOnlyFavorites] = useState(false);
-  const [openFund, setOpenFund] = useState<string | null>(null);
-  const [adding, setAdding] = useState(false);
-  const [runToken, setRunToken] = useState(0);
+  // Fondos dados de alta desde el buscador mientras llega la página actualizada
+  const [extra, setExtra] = useState<CatalogFund[]>([]);
+  const [lastAdded, setLastAdded] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [saving, startSaving] = useTransition();
 
-  const byId = useMemo(() => new Map(funds.map((f) => [f.id, f])), [funds]);
+  const allFunds = useMemo(() => [...funds, ...extra.filter((e) => !funds.some((f) => f.id === e.id))], [funds, extra]);
+  const byId = useMemo(() => new Map(allFunds.map((f) => [f.id, f])), [allFunds]);
   const setDraft = useCallback((fn: (d: Draft) => Draft) => setDraftState(fn), []);
   const dirty = draft.items.length > 0 && snapshot(draft, period) !== savedSnapshot;
 
@@ -80,9 +90,9 @@ export function FundBuilder({
   }, [draft.id]);
 
   // Históricos de los fondos de la cartera (para simular en el navegador)
-  const ids = draft.items.map((i) => i.fundId).filter((id) => byId.get(id)?.historyEnd);
+  const ids = [...draft.items, ...draft.benchmark].map((i) => i.fundId).filter((id) => byId.get(id)?.historyEnd);
   const missingKey = ids.filter((id) => !histories[id]).join(",");
-  const historyKey = funds.map((f) => `${f.id}:${f.historyEnd}`).join(",");
+  const historyKey = allFunds.map((f) => `${f.id}:${f.historyEnd}`).join(",");
   useEffect(() => {
     if (!missingKey) return;
     let alive = true;
@@ -98,15 +108,39 @@ export function FundBuilder({
   // Si se actualizan los precios, se vuelven a pedir
   useEffect(() => setHistories({}), [historyKey]);
 
-  const toggle = (f: CatalogFund) =>
-    setDraft((d) => {
-      if (d.items.some((i) => i.fundId === f.id)) return { ...d, items: d.items.filter((i) => i.fundId !== f.id) };
-      const used = d.items.reduce((s, i) => s + i.weightBp, 0);
-      return {
-        ...d,
-        items: [...d.items, { fundId: f.id, weightBp: d.items.length === 0 ? 10_000 : Math.max(0, 10_000 - used) }],
-      };
-    });
+  const addExtra = useCallback(
+    (list: CatalogFund[]) =>
+      setExtra((e) => [
+        ...e.filter((x) => !list.some((f) => f.id === x.id)),
+        ...list.filter((f) => !funds.some((x) => x.id === f.id)),
+      ]),
+    [funds],
+  );
+
+  // Con qué se compara: tu benchmark (si sus pesos suman 100 % y hay precios) o el MSCI World
+  const benchKey = JSON.stringify(draft.benchmark);
+  const bench: BenchSpec | null = useMemo(() => {
+    const own = draft.benchmark.filter((i) => byId.has(i.fundId));
+    if (own.length === 0)
+      return benchmark.length > 3 ? { name: "MSCI World", series: [benchmark], weights: [1] } : null;
+    const sum = own.reduce((s, i) => s + i.weightBp, 0);
+    const series = own.map((i) => histories[i.fundId] ?? []);
+    if (sum !== 10_000 || series.some((s) => s.length < 3)) return null;
+    return { name: "tu benchmark", series, weights: own.map((i) => i.weightBp / 10_000) };
+    // draft.benchmark se sigue con benchKey
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [benchKey, byId, histories, benchmark]);
+
+  // El fondo elegido entra con peso 0: el peso lo pones tú (el campo queda listo para escribir)
+  const addFund = (f: CatalogFund, note?: string) => {
+    addExtra([f]);
+    setDraft((d) =>
+      d.items.some((i) => i.fundId === f.id) ? d : { ...d, items: [...d.items, { fundId: f.id, weightBp: 0 }] },
+    );
+    setLastAdded(f.id);
+    setNotice(note ?? null);
+    setMessage(null);
+  };
 
   const openPortfolio = (id: string) => {
     if (id === "") {
@@ -139,6 +173,7 @@ export function FundBuilder({
         monthlyCents: Math.round(toSave.monthly * 100),
         period,
         items: toSave.items.filter((i) => byId.has(i.fundId)),
+        benchmark: toSave.benchmark.filter((i) => byId.has(i.fundId)),
       });
       if (!r.ok || !r.id) {
         setMessage({ ok: false, text: r.message ?? "No se pudo guardar." });
@@ -164,51 +199,18 @@ export function FundBuilder({
       setMessage({ ok: true, text: "Cartera borrada." });
     });
 
-  const q = query.trim().toLowerCase();
-  const visible = funds.filter(
-    (f) =>
-      (!onlyFavorites || f.favorite) && (!q || f.name.toLowerCase().includes(q) || f.isin.toLowerCase().includes(q)),
-  );
   const selected = new Set(draft.items.map((i) => i.fundId));
-  const open = openFund ? byId.get(openFund) : null;
-  const usedIn = open ? portfolios.filter((p) => p.items.some((i) => i.fundId === open.id)).map((p) => p.name) : [];
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
-        <div role="tablist" aria-label="Periodo de las métricas" className="bg-surface-2 flex rounded-full p-1">
-          {FUND_PERIODS.map((p) => (
-            <button
-              key={p}
-              type="button"
-              role="tab"
-              aria-selected={p === period}
-              title={periodHint(p, today)}
-              onClick={() => setPeriod(p)}
-              className={clsx(
-                "rounded-full px-3 py-1.5 text-sm font-medium transition-colors duration-150",
-                p === period ? "bg-selected text-on-selected" : "text-muted hover:text-text",
-              )}
-            >
-              {FUND_PERIOD_LABELS[p]}
-            </button>
-          ))}
-        </div>
-        <span className="text-muted text-sm">{periodHint(period, today)}</span>
-        <div className="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto">
-          <button type="button" className={buttonClass.primary} onClick={() => setAdding(true)}>
-            <Plus size={16} aria-hidden="true" /> Añadir fondo
-          </button>
-          <Link href="/inversiones/carteras/importar" className={buttonClass.secondary}>
-            <FileSpreadsheet size={16} aria-hidden="true" /> Importar
-          </Link>
-          <Link href="/inversiones/carteras/tipos" className={buttonClass.secondary}>
-            <Settings2 size={16} aria-hidden="true" /> Tipos
-          </Link>
-        </div>
+        <PeriodTabs period={period} today={today} onChange={setPeriod} />
+        <Link href="/inversiones/fondos" className={clsx(buttonClass.secondary, "sm:ml-auto")}>
+          <Database size={16} aria-hidden="true" /> Base de fondos
+        </Link>
       </div>
 
-      <FundsRefresher pending={pending} runToken={runToken} />
+      <FundsRefresher pending={pending} runToken={0} />
 
       <Tile>
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -231,7 +233,7 @@ export function FundBuilder({
         </div>
 
         <div className="mt-4 flex flex-wrap items-end gap-3">
-          <label className="flex min-w-0 flex-1 flex-col gap-1.5 text-sm sm:max-w-xs">
+          <label className="flex min-w-0 basis-full flex-col gap-1.5 text-sm sm:max-w-xs sm:flex-1 sm:basis-auto">
             <span className="text-muted">Nombre</span>
             <input
               className={inputClass}
@@ -272,7 +274,20 @@ export function FundBuilder({
         </p>
 
         <div className="mt-5">
+          <FundSearch funds={allFunds} tree={tree} inPortfolio={selected} onPick={addFund} />
+          {notice && (
+            <p role="status" className="text-muted mt-2 text-sm">
+              {notice}{" "}
+              <Link href="/inversiones/fondos" className="hover:text-text underline">
+                Cambiar el tipo en la base
+              </Link>
+            </p>
+          )}
+        </div>
+
+        <div className="mt-5">
           <PortfolioTable
+            focusId={lastAdded}
             draft={draft}
             setDraft={setDraft}
             funds={byId}
@@ -281,10 +296,23 @@ export function FundBuilder({
             today={today}
             histories={histories}
             loadingHistories={loadingHistories}
-            benchmark={benchmark}
+            bench={bench}
             holdings={holdings}
           />
         </div>
+
+        {draft.items.length > 0 && (
+          <div className="mt-5">
+            <BenchmarkEditor
+              draft={draft}
+              setDraft={setDraft}
+              funds={byId}
+              allFunds={allFunds}
+              tree={tree}
+              onFundsAdded={addExtra}
+            />
+          </div>
+        )}
 
         <div className="border-border mt-5 flex flex-wrap items-center gap-2 border-t pt-4">
           <button
@@ -341,58 +369,6 @@ export function FundBuilder({
           )}
         </div>
       </Tile>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-lg font-bold">Catálogo</h2>
-        <span className="text-muted text-sm">{funds.length} fondos</span>
-        <input
-          type="search"
-          className={clsx(inputClass, "py-2 sm:ml-auto sm:!w-64")}
-          placeholder="Buscar por nombre o ISIN"
-          aria-label="Buscar en el catálogo"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-        />
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={onlyFavorites} onChange={(e) => setOnlyFavorites(e.target.checked)} /> Solo
-          favoritos
-        </label>
-      </div>
-
-      {funds.length === 0 ? (
-        <Tile>
-          <p className="text-muted py-6 text-center text-sm">
-            Aún no tienes fondos. Añade uno por ISIN o importa un Excel con tu lista.
-          </p>
-        </Tile>
-      ) : visible.length === 0 ? (
-        <Tile>
-          <p className="text-muted py-6 text-center text-sm">Ningún fondo coincide con la búsqueda.</p>
-        </Tile>
-      ) : (
-        <Catalog
-          tree={tree}
-          funds={visible}
-          period={period}
-          selected={selected}
-          onToggle={toggle}
-          onOpen={(f) => setOpenFund(f.id)}
-        />
-      )}
-
-      {adding && (
-        <AddFundSheet tree={tree} onClose={() => setAdding(false)} onAdded={() => setRunToken((t) => t + 1)} />
-      )}
-      {open && (
-        <FundSheet
-          key={open.id}
-          fund={open}
-          tree={tree}
-          usedIn={usedIn}
-          onClose={() => setOpenFund(null)}
-          onRemoved={() => setDraft((d) => ({ ...d, items: d.items.filter((i) => i.fundId !== open.id) }))}
-        />
-      )}
     </div>
   );
 }

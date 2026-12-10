@@ -158,7 +158,7 @@ export function FundSheet({
   /** Carteras guardadas que lo incluyen. */
   usedIn: string[];
   onClose: () => void;
-  onRemoved: () => void;
+  onRemoved?: () => void;
 }) {
   const [typeId, setTypeId] = useState(fund.typeId);
   const [subtypeId, setSubtypeId] = useState(fund.subtypeId);
@@ -324,7 +324,7 @@ export function FundSheet({
                     start(async () => {
                       const r = await deleteFundAction(fund.id);
                       if (r.ok) {
-                        onRemoved();
+                        onRemoved?.();
                         onClose();
                       } else setMessage(r.message ?? "No se pudo borrar.");
                     })
