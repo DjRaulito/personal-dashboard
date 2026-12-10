@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { clsx } from "clsx";
 import { X } from "lucide-react";
-import { buttonClass, inputClass } from "@/components/ui";
+import { buttonClass, inputClass, TileTitle } from "@/components/ui";
 import {
   groupProgress,
   KEY_MACRO,
@@ -106,10 +106,7 @@ function GroupCalculator({
   return (
     <section className="rounded-tile border-border bg-surface flex flex-col gap-4 border p-5 sm:p-6">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-        <h2 className="flex items-center gap-3 font-semibold">
-          <span aria-hidden="true" className="bg-nutrition h-2.5 w-2.5 rounded-full" />
-          {group.name}
-        </h2>
+        <TileTitle dot="bg-nutrition">{group.name}</TileTitle>
         {macro && target > 0 && (
           <span className="text-muted text-xs tabular-nums">
             1 ración ≈ {num(target)} {macro === "kcal" ? "kcal" : `g de ${MACRO_LABELS[macro]}`}
