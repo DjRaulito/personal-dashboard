@@ -11,6 +11,7 @@ import {
 } from "@/app/(app)/inversiones/carteras/actions";
 import { buttonClass, FormMessage, inputClass } from "@/components/ui";
 import { TYPE_COLOR_BG, TYPE_COLOR_LABELS, TYPE_COLORS, type FundType, type TypeNode } from "@/lib/funds/types";
+import { Select } from "@/components/kit/select";
 
 const initial: ActionResult = { ok: true };
 
@@ -52,14 +53,14 @@ function TypeForm({ type, parentId, onDone }: { type?: FundType; parentId: strin
         {!isSub && (
           <label className="flex flex-col gap-1.5 text-sm">
             <span className="text-muted">Color</span>
-            <select name="color" className={clsx(inputClass, "!w-auto")} defaultValue={type?.color ?? ""}>
+            <Select name="color" className={clsx(inputClass, "!w-auto")} defaultValue={type?.color ?? ""}>
               <option value="">Gris</option>
               {TYPE_COLORS.map((c) => (
                 <option key={c} value={c}>
                   {TYPE_COLOR_LABELS[c]}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         )}
       </div>
@@ -99,7 +100,7 @@ function DeleteType({ type, tree, fundCount }: { type: FundType; tree: TypeNode[
           <span>
             Tiene {fundCount} {fundCount === 1 ? "fondo" : "fondos"}. ¿A qué tipo pasan?
           </span>
-          <select name="moveTo" className={inputClass} required defaultValue="">
+          <Select name="moveTo" className={inputClass} required defaultValue="">
             <option value="" disabled>
               Elige un tipo
             </option>
@@ -108,7 +109,7 @@ function DeleteType({ type, tree, fundCount }: { type: FundType; tree: TypeNode[
                 {t.name}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       ) : (
         <p>No tiene fondos. {type.parentId ? "" : "Sus subtipos también se borran."}</p>

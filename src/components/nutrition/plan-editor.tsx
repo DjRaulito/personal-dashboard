@@ -24,6 +24,8 @@ import {
   type PlanGroup,
   type PlanOption,
 } from "@/lib/nutrition/portions";
+import { Select } from "@/components/kit/select";
+import { ask } from "@/components/kit/feedback";
 
 // El plan se lee como el documento de la nutricionista; editar es un modo aparte para no
 // llenar la pantalla de campos que casi nunca se tocan.
@@ -65,7 +67,7 @@ function Macros({ t }: { t: { kcal: number; protein_g: number; carbs_g: number; 
 
 function FoodSelect({ foods, value, onChange }: { foods: Food[]; value: string; onChange: (v: string) => void }) {
   return (
-    <select
+    <Select
       aria-label="Alimento"
       value={value}
       onChange={(e) => onChange(e.target.value)}
@@ -79,7 +81,7 @@ function FoodSelect({ foods, value, onChange }: { foods: Food[]; value: string; 
           {f.name}
         </option>
       ))}
-    </select>
+    </Select>
   );
 }
 
@@ -136,7 +138,7 @@ function OptionForm({
         placeholder="125…"
         className={`${small} w-20 tabular-nums`}
       />
-      <select
+      <Select
         aria-label="Unidad"
         value={unit}
         onChange={(e) => setUnit(e.target.value as PlanOption["unit"])}
@@ -147,7 +149,7 @@ function OptionForm({
             {u.label}
           </option>
         ))}
-      </select>
+      </Select>
       <button type="submit" disabled={pending || !valid} className={`${buttonClass.secondary} py-1 text-xs`}>
         {option ? "Guardar" : "Añadir"}
       </button>
@@ -226,8 +228,8 @@ function GroupBlock({ group, ctx }: { group: PlanGroup; ctx: Ctx }) {
             type="button"
             disabled={pending}
             className="text-muted hover:text-expense ml-auto text-xs underline underline-offset-2"
-            onClick={() => {
-              if (confirm(`¿Borrar "${group.name}" con sus opciones?`)) startTransition(() => deleteGroup(group.id));
+            onClick={async () => {
+              if (await ask(`¿Borrar "${group.name}" con sus opciones?`)) startTransition(() => deleteGroup(group.id));
             }}
           >
             Borrar grupo
@@ -263,7 +265,7 @@ function AddOption({ group, foods }: { group: PlanGroup; foods: Food[] }) {
 function AddGroup({ meal }: { meal: Meal }) {
   const [pending, startTransition] = useTransition();
   return (
-    <select
+    <Select
       aria-label="Añadir grupo"
       value=""
       disabled={pending}
@@ -279,7 +281,7 @@ function AddGroup({ meal }: { meal: Meal }) {
           {GROUP_KIND_LABELS[k]}
         </option>
       ))}
-    </select>
+    </Select>
   );
 }
 
@@ -357,8 +359,8 @@ function MealCard({
             type="button"
             disabled={pending}
             className="text-muted hover:text-expense text-xs underline underline-offset-2"
-            onClick={() => {
-              if (confirm(`¿Borrar "${meal.name}" con sus grupos?`)) startTransition(() => deleteMeal(meal.id));
+            onClick={async () => {
+              if (await ask(`¿Borrar "${meal.name}" con sus grupos?`)) startTransition(() => deleteMeal(meal.id));
             }}
           >
             Borrar comida

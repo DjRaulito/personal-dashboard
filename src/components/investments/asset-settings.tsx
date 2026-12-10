@@ -4,6 +4,8 @@ import { useActionState } from "react";
 import { addManualPrice, updateAsset } from "@/app/(app)/inversiones/actions";
 import { buttonClass, Field, FormMessage, inputClass } from "@/components/ui";
 import { KIND_LABELS } from "@/lib/investments/view";
+import { Select } from "@/components/kit/select";
+import { DateInput } from "@/components/kit/date-input";
 
 export function AssetSettings({
   asset,
@@ -40,19 +42,19 @@ export function AssetSettings({
         </Field>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Tipo">
-            <select name="kind" defaultValue={asset.kind} className={inputClass}>
+            <Select name="kind" defaultValue={asset.kind} className={inputClass}>
               {Object.entries(KIND_LABELS).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}
                 </option>
               ))}
-            </select>
+            </Select>
           </Field>
           <Field label="Precio">
-            <select name="price_source" defaultValue={asset.price_source} className={inputClass}>
+            <Select name="price_source" defaultValue={asset.price_source} className={inputClass}>
               <option value="yahoo">Automático (Yahoo Finance)</option>
               <option value="manual">A mano</option>
-            </select>
+            </Select>
           </Field>
         </div>
         <Field label="Ticker en Yahoo Finance (vacío = buscar por ISIN)">
@@ -73,7 +75,7 @@ export function AssetSettings({
         </p>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Fecha">
-            <input type="date" name="price_date" defaultValue={today} required className={inputClass} />
+            <DateInput name="price_date" defaultValue={today} required className={inputClass} />
           </Field>
           <Field label={`Precio (${asset.currency})`}>
             <input name="close" inputMode="decimal" required className={`${inputClass} tabular-nums`} />

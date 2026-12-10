@@ -5,6 +5,7 @@ import { saveAccount } from "@/app/(app)/finanzas/actions";
 import { buttonClass, Field, FormMessage, inputClass } from "@/components/ui";
 import { ACCOUNT_TYPE_LABELS, ACCOUNT_TYPES, type Account } from "@/lib/finance/accounts";
 import { CURRENCIES } from "@/lib/profile";
+import { Select } from "@/components/kit/select";
 
 function centsToInput(cents: number) {
   return (cents / 100).toFixed(2).replace(".", ",");
@@ -29,13 +30,13 @@ export function AccountForm({ account, onDone }: { account?: Account; onDone?: (
           <input name="name" required maxLength={60} defaultValue={account?.name} className={inputClass} />
         </Field>
         <Field label="Tipo" error={state.errors?.type}>
-          <select name="type" defaultValue={account?.type ?? "bank"} className={inputClass}>
+          <Select name="type" defaultValue={account?.type ?? "bank"} className={inputClass}>
             {ACCOUNT_TYPES.map((t) => (
               <option key={t} value={t}>
                 {ACCOUNT_TYPE_LABELS[t]}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Saldo inicial" error={state.errors?.initial_balance}>
           <input
@@ -46,11 +47,11 @@ export function AccountForm({ account, onDone }: { account?: Account; onDone?: (
           />
         </Field>
         <Field label="Moneda">
-          <select name="currency" defaultValue={account?.currency ?? "EUR"} className={inputClass}>
+          <Select name="currency" defaultValue={account?.currency ?? "EUR"} className={inputClass}>
             {CURRENCIES.map((c) => (
               <option key={c}>{c}</option>
             ))}
-          </select>
+          </Select>
         </Field>
       </div>
       <p className="text-muted text-xs">

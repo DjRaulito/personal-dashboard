@@ -46,17 +46,8 @@ export function Tile({ children, className }: { children: React.ReactNode; class
 // Título plegable de un apartado (componente de cliente)
 export { TileTitle } from "./tile-title";
 
-export function FormMessage({ state }: { state: { ok: boolean; message?: string } }) {
-  if (!state.message) return null;
-  return (
-    <p
-      role={state.ok ? "status" : "alert"}
-      className={clsx("bg-surface-2 rounded-inner px-3.5 py-2.5 text-sm", state.ok ? "text-finance" : "text-attention")}
-    >
-      {state.message}
-    </p>
-  );
-}
+// Resultado de un formulario: aviso flotante si sale bien, mensaje junto al formulario si falla
+export { FormMessage } from "./kit/form-message";
 
 export function EmptyState({ children }: { children: React.ReactNode }) {
   return <p className="text-muted py-6 text-center text-sm">{children}</p>;

@@ -8,6 +8,7 @@ import { buttonClass, inputClass } from "@/components/ui";
 import { candidatesFromSheets, candidatesFromText, type ImportCandidate } from "@/lib/funds/import";
 import type { FundType, TypeNode } from "@/lib/funds/types";
 import { FundsRefresher } from "./refresher";
+import { Select } from "@/components/kit/select";
 
 interface Row extends ImportCandidate {
   include: boolean;
@@ -175,7 +176,7 @@ export function FundImporter({ tree, types, existing }: { tree: TypeNode[]; type
               {untyped.length > 0 && <span className="text-attention"> · ! {untyped.length} sin tipo</span>}
             </span>
             <span className="flex items-center gap-2 sm:ml-auto">
-              <select
+              <Select
                 className={clsx(inputClass, "!w-auto py-1.5")}
                 value={bulkType}
                 onChange={(e) => setBulkType(e.target.value)}
@@ -187,7 +188,7 @@ export function FundImporter({ tree, types, existing }: { tree: TypeNode[]; type
                     {t.name}
                   </option>
                 ))}
-              </select>
+              </Select>
               <button type="button" className={buttonClass.secondary} disabled={!bulkType} onClick={applyBulk}>
                 Asignar
               </button>
@@ -247,7 +248,7 @@ export function FundImporter({ tree, types, existing }: { tree: TypeNode[]; type
                       <td className="text-muted max-w-[120px] truncate py-2 pl-2">{r.source}</td>
                       <td className="py-2 pl-2">
                         {!r.exists && (
-                          <select
+                          <Select
                             className={clsx(inputClass, "py-1.5", r.include && !r.typeId && "border-attention")}
                             value={r.typeId ?? ""}
                             aria-label={`Tipo de ${r.isin}`}
@@ -259,12 +260,12 @@ export function FundImporter({ tree, types, existing }: { tree: TypeNode[]; type
                                 {t.name}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                         )}
                       </td>
                       <td className="py-2 pl-2">
                         {!r.exists && type && type.children.length > 0 && (
-                          <select
+                          <Select
                             className={clsx(inputClass, "py-1.5")}
                             value={r.subtypeId ?? ""}
                             aria-label={`Subtipo de ${r.isin}`}
@@ -276,7 +277,7 @@ export function FundImporter({ tree, types, existing }: { tree: TypeNode[]; type
                                 {c.name}
                               </option>
                             ))}
-                          </select>
+                          </Select>
                         )}
                       </td>
                     </tr>

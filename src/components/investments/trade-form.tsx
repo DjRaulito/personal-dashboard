@@ -9,6 +9,8 @@ import { buttonClass, Field, inputClass } from "@/components/ui";
 import { matchAsset, OPERATION_LABELS, type BoardAsset, type BoardOperation } from "@/lib/investments/board";
 import { KIND_LABELS } from "@/lib/investments/view";
 import type { AssetKind } from "@/lib/investments/types";
+import { Select } from "@/components/kit/select";
+import { DateInput } from "@/components/kit/date-input";
 
 export type TradeMode =
   | { kind: "new" }
@@ -187,7 +189,7 @@ export function TradeForm({
               />
             </Field>
             <Field label="Tipo">
-              <select
+              <Select
                 value={creating.kind}
                 onChange={(e) => setCreating({ ...creating, kind: e.target.value as AssetKind })}
                 className={inputClass}
@@ -197,10 +199,10 @@ export function TradeForm({
                     {v}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
             <Field label="Moneda">
-              <select
+              <Select
                 value={creating.currency}
                 onChange={(e) => setCreating({ ...creating, currency: e.target.value })}
                 className={inputClass}
@@ -210,18 +212,18 @@ export function TradeForm({
                     {c === "GBX" ? "GBX (peniques)" : c}
                   </option>
                 ))}
-              </select>
+              </Select>
             </Field>
           </div>
           <Field label="Precio">
-            <select
+            <Select
               value={creating.priceSource}
               onChange={(e) => setCreating({ ...creating, priceSource: e.target.value as "yahoo" | "manual" })}
               className={inputClass}
             >
               <option value="yahoo">Automático (Yahoo Finance, por ticker o ISIN)</option>
               <option value="manual">A mano (planes de pensiones y sin cotización)</option>
-            </select>
+            </Select>
           </Field>
           <button
             type="button"
@@ -262,7 +264,7 @@ export function TradeForm({
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Fecha">
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} required className={inputClass} />
+          <DateInput value={date} onChange={(e) => setDate(e.target.value)} required className={inputClass} />
         </Field>
         {trade && !closing && (
           <Field

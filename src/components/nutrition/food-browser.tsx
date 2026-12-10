@@ -6,6 +6,7 @@ import { ChevronDown, LayoutList, Rows3 } from "lucide-react";
 import { FoodActions } from "@/components/nutrition/forms";
 import { EmptyState, inputClass } from "@/components/ui";
 import { dominantMacro, FOOD_CATEGORIES, FOOD_CATEGORY_LABELS, type Food } from "@/lib/nutrition/portions";
+import { Select } from "@/components/kit/select";
 
 type MacroKey = "protein_g" | "carbs_g" | "fat_g";
 type SortKey = "name" | "kcal" | MacroKey;
@@ -156,7 +157,7 @@ export function FoodBrowser({
           <label className="sr-only" htmlFor="food-sort">
             Ordenar por
           </label>
-          <select
+          <Select
             id="food-sort"
             value={sort}
             onChange={(e) => setSort(e.target.value as SortKey)}
@@ -167,7 +168,7 @@ export function FoodBrowser({
                 {s.label}
               </option>
             ))}
-          </select>
+          </Select>
           <div role="group" aria-label="Vista" className="bg-surface-2 flex shrink-0 rounded-full p-1">
             {(
               [

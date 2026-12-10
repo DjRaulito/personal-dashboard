@@ -9,6 +9,7 @@ import { ItemCards, ItemDays, ItemDetail, ItemTable } from "@/components/tasks/t
 import { buttonClass, EmptyState, FormMessage, inputClass, Tile, TileTitle } from "@/components/ui";
 import { fieldRoles, groupByDay, groupCounts, groupField, groupLabel, type ItemStatus } from "@/lib/tasks/fields";
 import type { TaskDetail, TaskItem } from "@/lib/tasks/server";
+import { Select } from "@/components/kit/select";
 
 const when = (iso: string) =>
   new Intl.DateTimeFormat("es-ES", {
@@ -257,7 +258,7 @@ export function TaskBoard({ task }: { task: TaskDetail }) {
                 className={clsx(inputClass, "sm:w-64")}
               />
               {task.fields.length > 0 && task.view !== "days" && (
-                <select
+                <Select
                   value={sortKey}
                   onChange={(e) => setSortKey(e.target.value)}
                   aria-label="Ordenar por"
@@ -271,7 +272,7 @@ export function TaskBoard({ task }: { task: TaskDetail }) {
                         Por {f.label.toLowerCase()}
                       </option>
                     ))}
-                </select>
+                </Select>
               )}
               {flags.length > 0 && (
                 <label className="text-muted inline-flex min-h-11 items-center gap-2 text-sm">

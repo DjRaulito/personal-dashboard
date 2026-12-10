@@ -331,6 +331,16 @@ Módulo nuevo en `/armario` (color `--wardrobe`). Decidido con Raúl: maniquí c
 - Cuenta con acceso (lista blanca): rmolina2003.rm@gmail.com. La lista vive en `private.allowed_emails` (no expuesta por la API); un trigger sobre `auth.users` rechaza cualquier otro email.
 - Calendario: se lee el calendario principal directamente de Google (sin tablas). El refresh token de Google se guarda cifrado por la app; la BD nunca ve el valor en claro.
 
+## Kit de componentes con Base UI (10 dic 2026)
+
+- [x] Raúl eligió shadcn sobre Base UI (frente a React Aria, HeroUI y Mantine) y no quiso Sonner para los avisos. El registro de shadcn no es accesible desde el entorno de trabajo, así que los componentes se escribieron siguiendo su patrón (código en `src/components/kit`, estilos con los tokens de `DESIGN.md`).
+- [x] Dependencias: `@base-ui/react`, `@tanstack/react-table`, `react-day-picker`, `tailwind-merge`.
+- [x] Los 64 `<select>` nativos pasan a `Select` (buscador dentro en listas largas); las 19 confirmaciones `confirm()` pasan a `ask()`; los 8 campos de fecha y mes, a `DateInput`/`MonthInput`; `Sheet` se rehace con Base UI (hoja inferior deslizable en móvil) y la edición de prendas del armario pasa a `Sheet`.
+- [x] Avisos flotantes (`notify`, Toast de Base UI) montados en el layout raíz; `FormMessage` los usa para lo que sale bien.
+- [x] `DataTable` (TanStack) en Rentabilidad → «Tus fondos» y en las tablas de resultados de las tareas.
+- [x] Buscador global ⌘K / Ctrl+K (y «Buscar» en «Más» en el móvil).
+- [ ] Verificar con datos reales: rellenar un movimiento con «Leer un ticket» (los desplegables y la fecha se actualizan desde código con `setFieldValue`).
+
 ## Notas de operación
 
 - Gemini (10 nov 2026): `gemini-2.5-flash` ya no está disponible para cuentas nuevas (404). Modelo por defecto: `gemini-3.8-flash` (variable `GEMINI_MODEL` para cambiarlo). Cada vuelta tarda ~45 s, así que las páginas de agentes tienen `maxDuration = 300`. Si un modelo da 404/503/429 o no responde en 40 s, `llm.ts` prueba hasta 3 modelos Flash que liste Google.

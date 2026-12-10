@@ -14,6 +14,9 @@ import { PhotoButton } from "@/components/ai/photo-button";
 import { buttonClass, Field, FormMessage, inputClass } from "@/components/ui";
 import type { FormState } from "@/lib/finance/schemas";
 import { FOOD_CATEGORIES, FOOD_CATEGORY_LABELS, type FoodCategory } from "@/lib/nutrition/portions";
+import { Select } from "@/components/kit/select";
+import { ask } from "@/components/kit/feedback";
+import { DateInput } from "@/components/kit/date-input";
 
 const fmt = (v: number | null | undefined) => (v === null || v === undefined ? "" : String(v).replace(".", ","));
 
@@ -155,14 +158,14 @@ export function FoodForm({
           />
         </Field>
         <Field label="Apartado" error={state.errors?.category}>
-          <select name="category" defaultValue={food?.category ?? ""} className={inputClass}>
+          <Select name="category" defaultValue={food?.category ?? ""} className={inputClass}>
             {!food && <option value="">Automático (según sus macros)</option>}
             {FOOD_CATEGORIES.map((c) => (
               <option key={c} value={c}>
                 {FOOD_CATEGORY_LABELS[c]}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Precio (€/kg, opcional)" error={state.errors?.price_eur_per_kg}>
           <input
@@ -178,7 +181,7 @@ export function FoodForm({
           />
         </Field>
         <Field label="Es la versión cocida de" error={state.errors?.cooked_from} className="sm:col-span-2">
-          <select name="cooked_from" defaultValue={food?.cooked_from ?? ""} className={inputClass}>
+          <Select name="cooked_from" defaultValue={food?.cooked_from ?? ""} className={inputClass}>
             <option value="">— (se pesa tal cual)</option>
             {rawFoods
               .filter((f) => f.id !== food?.id)
@@ -187,7 +190,7 @@ export function FoodForm({
                   {f.name}
                 </option>
               ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Factor (cocido = crudo ×)" error={state.errors?.cooked_factor}>
           <input
@@ -253,8 +256,8 @@ export function FoodActions({ food, rawFoods }: { food: FoodValues; rawFoods: { 
           type="button"
           disabled={pending}
           className={buttonClass.danger}
-          onClick={() => {
-            if (confirm(`¿Borrar "${food.name}"? Se quitará también del plan y de lo apuntado.`)) {
+          onClick={async () => {
+            if (await ask(`¿Borrar "${food.name}"? Se quitará también del plan y de lo apuntado.`)) {
               startTransition(() => deleteFood(food.id));
             }
           }}
@@ -302,7 +305,7 @@ export function CheatForm({ today }: { today: string }) {
       <input type="hidden" name="ai_notes" value={ai.notes} />
       <div className="grid gap-4 sm:grid-cols-4">
         <Field label="Fecha" error={state.errors?.eaten_on}>
-          <input type="date" name="eaten_on" required defaultValue={today} max={today} className={inputClass} />
+          <DateInput name="eaten_on" required defaultValue={today} max={today} className={inputClass} />
         </Field>
         <Field label="¿Qué comiste?" error={state.errors?.description} className="sm:col-span-3">
           <textarea
@@ -419,8 +422,8 @@ export function DeleteCheatButton({ id, label }: { id: string; label: string }) 
       disabled={pending}
       aria-label={`Borrar ${label}`}
       className={buttonClass.danger}
-      onClick={() => {
-        if (!confirm(`¿Borrar ${label}?`)) return;
+      onClick={async () => {
+        if (!(await ask(`¿Borrar ${label}?`))) return;
         startTransition(() => deleteCheat(id));
       }}
     >

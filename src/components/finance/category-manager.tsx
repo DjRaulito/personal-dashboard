@@ -4,6 +4,8 @@ import { useActionState, useEffect, useRef, useState, useTransition } from "reac
 import { applyRulesToUncategorized, deleteCategory, deleteRule, saveCategory } from "@/app/(app)/finanzas/actions";
 import { buttonClass, Field, FormMessage, inputClass } from "@/components/ui";
 import { KIND_LABELS, type CategoryKind, type CategoryNode } from "@/lib/finance/categories";
+import { Select } from "@/components/kit/select";
+import { ask } from "@/components/kit/feedback";
 
 export function NewCategoryForm({ roots }: { roots: CategoryNode[] }) {
   const [state, action, pending] = useActionState(saveCategory, { ok: false });
@@ -19,23 +21,23 @@ export function NewCategoryForm({ roots }: { roots: CategoryNode[] }) {
           <input name="name" required maxLength={60} className={inputClass} />
         </Field>
         <Field label="Dentro de">
-          <select name="parent_id" defaultValue="" className={inputClass}>
+          <Select name="parent_id" defaultValue="" className={inputClass}>
             <option value="">Ninguna (categoría principal)</option>
             {roots.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.name}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Tipo (si es principal)">
-          <select name="kind" defaultValue="expense" className={inputClass}>
+          <Select name="kind" defaultValue="expense" className={inputClass}>
             {(Object.keys(KIND_LABELS) as CategoryKind[]).map((k) => (
               <option key={k} value={k}>
                 {KIND_LABELS[k]}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
       </div>
       <FormMessage state={state} />
@@ -89,11 +91,11 @@ export function CategoryItem({ id, name, isRoot }: { id: string; name: string; i
       <button
         type="button"
         disabled={deleting}
-        onClick={() => {
+        onClick={async () => {
           const msg = isRoot
             ? `¿Borrar "${name}", sus subcategorías y sus reglas? Los movimientos quedarán sin categoría.`
             : `¿Borrar "${name}" y sus reglas? Los movimientos quedarán sin categoría.`;
-          if (confirm(msg)) startTransition(() => deleteCategory(id));
+          if (await ask(msg)) startTransition(() => deleteCategory(id));
         }}
         className="text-expense text-xs hover:underline"
       >
@@ -110,8 +112,8 @@ export function DeleteRuleButton({ id, pattern }: { id: string; pattern: string 
       type="button"
       disabled={pending}
       aria-label={`Borrar regla ${pattern}`}
-      onClick={() => {
-        if (confirm("¿Borrar esta regla?")) startTransition(() => deleteRule(id));
+      onClick={async () => {
+        if (await ask("¿Borrar esta regla?")) startTransition(() => deleteRule(id));
       }}
       className="text-expense text-xs hover:underline"
     >

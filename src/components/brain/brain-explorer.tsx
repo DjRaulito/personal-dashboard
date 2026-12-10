@@ -5,6 +5,8 @@ import { deleteMemory, saveMemory, setLink } from "@/app/(app)/cerebro/actions";
 import { BrainGraph } from "@/components/brain/brain-graph";
 import { buttonClass, EmptyState, Field, FormMessage, inputClass } from "@/components/ui";
 import { buildEdges, matchesQuery, neighbors, nodeColor, type BrainNode } from "@/lib/brain/graph";
+import { Select } from "@/components/kit/select";
+import { ask } from "@/components/kit/feedback";
 
 interface Props {
   nodes: BrainNode[];
@@ -223,7 +225,7 @@ function MemoryDetail({
         )}
         {candidates.length > 0 && (
           <div className="mt-1 flex gap-2">
-            <select
+            <Select
               value={target}
               onChange={(e) => setTarget(e.target.value)}
               aria-label="Conectar con otro recuerdo"
@@ -235,7 +237,7 @@ function MemoryDetail({
                   {n.title}
                 </option>
               ))}
-            </select>
+            </Select>
             <button
               type="button"
               disabled={!target || pending}
@@ -260,8 +262,8 @@ function MemoryDetail({
         <button
           type="button"
           disabled={pending}
-          onClick={() => {
-            if (confirm(`¿Olvidar «${memory.title}»?`)) {
+          onClick={async () => {
+            if (await ask(`¿Olvidar «${memory.title}»?`)) {
               start(async () => {
                 await deleteMemory(memory.id);
                 onSelect(null);

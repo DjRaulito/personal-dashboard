@@ -18,6 +18,7 @@ import { PeriodTabs } from "./period-tabs";
 import { BenchmarkEditor } from "./benchmark-editor";
 import { equalSplit, PortfolioTable, type BenchSpec, type Draft, type Holding } from "./portfolio";
 import { FundsRefresher } from "./refresher";
+import { Select } from "@/components/kit/select";
 
 const NEW_DRAFT: Draft = {
   id: null,
@@ -217,7 +218,7 @@ export function FundBuilder({
           <TileTitle>Tu cartera</TileTitle>
           <label className="flex items-center gap-2 text-sm">
             <span className="text-muted">Abrir</span>
-            <select
+            <Select
               className={clsx(inputClass, "!w-auto py-1.5")}
               value={draft.id ?? ""}
               onChange={(e) => openPortfolio(e.target.value)}
@@ -228,7 +229,7 @@ export function FundBuilder({
                   {p.name}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
 

@@ -48,6 +48,14 @@ Radios: bloques `26px`, elementos internos `16px`, botones y pestañas en cápsu
 - **Estructura de cada sección:** cabecera con el título grande, las subsecciones como control segmentado (`SectionHead` + `SectionTabs`) y la acción principal a la derecha; debajo, mosaico (bento) con bloques de distinto tamaño: la cifra importante en un bloque grande y los datos de apoyo en bloques pequeños con el contenido centrado.
 - **Píldora:** `rounded-full bg-surface-2 px-3 py-1 text-sm`.
 - **Subida / bajada:** `className={trendClass(valor)}` y el número con signo.
+- **Kit de componentes (`src/components/kit`, patrón shadcn sobre Base UI):** el código vive en el repo y se escribe con los tokens de aquí; nunca el aspecto por defecto.
+  - `Select`: desplegable propio. Acepta `<option>`/`<optgroup>` como un `<select>` y envía su valor en formularios; con más de 12 opciones lleva buscador dentro (palabras en cualquier orden, sin tildes). No usar `<select>` nativo.
+  - `DateInput` / `MonthInput`: calendario en español, lunes primero, con «Hoy» y «Borrar». No usar `type="date"`.
+  - `Sheet` (`src/components/sheet.tsx`): diálogo centrado o panel lateral; en el móvil, hoja inferior que se cierra deslizando.
+  - `ask()`: confirmación propia (en lugar de `confirm()`); el botón de una acción que destruye algo va en naranja con icono de aviso.
+  - `notify()`: aviso flotante abajo (encima de la barra en móvil), se cierra solo o deslizando; admite «Deshacer». `FormMessage` ya lo usa para lo que sale bien; los errores se quedan junto al formulario con «!».
+  - `DataTable` (TanStack Table): ordenar tocando cualquier título (▲▼ y `aria-sort`), datos que faltan siempre al final, buscador opcional.
+  - Buscador global: ⌘K / Ctrl+K o «Buscar» en «Más» (móvil). Las páginas están en `src/lib/command-pages.ts`.
 - **Gráficas:** línea de 3 px con extremo redondeado y punto en el último valor; barras ≤ 24 px; rejilla de 1 px recesiva; leyenda si hay ≥ 2 series; textos en tokens de texto (nunca del color de la serie); tooltip y tabla de datos accesible. Ingresos = `--finance`, gastos = `--expense`. Validar las parejas nuevas con la skill `dataviz`.
 
 ## Prohibido (señales de "hecho con IA")

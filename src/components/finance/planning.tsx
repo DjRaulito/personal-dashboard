@@ -19,6 +19,9 @@ import type { categoryOptions } from "@/lib/finance/categories";
 import { parseAmountToCents } from "@/lib/finance/money";
 import { FREQUENCIES, FREQUENCY_LABELS, type Frequency, type RecurringSuggestion } from "@/lib/finance/planning";
 import { CategoryOptions } from "./category-select";
+import { Select } from "@/components/kit/select";
+import { ask } from "@/components/kit/feedback";
+import { DateInput } from "@/components/kit/date-input";
 
 const euros = (cents: number) => (Math.abs(cents) / 100).toFixed(2).replace(".", ",");
 
@@ -62,7 +65,7 @@ export function BudgetForm({
         <input type="hidden" name="category_id" value={budget.category_id} />
       ) : (
         <Field label="Categoría" error={state.errors?.category_id} className="min-w-48 flex-1">
-          <select name="category_id" required defaultValue="" className={inputClass}>
+          <Select name="category_id" required defaultValue="" className={inputClass}>
             <option value="" disabled>
               Elegir…
             </option>
@@ -71,7 +74,7 @@ export function BudgetForm({
                 {c.label}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
       )}
       <Field label="Límite al mes" error={state.errors?.amount} className="w-36">
@@ -114,8 +117,8 @@ export function BudgetActions({
           disabled={pending}
           className={buttonClass.danger}
           aria-label={`Quitar presupuesto de ${label}`}
-          onClick={() => {
-            if (confirm(`¿Quitar el presupuesto de ${label}?`)) startTransition(() => deleteBudget(budget.id));
+          onClick={async () => {
+            if (await ask(`¿Quitar el presupuesto de ${label}?`)) startTransition(() => deleteBudget(budget.id));
           }}
         >
           Quitar
@@ -172,7 +175,7 @@ export function GoalForm({ accounts, goal, onDone }: { accounts: Option[]; goal?
           />
         </Field>
         <Field label="¿De dónde sale lo ahorrado?">
-          <select
+          <Select
             name="account_id"
             defaultValue={goal?.account_id ?? ""}
             onChange={(e) => setLinked(e.target.value !== "")}
@@ -184,7 +187,7 @@ export function GoalForm({ accounts, goal, onDone }: { accounts: Option[]; goal?
                 Saldo de {a.name}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         {!linked && (
           <Field label="Ahorrado hasta ahora" error={state.errors?.saved}>
@@ -198,7 +201,7 @@ export function GoalForm({ accounts, goal, onDone }: { accounts: Option[]; goal?
           </Field>
         )}
         <Field label="Fecha objetivo (opcional)" error={state.errors?.target_date}>
-          <input type="date" name="target_date" defaultValue={goal?.target_date ?? ""} className={inputClass} />
+          <DateInput name="target_date" defaultValue={goal?.target_date ?? ""} className={inputClass} />
         </Field>
       </div>
       <FormMessage state={state} />
@@ -274,8 +277,8 @@ export function GoalActions({ goal, accounts }: { goal: GoalValues; accounts: Op
           type="button"
           disabled={pending}
           className={buttonClass.danger}
-          onClick={() => {
-            if (confirm(`¿Borrar la hucha "${goal.name}"?`)) startTransition(() => deleteGoal(goal.id));
+          onClick={async () => {
+            if (await ask(`¿Borrar la hucha "${goal.name}"?`)) startTransition(() => deleteGoal(goal.id));
           }}
         >
           Borrar
@@ -335,14 +338,14 @@ export function RecurringForm({
           />
         </Field>
         <Field label="Tipo">
-          <select
+          <Select
             name="direction"
             defaultValue={item && item.amount_cents > 0 ? "ingreso" : "gasto"}
             className={inputClass}
           >
             <option value="gasto">Pago</option>
             <option value="ingreso">Cobro</option>
-          </select>
+          </Select>
         </Field>
         <Field label="Importe" error={state.errors?.amount}>
           <input
@@ -355,32 +358,32 @@ export function RecurringForm({
           />
         </Field>
         <Field label="Cada" error={state.errors?.frequency}>
-          <select name="frequency" defaultValue={item?.frequency ?? "monthly"} className={inputClass}>
+          <Select name="frequency" defaultValue={item?.frequency ?? "monthly"} className={inputClass}>
             {FREQUENCIES.map((f) => (
               <option key={f} value={f}>
                 {FREQUENCY_LABELS[f]}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="Próximo cargo" error={state.errors?.next_due}>
-          <input type="date" name="next_due" required defaultValue={item?.next_due ?? today} className={inputClass} />
+          <DateInput name="next_due" required defaultValue={item?.next_due ?? today} className={inputClass} />
         </Field>
         <Field label="Categoría">
-          <select name="category_id" defaultValue={item?.category_id ?? ""} className={inputClass}>
+          <Select name="category_id" defaultValue={item?.category_id ?? ""} className={inputClass}>
             <option value="">Sin categoría</option>
             <CategoryOptions groups={categoryGroups} />
-          </select>
+          </Select>
         </Field>
         <Field label="Cuenta">
-          <select name="account_id" defaultValue={item?.account_id ?? ""} className={inputClass}>
+          <Select name="account_id" defaultValue={item?.account_id ?? ""} className={inputClass}>
             <option value="">Cualquiera</option>
             {accounts.map((a) => (
               <option key={a.id} value={a.id}>
                 {a.name}
               </option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field
           label="Texto del cargo en el extracto (para darlo por pagado solo)"
@@ -449,8 +452,8 @@ export function RecurringActions({
           type="button"
           disabled={pending}
           className={buttonClass.danger}
-          onClick={() => {
-            if (confirm(`¿Borrar "${item.name}"?`)) startTransition(() => deleteRecurring(item.id));
+          onClick={async () => {
+            if (await ask(`¿Borrar "${item.name}"?`)) startTransition(() => deleteRecurring(item.id));
           }}
         >
           Borrar
