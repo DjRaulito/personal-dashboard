@@ -8,6 +8,212 @@ export type Database = {
   };
   public: {
     Tables: {
+      fund_portfolio_items: {
+        Row: {
+          fund_id: string;
+          id: string;
+          portfolio_id: string;
+          position: number;
+          user_id: string;
+          weight_bp: number;
+        };
+        Insert: {
+          fund_id: string;
+          id?: string;
+          portfolio_id: string;
+          position?: number;
+          user_id?: string;
+          weight_bp?: number;
+        };
+        Update: {
+          fund_id?: string;
+          id?: string;
+          portfolio_id?: string;
+          position?: number;
+          user_id?: string;
+          weight_bp?: number;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fund_portfolio_items_fund_id_fkey";
+            columns: ["fund_id"];
+            isOneToOne: false;
+            referencedRelation: "funds";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "fund_portfolio_items_portfolio_id_fkey";
+            columns: ["portfolio_id"];
+            isOneToOne: false;
+            referencedRelation: "fund_portfolios";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      fund_portfolios: {
+        Row: {
+          amount_cents: number;
+          created_at: string;
+          id: string;
+          mode: string;
+          monthly_cents: number;
+          name: string;
+          period: string;
+          updated_at: string;
+          user_id: string;
+        };
+        Insert: {
+          amount_cents?: number;
+          created_at?: string;
+          id?: string;
+          mode?: string;
+          monthly_cents?: number;
+          name: string;
+          period?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Update: {
+          amount_cents?: number;
+          created_at?: string;
+          id?: string;
+          mode?: string;
+          monthly_cents?: number;
+          name?: string;
+          period?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
+      fund_types: {
+        Row: {
+          color: string | null;
+          created_at: string;
+          expected_return: number | null;
+          id: string;
+          name: string;
+          parent_id: string | null;
+          position: number;
+          user_id: string;
+        };
+        Insert: {
+          color?: string | null;
+          created_at?: string;
+          expected_return?: number | null;
+          id?: string;
+          name: string;
+          parent_id?: string | null;
+          position?: number;
+          user_id?: string;
+        };
+        Update: {
+          color?: string | null;
+          created_at?: string;
+          expected_return?: number | null;
+          id?: string;
+          name?: string;
+          parent_id?: string | null;
+          position?: number;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "fund_types_parent_id_fkey";
+            columns: ["parent_id"];
+            isOneToOne: false;
+            referencedRelation: "fund_types";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      funds: {
+        Row: {
+          category: string | null;
+          created_at: string;
+          currency: string | null;
+          distributing: boolean;
+          favorite: boolean;
+          history: Json | null;
+          history_end: string | null;
+          history_start: string | null;
+          id: string;
+          isin: string;
+          metrics: Json;
+          name: string;
+          note: string;
+          price_symbol: string | null;
+          refreshed_at: string | null;
+          status: string;
+          status_detail: string;
+          subtype_id: string | null;
+          ter: number | null;
+          type_id: string;
+          user_id: string;
+        };
+        Insert: {
+          category?: string | null;
+          created_at?: string;
+          currency?: string | null;
+          distributing?: boolean;
+          favorite?: boolean;
+          history?: Json | null;
+          history_end?: string | null;
+          history_start?: string | null;
+          id?: string;
+          isin: string;
+          metrics?: Json;
+          name?: string;
+          note?: string;
+          price_symbol?: string | null;
+          refreshed_at?: string | null;
+          status?: string;
+          status_detail?: string;
+          subtype_id?: string | null;
+          ter?: number | null;
+          type_id: string;
+          user_id?: string;
+        };
+        Update: {
+          category?: string | null;
+          created_at?: string;
+          currency?: string | null;
+          distributing?: boolean;
+          favorite?: boolean;
+          history?: Json | null;
+          history_end?: string | null;
+          history_start?: string | null;
+          id?: string;
+          isin?: string;
+          metrics?: Json;
+          name?: string;
+          note?: string;
+          price_symbol?: string | null;
+          refreshed_at?: string | null;
+          status?: string;
+          status_detail?: string;
+          subtype_id?: string | null;
+          ter?: number | null;
+          type_id?: string;
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "funds_subtype_id_fkey";
+            columns: ["subtype_id"];
+            isOneToOne: false;
+            referencedRelation: "fund_types";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "funds_type_id_fkey";
+            columns: ["type_id"];
+            isOneToOne: false;
+            referencedRelation: "fund_types";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       accounts: {
         Row: {
           archived: boolean;

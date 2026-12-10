@@ -1,6 +1,7 @@
 import { createClient as createSupabase } from "@supabase/supabase-js";
 import { NextResponse } from "next/server";
 import { netWorthNow, saveSnapshot } from "@/lib/finance/net-worth";
+import { refreshFunds } from "@/lib/funds/server";
 import { refreshMarketData } from "@/lib/investments/refresh";
 import type { Database } from "@/lib/supabase/database.types";
 import type { createClient } from "@/lib/supabase/server";
@@ -32,6 +33,7 @@ export async function GET(request: Request) {
   const { data: list, error } = await admin.auth.admin.listUsers({ page: 1, perPage: 200 });
   if (error) return NextResponse.json({ error: "No se pudieron leer los usuarios" }, { status: 500 });
 
+  const started = Date.now();
   const results: Record<string, unknown>[] = [];
   for (const user of list.users) {
     if (!user.email) continue;
@@ -52,8 +54,17 @@ export async function GET(request: Request) {
       const market = await refreshMarketData(supabase);
       const nw = await netWorthNow(supabase);
       await saveSnapshot(supabase, nw);
+      // Catálogo del creador de carteras: con el tiempo que quede (lo que falte se hace al abrir la página)
+      const budgetMs = 48_000 - (Date.now() - started);
+      const funds = budgetMs > 5_000 ? await refreshFunds(supabase, { budgetMs }) : null;
       await client.auth.signOut();
-      results.push({ prices: market.prices, fx: market.fx, errors: market.errors.length, snapshot: nw.totalCents > 0 });
+      results.push({
+        prices: market.prices,
+        fx: market.fx,
+        errors: market.errors.length,
+        snapshot: nw.totalCents > 0,
+        funds: funds?.ok ?? 0,
+      });
     } catch (e) {
       results.push({ error: e instanceof Error ? e.message : "error" });
     }

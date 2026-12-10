@@ -84,11 +84,15 @@ export interface DailyCloses {
   points: { date: string; value: number }[];
 }
 
-/** Convierte la respuesta de /v8/finance/chart en cierres diarios (sin huecos nulos). */
-export function parseChart(json: unknown): DailyCloses {
+/**
+ * Convierte la respuesta de /v8/finance/chart en cierres diarios (sin huecos nulos).
+ * `adjusted`: cierres ajustados por dividendos (rentabilidad total), si Yahoo los da.
+ */
+export function parseChart(json: unknown, adjusted = false): DailyCloses {
   const result = chartSchema.parse(json).chart.result?.[0];
   if (!result?.timestamp) return { currency: result?.meta.currency ?? null, points: [] };
-  const closes = result.indicators.quote[0]?.close ?? [];
+  const adj = adjusted ? result.indicators.adjclose?.[0]?.adjclose : undefined;
+  const closes = adj && adj.length === result.timestamp.length ? adj : (result.indicators.quote[0]?.close ?? []);
   const byDate = new Map<string, number>();
   result.timestamp.forEach((t, i) => {
     const v = closes[i];
@@ -100,13 +104,19 @@ export function parseChart(json: unknown): DailyCloses {
   };
 }
 
-export async function yahooDailyCloses(symbol: string, from: string, to: string): Promise<DailyCloses> {
+export async function yahooDailyCloses(
+  symbol: string,
+  from: string,
+  to: string,
+  adjusted = false,
+): Promise<DailyCloses> {
   const p1 = Math.floor(Date.parse(`${from}T00:00:00Z`) / 1000);
   const p2 = Math.floor(Date.parse(`${to}T23:59:59Z`) / 1000);
   return parseChart(
     await yahooFetch(
       `/v8/finance/chart/${encodeURIComponent(symbol)}?period1=${p1}&period2=${p2}&interval=1d&events=div%2Csplit`,
     ),
+    adjusted,
   );
 }
 

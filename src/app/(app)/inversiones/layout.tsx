@@ -5,6 +5,7 @@ const TABS = [
   { href: "/inversiones", label: "Resumen", exact: true },
   { href: "/inversiones/posiciones", label: "Posiciones", also: ["/inversiones/importar"] },
   { href: "/inversiones/rentabilidad", label: "Rentabilidad" },
+  { href: "/inversiones/carteras", label: "Creador" },
 ];
 
 export default function InvestmentsLayout({ children }: { children: React.ReactNode }) {
