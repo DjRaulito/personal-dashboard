@@ -90,3 +90,49 @@ export function parseMorningstarSeries(json: unknown) {
     points: [...byDate.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, value]) => ({ date, value })),
   };
 }
+
+const detailsSchema = z.object({
+  rows: z
+    .array(
+      z.object({
+        SecId: z.string(),
+        Name: z.string().optional(),
+        OngoingCharge: z.coerce.number().optional().catch(undefined),
+        CategoryName: z.string().optional().catch(undefined),
+      }),
+    )
+    .default([]),
+});
+
+export interface MorningstarDetails {
+  id: string;
+  name: string | null;
+  /** Gastos corrientes en fracción (0,0012 = 0,12 %). */
+  ter: number | null;
+  category: string | null;
+}
+
+/** Nombre, gastos y categoría de un fondo o ETF por ISIN (null si no se encuentra o falla). */
+export async function morningstarDetails(isin: string): Promise<MorningstarDetails | null> {
+  try {
+    const url =
+      "https://lt.morningstar.com/api/rest.svc/klr5zyak8x/security/screener?page=1&pageSize=3&outputType=json&version=1" +
+      "&languageId=es-ES&currencyId=EUR&universeIds=FOESP%24%24ALL%7CFOEUR%24%24ALL%7CETEUR%24%24ALL" +
+      "&securityDataPoints=SecId%7CName%7CIsin%7COngoingCharge%7CCategoryName" +
+      `&term=${encodeURIComponent(isin)}`;
+    const res = await fetch(url, { headers: { "User-Agent": UA }, cache: "no-store" });
+    if (!res.ok) return null;
+    return parseMorningstarDetails(await res.json());
+  } catch {
+    return null;
+  }
+}
+
+export function parseMorningstarDetails(json: unknown): MorningstarDetails | null {
+  const parsed = detailsSchema.safeParse(json);
+  const row = parsed.success ? parsed.data.rows[0] : undefined;
+  if (!row) return null;
+  const ter =
+    row.OngoingCharge != null && row.OngoingCharge >= 0 && row.OngoingCharge < 20 ? row.OngoingCharge / 100 : null;
+  return { id: row.SecId, name: row.Name ?? null, ter, category: row.CategoryName ?? null };
+}

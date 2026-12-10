@@ -1,0 +1,282 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { isValidIsin } from "@/lib/funds/isin";
+import { FUND_PERIODS, type Point } from "@/lib/funds/metrics";
+import { loadHistories, refreshFunds, type FundsRefreshResult } from "@/lib/funds/server";
+import { TYPE_COLORS } from "@/lib/funds/types";
+import { createClient } from "@/lib/supabase/server";
+
+async function session() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  return { supabase, user };
+}
+
+const PATH = "/inversiones/carteras";
+const refresh = () => revalidatePath(PATH, "layout");
+
+export interface ActionResult {
+  ok: boolean;
+  message?: string;
+}
+
+const uuid = z.string().uuid();
+
+// ---------------------------------------------------------------------------
+// Fondos
+// ---------------------------------------------------------------------------
+
+const newFund = z.object({
+  isin: z.string().trim().toUpperCase().refine(isValidIsin, "ISIN no válido"),
+  typeId: uuid,
+  subtypeId: uuid.nullable(),
+  name: z.string().trim().max(200).nullable(),
+});
+
+export interface AddFundsResult extends ActionResult {
+  added: number;
+  duplicates: string[];
+  invalid: string[];
+}
+
+/** Da de alta fondos (quedan «pendientes» hasta descargar sus precios). */
+export async function addFundsAction(items: unknown[]): Promise<AddFundsResult> {
+  const { supabase } = await session();
+  const invalid: string[] = [];
+  const valid: z.infer<typeof newFund>[] = [];
+  for (const item of items.slice(0, 500)) {
+    const parsed = newFund.safeParse(item);
+    if (parsed.success) valid.push(parsed.data);
+    else invalid.push(String((item as { isin?: unknown })?.isin ?? "?"));
+  }
+  const { data: existing } = await supabase
+    .from("funds")
+    .select("isin")
+    .in(
+      "isin",
+      valid.map((v) => v.isin),
+    );
+  const known = new Set((existing ?? []).map((f) => f.isin));
+  const duplicates = valid.filter((v) => known.has(v.isin)).map((v) => v.isin);
+  const seen = new Set<string>();
+  const rows = valid
+    .filter((v) => !known.has(v.isin) && !seen.has(v.isin) && seen.add(v.isin))
+    .map((v) => ({ isin: v.isin, type_id: v.typeId, subtype_id: v.subtypeId, name: v.name ?? "" }));
+  if (rows.length) {
+    const { error } = await supabase.from("funds").insert(rows);
+    if (error) return { ok: false, message: "No se pudieron guardar los fondos.", added: 0, duplicates, invalid };
+  }
+  refresh();
+  return { ok: true, added: rows.length, duplicates, invalid };
+}
+
+/** Busca o actualiza una tanda de fondos (se llama en bucle desde la página). */
+export async function refreshFundsAction(ids?: string[]): Promise<FundsRefreshResult> {
+  const { supabase } = await session();
+  const list = ids ? z.array(uuid).max(60).parse(ids) : undefined;
+  const result = await refreshFunds(supabase, { budgetMs: 25_000, ids: list });
+  refresh();
+  return result;
+}
+
+const fundPatch = z.object({
+  typeId: uuid.optional(),
+  subtypeId: uuid.nullable().optional(),
+  favorite: z.boolean().optional(),
+  distributing: z.boolean().optional(),
+  note: z.string().trim().max(500).optional(),
+});
+
+export async function updateFundAction(id: string, patch: unknown): Promise<ActionResult> {
+  const { supabase } = await session();
+  const p = fundPatch.parse(patch);
+  const { error } = await supabase
+    .from("funds")
+    .update({
+      ...(p.typeId !== undefined && { type_id: p.typeId }),
+      ...(p.subtypeId !== undefined && { subtype_id: p.subtypeId }),
+      ...(p.favorite !== undefined && { favorite: p.favorite }),
+      ...(p.distributing !== undefined && { distributing: p.distributing }),
+      ...(p.note !== undefined && { note: p.note }),
+    })
+    .eq("id", uuid.parse(id));
+  if (error) return { ok: false, message: "No se pudo guardar el fondo." };
+  refresh();
+  return { ok: true };
+}
+
+/** Olvida la cotización encontrada y lo vuelve a buscar por ISIN. */
+export async function retryFundAction(id: string): Promise<ActionResult> {
+  const { supabase } = await session();
+  await supabase
+    .from("funds")
+    .update({ price_symbol: null, status: "pendiente", status_detail: "", refreshed_at: null })
+    .eq("id", uuid.parse(id));
+  await refreshFunds(supabase, { budgetMs: 25_000, ids: [id] });
+  refresh();
+  return { ok: true };
+}
+
+export async function deleteFundAction(id: string): Promise<ActionResult> {
+  const { supabase } = await session();
+  const { error } = await supabase.from("funds").delete().eq("id", uuid.parse(id));
+  if (error) return { ok: false, message: "No se pudo borrar el fondo." };
+  refresh();
+  return { ok: true };
+}
+
+/** Históricos en EUR para simular la cartera. */
+export async function loadHistoriesAction(ids: string[]): Promise<Record<string, Point[]>> {
+  const { supabase } = await session();
+  return loadHistories(supabase, z.array(uuid).max(60).parse(ids));
+}
+
+// ---------------------------------------------------------------------------
+// Carteras
+// ---------------------------------------------------------------------------
+
+const portfolioDraft = z.object({
+  id: uuid.nullable(),
+  name: z.string().trim().min(1, "Ponle un nombre").max(80),
+  mode: z.enum(["unica", "dca"]),
+  amountCents: z.number().int().min(0).max(100_000_000_000),
+  monthlyCents: z.number().int().min(0).max(10_000_000_000),
+  period: z.enum(FUND_PERIODS),
+  items: z.array(z.object({ fundId: uuid, weightBp: z.number().int().min(0).max(10_000) })).max(60),
+});
+
+export async function savePortfolioAction(draft: unknown): Promise<ActionResult & { id?: string }> {
+  const { supabase } = await session();
+  const parsed = portfolioDraft.safeParse(draft);
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Datos no válidos." };
+  const d = parsed.data;
+  const values = {
+    name: d.name,
+    mode: d.mode,
+    amount_cents: d.amountCents,
+    monthly_cents: d.monthlyCents,
+    period: d.period,
+    updated_at: new Date().toISOString(),
+  };
+  const res = d.id
+    ? await supabase.from("fund_portfolios").update(values).eq("id", d.id).select("id").single()
+    : await supabase.from("fund_portfolios").insert(values).select("id").single();
+  if (res.error || !res.data) {
+    return {
+      ok: false,
+      message: res.error?.code === "23505" ? "Ya tienes una cartera con ese nombre." : "No se pudo guardar la cartera.",
+    };
+  }
+  const id = res.data.id;
+  await supabase.from("fund_portfolio_items").delete().eq("portfolio_id", id);
+  if (d.items.length) {
+    const { error } = await supabase
+      .from("fund_portfolio_items")
+      .insert(d.items.map((it, i) => ({ portfolio_id: id, fund_id: it.fundId, weight_bp: it.weightBp, position: i })));
+    if (error) return { ok: false, message: "No se pudieron guardar los fondos de la cartera.", id };
+  }
+  refresh();
+  return { ok: true, id, message: "Cartera guardada." };
+}
+
+export async function deletePortfolioAction(id: string): Promise<ActionResult> {
+  const { supabase } = await session();
+  const { error } = await supabase.from("fund_portfolios").delete().eq("id", uuid.parse(id));
+  if (error) return { ok: false, message: "No se pudo borrar la cartera." };
+  refresh();
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Tipos
+// ---------------------------------------------------------------------------
+
+const pctField = z.preprocess(
+  (v) => (typeof v === "string" ? (v.trim() === "" ? null : Number(v.replace(",", ".").replace("%", "").trim())) : v),
+  z.number().min(-100).max(100).nullable(),
+);
+
+const typeForm = z.object({
+  name: z.string().trim().min(1, "Ponle un nombre").max(60),
+  parentId: z.preprocess((v) => (v ? v : null), uuid.nullable()),
+  expected: pctField,
+  color: z.preprocess((v) => (v ? v : null), z.enum(TYPE_COLORS).nullable()),
+});
+
+export async function saveTypeAction(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const { supabase } = await session();
+  const parsed = typeForm.safeParse({
+    name: form.get("name"),
+    parentId: form.get("parentId"),
+    expected: form.get("expected"),
+    color: form.get("color"),
+  });
+  if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? "Datos no válidos." };
+  const t = parsed.data;
+  const id = form.get("id");
+  const values = {
+    name: t.name,
+    expected_return: t.expected == null ? null : t.expected / 100,
+    color: t.parentId ? null : t.color,
+  };
+  let error;
+  if (typeof id === "string" && id) {
+    ({ error } = await supabase.from("fund_types").update(values).eq("id", uuid.parse(id)));
+  } else {
+    const { count } = await supabase.from("fund_types").select("id", { count: "exact", head: true });
+    ({ error } = await supabase
+      .from("fund_types")
+      .insert({ ...values, parent_id: t.parentId, position: (count ?? 0) + 1 }));
+  }
+  if (error) {
+    return { ok: false, message: error.code === "23505" ? "Ya existe un tipo con ese nombre." : "No se pudo guardar." };
+  }
+  refresh();
+  return { ok: true, message: "Guardado." };
+}
+
+/** Sube o baja un tipo (o subtipo) entre sus hermanos. */
+export async function moveTypeAction(id: string, direction: "up" | "down"): Promise<void> {
+  const { supabase } = await session();
+  const { data: me } = await supabase.from("fund_types").select("id, parent_id").eq("id", uuid.parse(id)).single();
+  if (!me) return;
+  const siblings = me.parent_id
+    ? await supabase.from("fund_types").select("id, position, name").eq("parent_id", me.parent_id)
+    : await supabase.from("fund_types").select("id, position, name").is("parent_id", null);
+  const list = (siblings.data ?? []).sort((a, b) => a.position - b.position || a.name.localeCompare(b.name, "es"));
+  const i = list.findIndex((t) => t.id === id);
+  const j = direction === "up" ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= list.length) return;
+  [list[i], list[j]] = [list[j], list[i]];
+  await Promise.all(list.map((t, k) => supabase.from("fund_types").update({ position: k }).eq("id", t.id)));
+  refresh();
+}
+
+/** Borra un tipo. Sus fondos pasan a `moveTo` (obligatorio si tiene fondos). */
+export async function deleteTypeAction(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const { supabase } = await session();
+  const id = uuid.parse(form.get("id"));
+  const moveToRaw = form.get("moveTo");
+  const moveTo = typeof moveToRaw === "string" && moveToRaw ? uuid.parse(moveToRaw) : null;
+  const { data: me } = await supabase.from("fund_types").select("id, parent_id").eq("id", id).single();
+  if (!me) return { ok: false, message: "Ese tipo ya no existe." };
+  if (!me.parent_id) {
+    const { count } = await supabase.from("funds").select("id", { count: "exact", head: true }).eq("type_id", id);
+    if ((count ?? 0) > 0) {
+      if (!moveTo || moveTo === id) return { ok: false, message: "Elige a qué tipo pasan sus fondos." };
+      const { error } = await supabase.from("funds").update({ type_id: moveTo, subtype_id: null }).eq("type_id", id);
+      if (error) return { ok: false, message: "No se pudieron mover sus fondos." };
+    }
+  }
+  // Los subtipos se borran con el tipo; los fondos de un subtipo quedan «sin subtipo»
+  const { error } = await supabase.from("fund_types").delete().eq("id", id);
+  if (error) return { ok: false, message: "No se pudo borrar." };
+  refresh();
+  return { ok: true, message: "Borrado." };
+}
