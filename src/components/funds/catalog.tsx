@@ -8,15 +8,15 @@ import type { CatalogFund } from "@/lib/funds/server";
 import { TYPE_COLOR_BG, type TypeNode } from "@/lib/funds/types";
 import { trendClass } from "@/lib/trend";
 import { Tile, TileTitle } from "@/components/ui";
-import { day, month, pct, num } from "./format";
+import { month, pct, num } from "./format";
 
-export type SortKey = "name" | "ret" | "vol" | "dd" | "ratio" | "ter";
+export type SortKey = "name" | "ret" | "vol" | "ratio" | "ter";
 
 const COLUMNS: { key: SortKey; label: string; short?: string; className?: string; best: "asc" | "desc" }[] = [
   { key: "ret", label: "Rentabilidad", short: "Rent.", best: "desc" },
   { key: "vol", label: "Volatilidad", short: "Vol.", best: "asc" },
-  { key: "dd", label: "Máx. caída", short: "Caída", best: "desc" },
-  { key: "ratio", label: "Rent./vol.", className: "hidden sm:table-cell", best: "desc" },
+  // Rentabilidad anual por cada punto de volatilidad: cuánto paga el fondo por el riesgo que corre
+  { key: "ratio", label: "Rent./vol.", short: "R/V", best: "desc" },
   { key: "ter", label: "Gastos", className: "hidden md:table-cell", best: "asc" },
 ];
 
@@ -29,8 +29,6 @@ function sortValue(f: CatalogFund, key: SortKey, period: FundPeriod): number | s
       return m?.ret ?? null;
     case "vol":
       return m?.vol ?? null;
-    case "dd":
-      return m?.maxDrawdown ?? null;
     case "ratio":
       return m?.ratio ?? null;
     case "ter":
@@ -68,14 +66,14 @@ function NoData({ f }: { f: CatalogFund }) {
 function MetricCells({ m, f, period }: { m: Stats | null | undefined; f: CatalogFund; period: FundPeriod }) {
   if (f.status !== "ok" && !f.historyEnd) {
     return (
-      <td colSpan={5} className="py-2.5 text-right text-xs">
+      <td colSpan={4} className="py-2.5 text-right text-xs">
         <StatusCell f={f} />
       </td>
     );
   }
   if (!m) {
     return (
-      <td colSpan={5} className="py-2.5 text-right" title={`Sin histórico suficiente para ${period}`}>
+      <td colSpan={4} className="py-2.5 text-right" title={`Sin histórico suficiente para ${period}`}>
         <NoData f={f} />
       </td>
     );
@@ -84,13 +82,9 @@ function MetricCells({ m, f, period }: { m: Stats | null | undefined; f: Catalog
     <>
       <td className={clsx("py-2.5 pl-2 text-right font-semibold", trendClass(m.ret))}>{pct(m.ret)}</td>
       <td className="py-2.5 pl-2 text-right">{pct(m.vol, false)}</td>
-      <td
-        className="py-2.5 pl-2 text-right"
-        title={m.peakDate ? `${day(m.peakDate)} → ${day(m.troughDate)}` : undefined}
-      >
-        <span className={trendClass(m.maxDrawdown)}>{pct(m.maxDrawdown)}</span>
+      <td className="py-2.5 pl-2 text-right" title="Rentabilidad anual entre volatilidad: más alto, mejor">
+        {num(m.ratio)}
       </td>
-      <td className="hidden py-2.5 pl-2 text-right sm:table-cell">{num(m.ratio)}</td>
       <td className="hidden py-2.5 pl-2 text-right md:table-cell">{f.ter == null ? "—" : pct(f.ter, false, 2)}</td>
     </>
   );
@@ -169,7 +163,12 @@ function TypeTable({
         </span>
       </div>
       <div className="relative mt-3 overflow-x-auto">
-        <table className={clsx("w-full text-sm tabular-nums", onToggle ? "min-w-[440px]" : "min-w-[300px]")}>
+        <table
+          className={clsx(
+            "w-full text-sm whitespace-nowrap tabular-nums",
+            onToggle ? "min-w-[440px]" : "min-w-[280px]",
+          )}
+        >
           <thead>
             <tr className="text-muted text-xs">
               {onToggle && (
@@ -201,7 +200,7 @@ function TypeTable({
                 <tr>
                   <th
                     scope="rowgroup"
-                    colSpan={onToggle ? 7 : 6}
+                    colSpan={onToggle ? 6 : 5}
                     className="text-muted pt-3 pb-1 text-left text-xs font-semibold"
                   >
                     {g.name}
@@ -233,7 +232,10 @@ function TypeTable({
                     )}
                     <th
                       scope="row"
-                      className={clsx("max-w-[150px] py-2 text-left font-medium sm:max-w-[340px]", onToggle && "pl-2")}
+                      className={clsx(
+                        "max-w-[115px] py-2 text-left font-medium whitespace-normal sm:max-w-[340px]",
+                        onToggle && "pl-2",
+                      )}
                     >
                       <button
                         type="button"
