@@ -1,13 +1,21 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { clsx } from "clsx";
-import { Check, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
 import { deleteAsset, deleteOperation, updateOperation } from "@/app/(app)/inversiones/actions";
 import { closeSheet, Sheet } from "@/components/sheet";
 import { buttonClass, EmptyState, inputClass } from "@/components/ui";
-import { boardSummary, OPERATION_LABELS, type BoardAsset, type BoardOperation } from "@/lib/investments/board";
+import {
+  assetPnl,
+  boardSummary,
+  OPERATION_LABELS,
+  sortBoard,
+  type BoardAsset,
+  type BoardOperation,
+  type BoardSortKey,
+} from "@/lib/investments/board";
 import { trendClass } from "@/lib/trend";
 import { AssetSettings } from "./asset-settings";
 import { PositionHistory } from "./position-history";
@@ -17,6 +25,7 @@ import { ask, settle } from "@/components/kit/feedback";
 import { DateInput } from "@/components/kit/date-input";
 import { Menu } from "@/components/kit/menu";
 import { Segmented } from "@/components/kit/segmented";
+import { Select } from "@/components/kit/select";
 
 const eur = (v: number, signed = false) =>
   `${signed && v > 0 ? "+" : ""}${v.toLocaleString("es-ES", { style: "currency", currency: "EUR" })}`.replace("-", "−");
@@ -34,6 +43,11 @@ const day = (d: string) =>
 /** Qué B/P enseñan las filas de posiciones abiertas. */
 type PnlMode = "day" | "open";
 
+type Sort = { key: BoardSortKey; dir: "asc" | "desc" };
+type Tab = "open" | "closed";
+const DEFAULT_SORT: Record<Tab, Sort> = { open: { key: "pnl", dir: "desc" }, closed: { key: "closedOn", dir: "desc" } };
+const SORT_STORAGE = "posiciones:orden";
+
 type Dialog =
   { kind: "trade"; mode: TradeMode } | { kind: "edit"; asset: BoardAsset } | { kind: "delete"; asset: BoardAsset };
 
@@ -50,6 +64,24 @@ export function PositionsBoard({
   const router = useRouter();
   const [tab, setTab] = useState<"open" | "closed">("open");
   const [mode, setMode] = useState<PnlMode>("open");
+  const [sorts, setSorts] = useState<Record<Tab, Sort>>(DEFAULT_SORT);
+  // El orden y el interruptor se recuerdan en este navegador
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SORT_STORAGE) ?? "null");
+      if (saved?.sorts) setSorts({ ...DEFAULT_SORT, ...saved.sorts });
+      if (saved?.mode === "day" || saved?.mode === "open") setMode(saved.mode);
+    } catch {}
+  }, []);
+  const remember = (next: { sorts?: Record<Tab, Sort>; mode?: PnlMode }) => {
+    try {
+      localStorage.setItem(SORT_STORAGE, JSON.stringify({ sorts: next.sorts ?? sorts, mode: next.mode ?? mode }));
+    } catch {}
+  };
+  const changeMode = (m: PnlMode) => {
+    setMode(m);
+    remember({ mode: m });
+  };
   const [selected, setSelected] = useState<string | null>(initialAssetId);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -57,7 +89,27 @@ export function PositionsBoard({
   const closed = assets
     .filter((a) => !a.open && a.operations.length > 0)
     .sort((x, y) => (y.closedOn ?? "").localeCompare(x.closedOn ?? ""));
-  const list = tab === "open" ? open : closed;
+  const sort = sorts[tab];
+  const changeSort = (next: Sort) => {
+    const all = { ...sorts, [tab]: next };
+    setSorts(all);
+    remember({ sorts: all });
+  };
+  const pnlLabel = tab === "closed" ? "Resultado" : mode === "day" ? "B/P diario" : "B/P abierto";
+  const sortOptions: { value: BoardSortKey; label: string }[] =
+    tab === "open"
+      ? [
+          { value: "pnl", label: `${pnlLabel} (€)` },
+          { value: "pnlPct", label: `${pnlLabel} (%)` },
+          { value: "value", label: "Valor" },
+          { value: "name", label: "Nombre" },
+        ]
+      : [
+          { value: "closedOn", label: "Fecha de cierre" },
+          { value: "pnl", label: "Resultado (€)" },
+          { value: "name", label: "Nombre" },
+        ];
+  const list = sortBoard(tab === "open" ? open : closed, sort.key, sort.dir, mode);
   const current = assets.find((a) => a.id === selected) ?? null;
   const summary = boardSummary(assets);
   const lines: [string, { eur: number; pct: number | null }][] =
@@ -115,13 +167,36 @@ export function PositionsBoard({
             label="Ganancia o pérdida que se ve en cada posición"
             size="sm"
             value={mode}
-            onChange={setMode}
+            onChange={changeMode}
             options={[
               { value: "day", label: "Diario" },
               { value: "open", label: "Abiertas" },
             ]}
           />
         )}
+        <div className="flex items-center gap-1.5">
+          <Select
+            aria-label="Ordenar por"
+            value={sort.key}
+            onValueChange={(v) => changeSort({ key: v as BoardSortKey, dir: v === "name" ? "asc" : "desc" })}
+            options={sortOptions}
+            className={clsx(inputClass, "h-9 w-auto py-0 text-sm")}
+          />
+          <button
+            type="button"
+            onClick={() => changeSort({ ...sort, dir: sort.dir === "asc" ? "desc" : "asc" })}
+            aria-label={
+              sort.dir === "asc" ? "Orden ascendente; cambiar a descendente" : "Orden descendente; cambiar a ascendente"
+            }
+            className="hover:bg-surface-2 border-border flex h-9 w-9 shrink-0 items-center justify-center rounded-full border"
+          >
+            {sort.dir === "asc" ? (
+              <ArrowUp aria-hidden="true" className="h-4 w-4" />
+            ) : (
+              <ArrowDown aria-hidden="true" className="h-4 w-4" />
+            )}
+          </button>
+        </div>
         {/* En escritorio, arriba a la derecha de la lista; en móvil, botón fijo abajo */}
         <button
           type="button"
@@ -218,14 +293,8 @@ function PositionRow({
   onOpen: () => void;
   actions: Actions;
 }) {
-  const gain = a.valueEur - a.costEur;
   // Abiertas: B/P del día o desde la compra; cerradas: resultado final
-  const pnl = !a.open
-    ? { eur: a.resultEur, pct: null }
-    : mode === "day"
-      ? { eur: a.dayChangeEur, pct: a.dayChangePct }
-      : { eur: gain, pct: a.costEur ? gain / a.costEur : null };
-  const noDay = a.open && mode === "day" && a.dayChangePct == null;
+  const pnl = assetPnl(a, mode);
   return (
     <li className="border-border flex items-center gap-1 border-t first:border-t-0">
       <button
@@ -259,11 +328,11 @@ function PositionRow({
           <span
             className={clsx(
               "ml-auto shrink-0 text-right text-sm whitespace-nowrap tabular-nums",
-              noDay ? "text-muted" : trendClass(pnl.eur),
+              pnl.eur == null ? "text-muted" : trendClass(pnl.eur),
             )}
           >
-            {noDay ? "Sin dato de ayer" : eur(pnl.eur, true)}
-            {!noDay && pnl.pct != null && ` (${pct(pnl.pct)})`}
+            {pnl.eur == null ? "Sin dato de ayer" : eur(pnl.eur, true)}
+            {pnl.eur != null && pnl.pct != null && ` (${pct(pnl.pct)})`}
           </span>
         </span>
       </button>

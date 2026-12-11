@@ -107,3 +107,47 @@ export function boardSummary(assets: BoardAsset[]): BoardSummary {
     total: { eur: openEur + closedEur, pct: ratio(openEur + closedEur, costEur + closedBought) },
   };
 }
+
+/** Por qué se ordena la lista de posiciones. «pnl» sigue el interruptor Diario/Abiertas. */
+export type BoardSortKey = "pnl" | "pnlPct" | "value" | "name" | "closedOn";
+
+/** B/P de una posición: del día o desde la compra (abiertas) y resultado final (cerradas). */
+export function assetPnl(a: BoardAsset, mode: "day" | "open"): { eur: number | null; pct: number | null } {
+  if (!a.open) return { eur: a.resultEur, pct: null };
+  if (mode === "day")
+    return a.dayChangePct == null ? { eur: null, pct: null } : { eur: a.dayChangeEur, pct: a.dayChangePct };
+  const gain = a.valueEur - a.costEur;
+  return { eur: gain, pct: a.costEur ? gain / a.costEur : null };
+}
+
+/** Ordena posiciones; las que no tienen el dato (p. ej. sin precio de ayer) van siempre al final. */
+export function sortBoard(
+  assets: BoardAsset[],
+  key: BoardSortKey,
+  dir: "asc" | "desc",
+  mode: "day" | "open",
+): BoardAsset[] {
+  const pick = (a: BoardAsset): number | string | null => {
+    switch (key) {
+      case "pnl":
+        return assetPnl(a, mode).eur;
+      case "pnlPct":
+        return assetPnl(a, mode).pct;
+      case "value":
+        return a.valueEur;
+      case "name":
+        return a.name.toLocaleLowerCase("es");
+      case "closedOn":
+        return a.closedOn;
+    }
+  };
+  const sign = dir === "asc" ? 1 : -1;
+  return assets
+    .map((a) => ({ a, v: pick(a) }))
+    .sort((x, y) => {
+      if (x.v == null || y.v == null) return x.v == null ? (y.v == null ? 0 : 1) : -1;
+      const c = typeof x.v === "string" ? x.v.localeCompare(String(y.v), "es") : x.v - (y.v as number);
+      return c * sign;
+    })
+    .map((x) => x.a);
+}

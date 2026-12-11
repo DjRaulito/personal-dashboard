@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boardSummary, matchAsset } from "./board";
+import { boardSummary, matchAsset, sortBoard } from "./board";
 
 describe("inversiones · buscar activo", () => {
   const asset = { name: "Fondo Índice Mundial", isin: "IE00B4L5Y983", priceSymbol: "IWDA.AS" };
@@ -103,5 +103,34 @@ describe("inversiones · resumen de posiciones", () => {
     expect(s.day.pct).toBeNull();
     expect(s.open.pct).toBeNull();
     expect(s.total.pct).toBeNull();
+  });
+});
+
+describe("inversiones · ordenar posiciones", () => {
+  const a = (id: string, valueEur: number, costEur: number, dayChangePct: number | null) =>
+    ({
+      id,
+      name: id,
+      open: true,
+      valueEur,
+      costEur,
+      dayChangePct,
+      dayChangeEur: dayChangePct == null ? 0 : (valueEur * dayChangePct) / (1 + dayChangePct),
+    }) as Parameters<typeof sortBoard>[0][number];
+  const list = [a("x", 100, 90, 0.01), a("y", 300, 350, -0.02), a("z", 200, 100, null)];
+  const ids = (l: { id: string }[]) => l.map((v) => v.id).join("");
+
+  it("por B/P abierto, en € y en %", () => {
+    expect(ids(sortBoard(list, "pnl", "desc", "open"))).toBe("zxy");
+    expect(ids(sortBoard(list, "pnlPct", "asc", "open"))).toBe("yxz");
+  });
+
+  it("por B/P diario deja al final las que no tienen dato de ayer, en los dos sentidos", () => {
+    expect(ids(sortBoard(list, "pnl", "desc", "day"))).toBe("xyz");
+    expect(ids(sortBoard(list, "pnl", "asc", "day"))).toBe("yxz");
+  });
+
+  it("por valor", () => {
+    expect(ids(sortBoard(list, "value", "desc", "open"))).toBe("yzx");
   });
 });
