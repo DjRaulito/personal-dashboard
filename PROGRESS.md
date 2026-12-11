@@ -341,6 +341,7 @@ Módulo nuevo en `/armario` (color `--wardrobe`). Decidido con Raúl: maniquí c
 - [x] Buscador global ⌘K / Ctrl+K (y «Buscar» en «Más» en el móvil).
 - [x] Segunda tanda (11 dic 2026): `Menu` (menú de filas de posiciones, importar/exportar y «Más» del móvil), `Disclosure` (13 `<details>`), `Checkbox` (16 casillas), `Segmented` (7 pestañas hechas a mano y las herramientas del retoque), `Slider` (pincel del retoque) y aviso tras cada borrado confirmado (`settle`).
 - [x] Posiciones (11 dic 2026): el reparto por tipo va antes de la lista; cabecera con valor de mercado y B/P diario y abierto (en «Cerradas»: B/P total y cerradas); interruptor Diario/Abiertas que cambia el B/P de cada fila; filas en dos líneas (nombre y precio; «part. @ coste medio» y B/P). En móvil el menú «⋯» se oculta (las acciones están en el panel).
+- [x] Ordenar posiciones (11 dic 2026): por B/P (€ o %) del modo elegido (diario o abierto), valor o nombre; en «Cerradas», por fecha de cierre, resultado o nombre. Botón ↓/↑ para el sentido; las que no tienen dato de ayer van siempre al final. Orden e interruptor se recuerdan en el navegador.
 - Se quedan nativos a propósito: selectores de archivo, campos de importe (texto para aceptar comas), el `<dialog>` del retoque y las tablas pequeñas sin nada que ordenar.
 - [ ] Verificar con datos reales: rellenar un movimiento con «Leer un ticket» (los desplegables y la fecha se actualizan desde código con `setFieldValue`).
 
