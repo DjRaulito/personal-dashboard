@@ -1,7 +1,8 @@
 "use client";
 
 import { clsx } from "clsx";
-import { Check, ExternalLink, Star, X } from "lucide-react";
+import { ExternalLink, Mail, MailOpen, Star, X } from "lucide-react";
+import { UnreadBadge } from "./read-state";
 import {
   fieldRoles,
   formatValue,
@@ -18,11 +19,10 @@ import { DataTable } from "@/components/kit/data-table";
 
 const DAY_MS = 86_400_000;
 
-/** «Nuevo» si no lo has mirado; «Cambio» si la tarea movió algún dato en el último día. */
+/** «Sin leer» si no lo has mirado; «Cambio» si la tarea movió algún dato en el último día. */
 export function ItemBadge({ item, now }: { item: TaskItem; now: number }) {
   if (item.removedAt) return <span className="text-attention text-xs font-semibold">Retirado</span>;
-  if (item.status === "new")
-    return <span className="bg-attention text-ink rounded-full px-2 py-0.5 text-xs font-bold">Nuevo</span>;
+  if (item.status === "new") return <UnreadBadge />;
   if (item.changedAt && now - Date.parse(item.changedAt) < DAY_MS)
     return <span className="bg-content text-ink rounded-full px-2 py-0.5 text-xs font-bold">Cambio</span>;
   return null;
@@ -57,7 +57,6 @@ const perSqm = (fields: TaskField[], item: TaskItem) => {
 
 const STATUS_ACTIONS = [
   ["favorite", "Favorito", Star],
-  ["seen", "Visto", Check],
   ["discarded", "Descartar", X],
 ] as const;
 
@@ -74,6 +73,30 @@ export function StatusButtons({
 }) {
   return (
     <div className={clsx("flex items-center gap-1", big && "flex-wrap")}>
+      {/* Leído / sin leer: solo tiene sentido si no es favorito ni descartado (esos ya están leídos) */}
+      {(item.status === "new" || item.status === "seen") && (
+        <button
+          type="button"
+          disabled={pending}
+          aria-label={big ? undefined : item.status === "new" ? "Marcar como leído" : "Marcar como no leído"}
+          title={item.status === "new" ? "Marcar como leído" : "Marcar como no leído"}
+          onClick={(e) => {
+            e.stopPropagation();
+            onStatus(item.id, item.status === "new" ? "seen" : "new");
+          }}
+          className={clsx(
+            "text-muted hover:bg-surface hover:text-text inline-flex items-center gap-1.5 rounded-full transition-colors disabled:opacity-50",
+            big ? "px-3.5 py-2 text-sm font-medium" : "h-11 w-11 justify-center",
+          )}
+        >
+          {item.status === "new" ? (
+            <MailOpen aria-hidden="true" className="h-4 w-4" />
+          ) : (
+            <Mail aria-hidden="true" className="h-4 w-4" />
+          )}
+          {big && (item.status === "new" ? "Marcar como leído" : "Marcar como no leído")}
+        </button>
+      )}
       {STATUS_ACTIONS.map(([s, label, Icon]) => {
         const active = item.status === s;
         return (

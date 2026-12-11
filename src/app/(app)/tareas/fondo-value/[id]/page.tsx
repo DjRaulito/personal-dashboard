@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import { FUND_BASE, signTone, Stat } from "@/components/tasks/fund-views";
 import { MarkSeen } from "@/components/tasks/mark-seen";
+import { ItemActions } from "@/components/tasks/item-actions";
 import { PriceChart, type PriceLevel } from "@/components/tasks/price-chart";
 import { shortDate } from "@/lib/tasks/fields";
 import { BackLink, Tile, TileTitle } from "@/components/ui";
@@ -113,6 +114,9 @@ export default async function FundPositionPage({ params }: Params) {
         <p className="text-muted mt-1 text-sm">
           {[p.ticker, p.market, p.country, sizeLabel(p.size), p.cap && `Cap. ${p.cap}`].filter(Boolean).join(" · ")}
         </p>
+        <div className="mt-3">
+          <ItemActions item={item} />
+        </div>
         <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4 sm:grid-cols-3 lg:grid-cols-6">
           <Stat
             label="Hoy"

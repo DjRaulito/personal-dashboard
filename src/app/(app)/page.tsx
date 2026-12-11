@@ -208,10 +208,10 @@ export default async function Home() {
                   <span
                     className={clsx(
                       "font-display text-2xl font-extrabold tabular-nums",
-                      t.newItems > 0 ? "text-attention" : "text-muted",
+                      t.newItems > 0 ? "text-content" : "text-muted",
                     )}
                   >
-                    {t.newItems > 0 ? `${t.newItems} ${t.newItems === 1 ? "nuevo" : "nuevos"}` : "Al día"}
+                    {t.newItems > 0 ? `${t.newItems} sin leer` : "Al día"}
                   </span>
                   <span className="text-muted text-xs">
                     {t.lastRun

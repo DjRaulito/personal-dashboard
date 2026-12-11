@@ -29,7 +29,7 @@ type Filter = "new" | "favorite" | "all" | "discarded";
 type View = Filter | "runs" | "config";
 
 const FILTERS: [Filter, string][] = [
-  ["new", "Nuevos"],
+  ["new", "Sin leer"],
   ["favorite", "Favoritos"],
   ["all", "Todos"],
   ["discarded", "Descartados"],
@@ -148,7 +148,7 @@ export function TaskBoard({ task }: { task: TaskDetail }) {
           )}
         </Tile>
         <Tile>
-          <p className="text-muted text-sm">Nuevos</p>
+          <p className="text-muted text-sm">Sin leer</p>
           <p className="font-display mt-2 text-4xl font-extrabold tabular-nums">{counts.new}</p>
           {task.lastRun && (
             <p className="text-muted mt-1 text-sm">

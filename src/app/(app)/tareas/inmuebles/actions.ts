@@ -38,6 +38,17 @@ export async function markListingSeen(listingId: string) {
   revalidatePath("/");
 }
 
+/** «Marcar como leído / no leído» a mano desde la ficha. */
+export async function setListingSeen(listingId: string, seen: boolean) {
+  const supabase = await session();
+  await supabase
+    .from("property_listings")
+    .update({ seen_at: seen ? new Date().toISOString() : null })
+    .eq("id", id.parse(listingId));
+  revalidatePath("/tareas", "layout");
+  revalidatePath("/");
+}
+
 const notesSchema = z.object({
   id: z.uuid(),
   user_notes: z.string().trim().max(4000, "Máximo 4.000 caracteres").default(""),

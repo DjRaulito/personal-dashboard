@@ -4,6 +4,7 @@ import { clsx } from "clsx";
 import { date, dateTime, eur, num, pct, tone, VERDICT_TONE } from "@/components/properties/format";
 import { DeleteListingButton, NotesForm, StatusSelect } from "@/components/properties/listing-controls";
 import { MarkListingSeen } from "@/components/properties/mark-seen";
+import { ListingReadToggle } from "@/components/tasks/read-toggle";
 import { BackLink, Tile, TileTitle } from "@/components/ui";
 import {
   analyze,
@@ -203,7 +204,10 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
         <Tile className="lg:col-span-2">
           <TileTitle>Tu decisión</TileTitle>
           <div className="mt-4 grid gap-4 sm:grid-cols-[14rem_1fr]">
-            <StatusSelect id={l.id} status={l.status} />
+            <div className="flex flex-col items-start gap-3">
+              <StatusSelect id={l.id} status={l.status} />
+              <ListingReadToggle id={l.id} />
+            </div>
             <NotesForm id={l.id} notes={l.userNotes} discardReason={l.discardReason} />
           </div>
         </Tile>

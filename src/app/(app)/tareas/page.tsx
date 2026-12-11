@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { clsx } from "clsx";
 import { MarkAllSeenButton } from "@/components/tasks/mark-all-seen";
+import { UnreadCount } from "@/components/tasks/read-state";
 import { EmptyState, Tile } from "@/components/ui";
 import { getTasks } from "@/lib/tasks/server";
 
@@ -54,11 +55,7 @@ export default async function TasksPage() {
               >
                 <span className="flex items-center gap-2">
                   <span className="text-lg font-bold">{t.name}</span>
-                  {t.newItems > 0 && (
-                    <span className="bg-attention text-ink ml-auto rounded-full px-2 text-sm font-bold tabular-nums">
-                      {t.newItems} nuevos
-                    </span>
-                  )}
+                  <UnreadCount count={t.newItems} className="ml-auto" />
                 </span>
                 {t.description && <span className="text-muted text-sm">{t.description}</span>}
                 <span className="text-sm">
