@@ -4,6 +4,7 @@ import { clsx } from "clsx";
 import { date, dateTime, eur, num, pct, tone, VERDICT_TONE } from "@/components/properties/format";
 import { SortSelect } from "@/components/properties/listing-controls";
 import { MarkAllSeenButton } from "@/components/tasks/mark-all-seen";
+import { UnreadBadge, UnreadFilter, unreadCard, unreadTitle } from "@/components/tasks/read-state";
 import { buttonClass, EmptyState, inputClass, Tile, TileTitle } from "@/components/ui";
 import { ROI_CLASS_LABELS, VERDICT_LABELS, type RoiClass } from "@/lib/realestate/engine";
 import { CONDITION_LABELS, STATUS_LABELS, STATUSES } from "@/lib/realestate/schemas";
@@ -240,29 +241,18 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
                 defaultChecked={filters.onlyUnseen}
                 className="accent-finance h-4 w-4"
               />
-              Solo sin ver
+              Solo sin leer
             </label>
             <button type="submit" className={clsx(buttonClass.secondary, "col-span-2 sm:col-auto")}>
               Filtrar
             </button>
           </form>
           <div className="flex flex-wrap gap-2 sm:ml-auto">
-            {unread > 0 && (
-              <Link
-                href={pageHref(sp, { sinver: filters.onlyUnseen ? undefined : "1" })}
-                aria-pressed={filters.onlyUnseen}
-                className={clsx(
-                  "inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold transition-colors duration-150",
-                  filters.onlyUnseen ? "bg-content text-ink" : "bg-surface-2 text-text hover:bg-border",
-                )}
-              >
-                <span
-                  aria-hidden
-                  className={clsx("h-2 w-2 rounded-full", filters.onlyUnseen ? "bg-ink" : "bg-content")}
-                />
-                {unread} sin ver
-              </Link>
-            )}
+            <UnreadFilter
+              count={unread}
+              active={filters.onlyUnseen}
+              href={pageHref(sp, { sinver: filters.onlyUnseen ? undefined : "1" })}
+            />
             <nav aria-label="Vista" className="bg-surface-2 flex rounded-full p-1">
               {(["tarjetas", "tabla"] as const).map((v) => (
                 <Link
@@ -289,7 +279,7 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
       {list.length === 0 ? (
         <Tile>
           <EmptyState>
-            {filters.onlyUnseen && unread === 0 ? "Ya has visto todos los pisos." : "Ningún piso con estos filtros."}
+            {filters.onlyUnseen && unread === 0 ? "Ya has leído todos los pisos." : "Ningún piso con estos filtros."}
           </EmptyState>
         </Tile>
       ) : table ? (
@@ -324,12 +314,7 @@ function Badges({ l }: { l: EvaluatedListing }) {
   const v = VERDICT_TONE[l.ev.verdict];
   return (
     <div className="flex flex-wrap gap-1.5 text-xs font-medium">
-      {isUnseen(l) && (
-        <span className="bg-content text-ink inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-semibold">
-          <span aria-hidden className="bg-ink h-1.5 w-1.5 rounded-full" />
-          Sin ver
-        </span>
-      )}
+      {isUnseen(l) && <UnreadBadge />}
       {l.ev.roiClass && l.ev.roiClass !== "fuera" && (
         <span className={clsx("rounded-full px-2.5 py-0.5", CLASS_TONE[l.ev.roiClass])}>
           {ROI_CLASS_LABELS[l.ev.roiClass]}
@@ -402,7 +387,7 @@ function ListingCard({
       href={`${PAGE}/${l.id}`}
       className={clsx(
         "rounded-tile bg-surface focus-visible:outline-content flex h-full min-w-0 flex-col gap-3 border p-4 transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:hover:translate-y-0 sm:gap-4 sm:p-5",
-        unseen ? "border-content/70 ring-content/25 ring-1" : "border-border",
+        unreadCard(unseen),
         (l.status === "descartado" || l.listingState === "retirado") && "opacity-60",
       )}
     >
@@ -420,7 +405,7 @@ function ListingCard({
           <span className="text-muted text-[10px]">#{rank}</span>
         </div>
         <div className="min-w-0 flex-1">
-          <p className={clsx("truncate", unseen ? "font-bold" : "font-semibold")}>{placeOf(l)}</p>
+          <p className={clsx("truncate", unreadTitle(unseen))}>{placeOf(l)}</p>
           <p className="text-muted truncate text-sm">
             {[l.sqm && `${num(l.sqm)} m²`, l.rooms != null && `${l.rooms} hab.`, l.source].filter(Boolean).join(" · ")}
           </p>
@@ -569,7 +554,7 @@ function ListingTable({
                       className={clsx("block truncate hover:underline", unseen ? "font-bold" : "font-medium")}
                     >
                       {placeOf(l)}
-                      {unseen && <span className="sr-only"> (sin ver)</span>}
+                      {unseen && <span className="sr-only"> (sin leer)</span>}
                     </Link>
                     <a href={l.url} target="_blank" rel="noreferrer" className="text-muted text-xs hover:underline">
                       {l.source || "anuncio"} ↗

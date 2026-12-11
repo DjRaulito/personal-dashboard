@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { clsx } from "clsx";
+import { unreadCard, unreadTitle } from "@/components/tasks/read-state";
 import { ItemBadge } from "@/components/tasks/task-items";
 import { EmptyState, Tile } from "@/components/ui";
 import {
@@ -67,11 +68,14 @@ function PortfolioCard({ item, p, now }: FundRow & { now: number }) {
   return (
     <Link
       href={`${FUND_BASE}/${item.id}`}
-      className="bg-surface-2 rounded-inner hover:border-border-strong flex h-full flex-col gap-3 border border-transparent p-4 transition-colors"
+      className={clsx(
+        "bg-surface-2 rounded-inner hover:border-border-strong flex h-full flex-col gap-3 border p-4 transition-colors",
+        item.status === "new" ? unreadCard(true) : "border-transparent",
+      )}
     >
       <span className="flex items-start gap-2">
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold">{p.name}</span>
+          <span className={clsx("block", unreadTitle(item.status === "new"))}>{p.name}</span>
           <Meta p={p} />
         </span>
         <ItemBadge item={item} now={now} />
@@ -99,11 +103,14 @@ function WatchCard({ item, p, now }: FundRow & { now: number }) {
   return (
     <Link
       href={`${FUND_BASE}/${item.id}`}
-      className="bg-surface-2 rounded-inner hover:border-border-strong flex h-full flex-col gap-3 border border-transparent p-4 transition-colors"
+      className={clsx(
+        "bg-surface-2 rounded-inner hover:border-border-strong flex h-full flex-col gap-3 border p-4 transition-colors",
+        item.status === "new" ? unreadCard(true) : "border-transparent",
+      )}
     >
       <span className="flex items-start gap-2">
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold">{p.name}</span>
+          <span className={clsx("block", unreadTitle(item.status === "new"))}>{p.name}</span>
           <Meta p={p} />
         </span>
         <ItemBadge item={item} now={now} />

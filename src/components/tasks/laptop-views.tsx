@@ -2,6 +2,7 @@ import Link from "next/link";
 import { clsx } from "clsx";
 import { RemoteImage } from "@/components/tasks/remote-image";
 import { ItemBadge } from "@/components/tasks/task-items";
+import { unreadCard, unreadTitle } from "@/components/tasks/read-state";
 import { EmptyState, Tile } from "@/components/ui";
 import { formatValue } from "@/lib/tasks/fields";
 import { discount, isOnSale, laptop, specs, type Laptop } from "@/lib/tasks/laptops";
@@ -53,14 +54,15 @@ function LaptopCard({ row, now }: { row: LaptopRow; now: number }) {
     <Link
       href={`${LAPTOP_BASE}/${item.id}`}
       className={clsx(
-        "bg-surface-2 rounded-inner hover:border-border-strong flex h-full flex-col overflow-hidden border border-transparent transition-colors",
+        "bg-surface-2 rounded-inner hover:border-border-strong flex h-full flex-col overflow-hidden border transition-colors",
+        item.status === "new" ? unreadCard(true) : "border-transparent",
         item.removedAt && "opacity-60",
       )}
     >
       <RemoteImage src={l.image} alt={l.model} className="aspect-[4/3] w-full" />
       <span className="flex flex-1 flex-col gap-2 p-4">
         <SaleTags row={row} now={now} />
-        <span className="font-semibold [overflow-wrap:anywhere]">{l.model}</span>
+        <span className={clsx("[overflow-wrap:anywhere]", unreadTitle(item.status === "new"))}>{l.model}</span>
         <span className="flex flex-wrap gap-1.5">
           {specs(l).map((s) => (
             <span key={s} className="bg-surface text-muted rounded-full px-2 py-0.5 text-xs">
