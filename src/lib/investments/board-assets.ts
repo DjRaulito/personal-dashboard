@@ -48,6 +48,7 @@ export function boardAssets(pf: Portfolio): BoardAsset[] {
       valueEur: p?.valueEur ?? 0,
       avgCostEur: p ? averageCostEur(p) : null,
       dayChangePct: row?.dayChangePct ?? null,
+      dayChangeEur: row?.dayChangeEur ?? 0,
       realizedEur: p?.realizedEur ?? 0,
       dividendsEur: p?.dividendsEur ?? 0,
       feesEur: p?.feesEur ?? 0,

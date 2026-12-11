@@ -31,6 +31,8 @@ export interface BoardAsset {
   valueEur: number;
   avgCostEur: number | null;
   dayChangePct: number | null;
+  /** Ganancia o pérdida del último día con precio, en euros. */
+  dayChangeEur: number;
   realizedEur: number;
   dividendsEur: number;
   feesEur: number;
@@ -59,4 +61,49 @@ export function matchAsset(asset: Pick<BoardAsset, "name" | "isin" | "priceSymbo
   const q = norm(query.trim());
   if (!q) return false;
   return [asset.name, asset.isin ?? "", asset.priceSymbol ?? ""].some((v) => norm(v).includes(q));
+}
+
+export interface BoardSummary {
+  valueEur: number;
+  /** B/P del último día con precio; pct sobre el valor del día anterior. */
+  day: { eur: number; pct: number | null };
+  /** B/P de las posiciones abiertas; pct sobre su coste. */
+  open: { eur: number; pct: number | null };
+  /** Resultado de las posiciones cerradas; pct sobre lo que se compró. */
+  closed: { eur: number; pct: number | null };
+  /** Abiertas + cerradas. */
+  total: { eur: number; pct: number | null };
+}
+
+const ratio = (a: number, b: number) => (Math.abs(b) > 1e-9 ? a / b : null);
+
+/** Cifras de la cabecera de Posiciones: valor de mercado y B/P diario, abierto, cerrado y total. */
+export function boardSummary(assets: BoardAsset[]): BoardSummary {
+  let valueEur = 0;
+  let dayEur = 0;
+  let dayBase = 0;
+  let costEur = 0;
+  let closedEur = 0;
+  let closedBought = 0;
+  for (const a of assets) {
+    if (a.open) {
+      valueEur += a.valueEur;
+      costEur += a.costEur;
+      if (a.dayChangePct != null) {
+        dayEur += a.dayChangeEur;
+        dayBase += a.valueEur - a.dayChangeEur;
+      }
+    } else if (a.operations.length > 0) {
+      closedEur += a.resultEur;
+      for (const op of a.operations) if (op.type === "buy" && !op.isSplit) closedBought += op.cashEur;
+    }
+  }
+  const openEur = valueEur - costEur;
+  return {
+    valueEur,
+    day: { eur: dayEur, pct: ratio(dayEur, dayBase) },
+    open: { eur: openEur, pct: ratio(openEur, costEur) },
+    closed: { eur: closedEur, pct: ratio(closedEur, closedBought) },
+    total: { eur: openEur + closedEur, pct: ratio(openEur + closedEur, costEur + closedBought) },
+  };
 }
