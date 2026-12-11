@@ -56,6 +56,12 @@ Radios: bloques `26px`, elementos internos `16px`, botones y pestañas en cápsu
   - `notify()`: aviso flotante abajo (encima de la barra en móvil), se cierra solo o deslizando; admite «Deshacer». `FormMessage` ya lo usa para lo que sale bien; los errores se quedan junto al formulario con «!».
   - `DataTable` (TanStack Table): ordenar tocando cualquier título (▲▼ y `aria-sort`), datos que faltan siempre al final, buscador opcional.
   - Buscador global: ⌘K / Ctrl+K o «Buscar» en «Más» (móvil). Las páginas están en `src/lib/command-pages.ts`.
+  - `Menu`: menú de acciones o enlaces (teclado y lector de pantalla incluidos). No hacer menús a mano con `useState` y clics fuera.
+  - `Disclosure`: apartado plegable con flecha que gira y altura animada. No usar `<details>`.
+  - `Checkbox`: casilla propia; en formularios envía `on` como la nativa. No usar `type="checkbox"`.
+  - `Segmented`: elegir una opción entre pocas (periodos, vistas, modos); variante `track` (barra) o `pills`. No usar `role="tablist"` hecho a mano.
+  - `Slider`: deslizador. No usar `type="range"`.
+  - `settle(acción, "Borrado")`: tras una confirmación con `ask()`, ejecuta la acción y avisa con un toast; si falla, aviso de error sin romper la página.
 - **Gráficas:** línea de 3 px con extremo redondeado y punto en el último valor; barras ≤ 24 px; rejilla de 1 px recesiva; leyenda si hay ≥ 2 series; textos en tokens de texto (nunca del color de la serie); tooltip y tabla de datos accesible. Ingresos = `--finance`, gastos = `--expense`. Validar las parejas nuevas con la skill `dataviz`.
 
 ## Prohibido (señales de "hecho con IA")

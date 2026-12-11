@@ -5,7 +5,7 @@ import { deleteListing, saveNotes, setStatus } from "@/app/(app)/tareas/inmueble
 import { buttonClass, Field, FormMessage, inputClass } from "@/components/ui";
 import { STATUS_LABELS, STATUSES, type Status } from "@/lib/realestate/schemas";
 import { Select } from "@/components/kit/select";
-import { ask } from "@/components/kit/feedback";
+import { ask, settle } from "@/components/kit/feedback";
 
 export function StatusSelect({ id, status }: { id: string; status: Status }) {
   const [pending, start] = useTransition();
@@ -67,7 +67,7 @@ export function DeleteListingButton({ id }: { id: string }) {
       className={buttonClass.danger}
       onClick={async () => {
         if (await ask("¿Borrar este anuncio y su historial? Si la tarea lo vuelve a encontrar, aparecerá como nuevo."))
-          start(() => deleteListing(id));
+          start(() => settle(() => deleteListing(id), "Anuncio borrado"));
       }}
     >
       {pending ? "Borrando…" : "Borrar anuncio"}

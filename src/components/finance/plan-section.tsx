@@ -29,6 +29,7 @@ import {
 import { getPlanning } from "@/lib/finance/planning-server";
 import { getAccounts, getCategories } from "@/lib/finance/server";
 import { createClient } from "@/lib/supabase/server";
+import { Disclosure } from "@/components/kit/disclosure";
 
 const BAR: Record<BudgetState, string> = { ok: "bg-finance", warn: "bg-attention", over: "bg-expense" };
 
@@ -313,12 +314,15 @@ export async function PlanSection() {
           </div>
         )}
 
-        <details className="border-border mt-6 border-t pt-4">
-          <summary className="cursor-pointer font-semibold select-none">Añadir pago recurrente</summary>
+        <Disclosure
+          className="border-border mt-6 border-t pt-4"
+          summaryClassName="cursor-pointer font-semibold select-none"
+          summary={<>Añadir pago recurrente</>}
+        >
           <div className="mt-4">
             <RecurringForm {...formProps} />
           </div>
-        </details>
+        </Disclosure>
       </Tile>
 
       <Tile>
@@ -358,10 +362,11 @@ export async function PlanSection() {
           <EmptyState>Aún no tienes huchas.</EmptyState>
         )}
         {archivedGoals.length > 0 && (
-          <details className="mt-4">
-            <summary className="text-muted cursor-pointer text-sm select-none">
-              Archivadas ({archivedGoals.length})
-            </summary>
+          <Disclosure
+            className="mt-4"
+            summaryClassName="text-muted cursor-pointer text-sm select-none"
+            summary={<>Archivadas ({archivedGoals.length})</>}
+          >
             <ul className="mt-3 flex flex-col gap-3">
               {archivedGoals.map((g) => (
                 <li key={g.id} className="bg-surface-2 rounded-inner p-4 text-sm">
@@ -374,14 +379,17 @@ export async function PlanSection() {
                 </li>
               ))}
             </ul>
-          </details>
+          </Disclosure>
         )}
-        <details className="border-border mt-6 border-t pt-4">
-          <summary className="cursor-pointer font-semibold select-none">Nueva hucha</summary>
+        <Disclosure
+          className="border-border mt-6 border-t pt-4"
+          summaryClassName="cursor-pointer font-semibold select-none"
+          summary={<>Nueva hucha</>}
+        >
           <div className="mt-4">
             <GoalForm accounts={activeAccounts} />
           </div>
-        </details>
+        </Disclosure>
       </Tile>
     </>
   );

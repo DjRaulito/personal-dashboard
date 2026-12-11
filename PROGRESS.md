@@ -339,6 +339,8 @@ Módulo nuevo en `/armario` (color `--wardrobe`). Decidido con Raúl: maniquí c
 - [x] Avisos flotantes (`notify`, Toast de Base UI) montados en el layout raíz; `FormMessage` los usa para lo que sale bien.
 - [x] `DataTable` (TanStack) en Rentabilidad → «Tus fondos» y en las tablas de resultados de las tareas.
 - [x] Buscador global ⌘K / Ctrl+K (y «Buscar» en «Más» en el móvil).
+- [x] Segunda tanda (11 dic 2026): `Menu` (menú de filas de posiciones, importar/exportar y «Más» del móvil), `Disclosure` (13 `<details>`), `Checkbox` (16 casillas), `Segmented` (7 pestañas hechas a mano y las herramientas del retoque), `Slider` (pincel del retoque) y aviso tras cada borrado confirmado (`settle`).
+- Se quedan nativos a propósito: selectores de archivo, campos de importe (texto para aceptar comas), el `<dialog>` del retoque y las tablas pequeñas sin nada que ordenar.
 - [ ] Verificar con datos reales: rellenar un movimiento con «Leer un ticket» (los desplegables y la fecha se actualizan desde código con `setFieldValue`).
 
 ## Notas de operación

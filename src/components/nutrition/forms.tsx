@@ -15,7 +15,7 @@ import { buttonClass, Field, FormMessage, inputClass } from "@/components/ui";
 import type { FormState } from "@/lib/finance/schemas";
 import { FOOD_CATEGORIES, FOOD_CATEGORY_LABELS, type FoodCategory } from "@/lib/nutrition/portions";
 import { Select } from "@/components/kit/select";
-import { ask } from "@/components/kit/feedback";
+import { ask, settle } from "@/components/kit/feedback";
 import { DateInput } from "@/components/kit/date-input";
 
 const fmt = (v: number | null | undefined) => (v === null || v === undefined ? "" : String(v).replace(".", ","));
@@ -258,7 +258,7 @@ export function FoodActions({ food, rawFoods }: { food: FoodValues; rawFoods: { 
           className={buttonClass.danger}
           onClick={async () => {
             if (await ask(`¿Borrar "${food.name}"? Se quitará también del plan y de lo apuntado.`)) {
-              startTransition(() => deleteFood(food.id));
+              startTransition(() => settle(() => deleteFood(food.id), `«${food.name}» borrado`));
             }
           }}
         >
@@ -424,7 +424,7 @@ export function DeleteCheatButton({ id, label }: { id: string; label: string }) 
       className={buttonClass.danger}
       onClick={async () => {
         if (!(await ask(`¿Borrar ${label}?`))) return;
-        startTransition(() => deleteCheat(id));
+        startTransition(() => settle(() => deleteCheat(id), "Borrado"));
       }}
     >
       Borrar

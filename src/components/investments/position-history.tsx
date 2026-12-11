@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { clsx } from "clsx";
 import { HISTORY_RANGES, type HistoryRange, type HistoryResult } from "@/lib/investments/history";
+import { Segmented } from "@/components/kit/segmented";
 
 const LABELS: Record<HistoryRange, string> = {
   "1D": "1D",
@@ -96,23 +97,14 @@ export function PositionHistory({ assetId, currency }: { assetId: string; curren
         active={picked ? scrub!.index : null}
         onScrub={(index) => setScrub(index == null ? null : { key, index })}
       />
-      <div role="tablist" aria-label="Periodo" className="flex flex-wrap gap-1">
-        {HISTORY_RANGES.map((r) => (
-          <button
-            key={r}
-            type="button"
-            role="tab"
-            aria-selected={r === range}
-            onClick={() => setRange(r)}
-            className={clsx(
-              "rounded-full px-3 py-1 text-xs font-medium transition-colors",
-              r === range ? "bg-selected text-on-selected" : "text-muted hover:text-text",
-            )}
-          >
-            {LABELS[r]}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Periodo"
+        size="sm"
+        variant="pills"
+        value={range}
+        onChange={setRange}
+        options={HISTORY_RANGES.map((r) => ({ value: r, label: LABELS[r] }))}
+      />
     </section>
   );
 }

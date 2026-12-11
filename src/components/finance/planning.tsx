@@ -20,7 +20,7 @@ import { parseAmountToCents } from "@/lib/finance/money";
 import { FREQUENCIES, FREQUENCY_LABELS, type Frequency, type RecurringSuggestion } from "@/lib/finance/planning";
 import { CategoryOptions } from "./category-select";
 import { Select } from "@/components/kit/select";
-import { ask } from "@/components/kit/feedback";
+import { ask, settle } from "@/components/kit/feedback";
 import { DateInput } from "@/components/kit/date-input";
 
 const euros = (cents: number) => (Math.abs(cents) / 100).toFixed(2).replace(".", ",");
@@ -118,7 +118,8 @@ export function BudgetActions({
           className={buttonClass.danger}
           aria-label={`Quitar presupuesto de ${label}`}
           onClick={async () => {
-            if (await ask(`¿Quitar el presupuesto de ${label}?`)) startTransition(() => deleteBudget(budget.id));
+            if (await ask(`¿Quitar el presupuesto de ${label}?`))
+              startTransition(() => settle(() => deleteBudget(budget.id), "Presupuesto quitado"));
           }}
         >
           Quitar
@@ -278,7 +279,8 @@ export function GoalActions({ goal, accounts }: { goal: GoalValues; accounts: Op
           disabled={pending}
           className={buttonClass.danger}
           onClick={async () => {
-            if (await ask(`¿Borrar la hucha "${goal.name}"?`)) startTransition(() => deleteGoal(goal.id));
+            if (await ask(`¿Borrar la hucha "${goal.name}"?`))
+              startTransition(() => settle(() => deleteGoal(goal.id), `Hucha «${goal.name}» borrada`));
           }}
         >
           Borrar
@@ -453,7 +455,8 @@ export function RecurringActions({
           disabled={pending}
           className={buttonClass.danger}
           onClick={async () => {
-            if (await ask(`¿Borrar "${item.name}"?`)) startTransition(() => deleteRecurring(item.id));
+            if (await ask(`¿Borrar "${item.name}"?`))
+              startTransition(() => settle(() => deleteRecurring(item.id), `«${item.name}» borrado`));
           }}
         >
           Borrar

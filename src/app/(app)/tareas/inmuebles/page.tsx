@@ -24,6 +24,7 @@ import {
   type SortKey,
 } from "@/lib/realestate/view";
 import { Select } from "@/components/kit/select";
+import { Checkbox } from "@/components/kit/checkbox";
 
 export const metadata: Metadata = { title: "Inmuebles · Finanzas" };
 export const dynamic = "force-dynamic";
@@ -224,8 +225,7 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
               </Select>
             </label>
             <label className="flex items-center gap-2 py-1 text-sm sm:py-2.5">
-              <input
-                type="checkbox"
+              <Checkbox
                 name="cumple"
                 value="1"
                 defaultChecked={filters.onlyMeeting}
@@ -234,8 +234,7 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
               Solo los que cumplen todo
             </label>
             <label className="flex items-center gap-2 py-1 text-sm sm:py-2.5">
-              <input
-                type="checkbox"
+              <Checkbox
                 name="sinver"
                 value="1"
                 defaultChecked={filters.onlyUnseen}

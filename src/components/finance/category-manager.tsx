@@ -5,7 +5,7 @@ import { applyRulesToUncategorized, deleteCategory, deleteRule, saveCategory } f
 import { buttonClass, Field, FormMessage, inputClass } from "@/components/ui";
 import { KIND_LABELS, type CategoryKind, type CategoryNode } from "@/lib/finance/categories";
 import { Select } from "@/components/kit/select";
-import { ask } from "@/components/kit/feedback";
+import { ask, settle } from "@/components/kit/feedback";
 
 export function NewCategoryForm({ roots }: { roots: CategoryNode[] }) {
   const [state, action, pending] = useActionState(saveCategory, { ok: false });
@@ -95,7 +95,7 @@ export function CategoryItem({ id, name, isRoot }: { id: string; name: string; i
           const msg = isRoot
             ? `¿Borrar "${name}", sus subcategorías y sus reglas? Los movimientos quedarán sin categoría.`
             : `¿Borrar "${name}" y sus reglas? Los movimientos quedarán sin categoría.`;
-          if (await ask(msg)) startTransition(() => deleteCategory(id));
+          if (await ask(msg)) startTransition(() => settle(() => deleteCategory(id), "Categoría borrada"));
         }}
         className="text-expense text-xs hover:underline"
       >
@@ -113,7 +113,7 @@ export function DeleteRuleButton({ id, pattern }: { id: string; pattern: string 
       disabled={pending}
       aria-label={`Borrar regla ${pattern}`}
       onClick={async () => {
-        if (await ask("¿Borrar esta regla?")) startTransition(() => deleteRule(id));
+        if (await ask("¿Borrar esta regla?")) startTransition(() => settle(() => deleteRule(id), "Regla borrada"));
       }}
       className="text-expense text-xs hover:underline"
     >

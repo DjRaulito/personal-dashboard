@@ -7,6 +7,7 @@ import { estimatePrices, setFoodPrice, setShoppingDays } from "@/app/(app)/nutri
 import { buttonClass, EmptyState, inputClass, Tile, TileTitle } from "@/components/ui";
 import { describeAmount, type Food } from "@/lib/nutrition/portions";
 import { formatWeight, groupDays, weeklyShopping, type ShoppingMeal } from "@/lib/nutrition/shopping";
+import { Disclosure } from "@/components/kit/disclosure";
 
 const eur = (cents: number) => (cents / 100).toLocaleString("es-ES", { style: "currency", currency: "EUR" });
 const num = (v: number) => v.toLocaleString("es-ES", { maximumFractionDigits: 1 });
@@ -190,13 +191,19 @@ export function ShoppingPlanner({
             if (groups.length === 0) return null;
             const chosen = groups.reduce((s, g) => s + g.options.filter((o) => picks.has(o.id)).length, 0);
             return (
-              <details key={meal.id} className="bg-surface-2 rounded-inner">
-                <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 text-sm font-medium">
-                  {meal.name}
-                  <span className="text-muted ml-auto text-xs font-normal">
-                    {chosen ? `${chosen} ${chosen === 1 ? "elegido" : "elegidos"}` : "Sin elegir"}
-                  </span>
-                </summary>
+              <Disclosure
+                key={meal.id}
+                className="bg-surface-2 rounded-inner"
+                summaryClassName="flex cursor-pointer list-none items-center gap-3 px-4 py-3 text-sm font-medium"
+                summary={
+                  <>
+                    {meal.name}
+                    <span className="text-muted ml-auto text-xs font-normal">
+                      {chosen ? `${chosen} ${chosen === 1 ? "elegido" : "elegidos"}` : "Sin elegir"}
+                    </span>
+                  </>
+                }
+              >
                 <div className="flex flex-col gap-4 px-4 pb-4">
                   {groups.map((group) => {
                     const total = groupDays(group, picks);
@@ -262,7 +269,7 @@ export function ShoppingPlanner({
                     );
                   })}
                 </div>
-              </details>
+              </Disclosure>
             );
           })}
         </div>

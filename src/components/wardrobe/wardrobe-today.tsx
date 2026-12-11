@@ -9,6 +9,7 @@ import { buttonClass, EmptyState, Field, FormMessage, inputClass, Tile, TileTitl
 import { weatherLine, type ResolvedOutfit, type Weather } from "@/lib/wardrobe/ai";
 import type { Garment } from "@/lib/wardrobe/types";
 import { OutfitCollage } from "./outfit-collage";
+import { Checkbox } from "@/components/kit/checkbox";
 
 /** Armario → Hoy: el tiempo, el plan del día y un outfit grande con «Otra opción» y «Me lo pongo». */
 export function WardrobeToday({
@@ -93,8 +94,7 @@ export function WardrobeToday({
           <div className="bg-surface-2 rounded-inner flex flex-col gap-2 px-4 py-3 text-sm">
             {weather ? (
               <label className="flex items-start gap-2.5">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={useWeather}
                   onChange={(e) => setUseWeather(e.target.checked)}
                   className="accent-wardrobe mt-0.5 h-4 w-4"

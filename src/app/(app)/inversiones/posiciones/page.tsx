@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { clsx } from "clsx";
 import { AllocationBar } from "@/components/investments/charts";
 import { PositionsBoard } from "@/components/investments/positions-board";
 import { MailSync } from "@/components/investments/mail-sync";
 import { PriceRefresher } from "@/components/investments/price-refresher";
-import { buttonClass, Tile, TileTitle } from "@/components/ui";
+import { Tile, TileTitle } from "@/components/ui";
 import { boardAssets } from "@/lib/investments/board-assets";
 import { getPortfolio } from "@/lib/investments/server";
 import { KIND_LABELS } from "@/lib/investments/view";
+import { ImportExportMenu } from "@/components/investments/import-export-menu";
 
 export const metadata: Metadata = { title: "Posiciones · Inversiones" };
 
@@ -36,25 +35,7 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
         <div className="ml-auto max-w-sm">
           <MailSync />
         </div>
-        <details className="relative">
-          <summary
-            className={clsx(buttonClass.secondary, "cursor-pointer list-none [&::-webkit-details-marker]:hidden")}
-          >
-            Importar / exportar
-          </summary>
-          <ul className="bg-surface-solid border-border-strong rounded-inner absolute right-0 z-20 mt-1 w-64 overflow-hidden border py-1 shadow-xl">
-            <li>
-              <Link href="/inversiones/importar" className="hover:bg-surface block px-4 py-2.5 text-sm">
-                Importar (Investing, MyInvestor, MEXEM)
-              </Link>
-            </li>
-            <li>
-              <a href="/api/investments/export" className="hover:bg-surface block px-4 py-2.5 text-sm">
-                Exportar a Investing (CSV)
-              </a>
-            </li>
-          </ul>
-        </details>
+        <ImportExportMenu />
       </div>
 
       <PositionsBoard assets={board} today={pf.today} initialAssetId={params.activo ?? null} />

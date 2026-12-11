@@ -7,6 +7,8 @@ import { chefMeal } from "@/app/(app)/nutricion/actions";
 import { buttonClass, Field, inputClass, Tile, TileTitle } from "@/components/ui";
 import type { ResolvedProposal } from "@/lib/nutrition/ai";
 import { cookedVersions, totalsOf, type Food, type PlanGroup } from "@/lib/nutrition/portions";
+import { Checkbox } from "@/components/kit/checkbox";
+import { Disclosure } from "@/components/kit/disclosure";
 
 interface Meal {
   id: string;
@@ -177,13 +179,11 @@ export function ChefPanel({ meals, foodList }: { meals: Meal[]; foodList: Food[]
               const on = !off.has(g.id);
               const pinned = pins[g.id] ?? [];
               return (
-                <details key={g.id} className="bg-surface-2 rounded-inner group">
-                  <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 text-sm">
-                    <input
-                      type="checkbox"
+                <div key={g.id} className="bg-surface-2 rounded-inner flex items-start gap-3 pl-4">
+                  <span className="pt-3">
+                    <Checkbox
                       checked={on}
                       aria-label={`Incluir ${g.name}`}
-                      onClick={(e) => e.stopPropagation()}
                       onChange={() =>
                         setOff((s) => {
                           const next = new Set(s);
@@ -192,36 +192,44 @@ export function ChefPanel({ meals, foodList }: { meals: Meal[]; foodList: Food[]
                           return next;
                         })
                       }
-                      className="accent-nutrition h-4 w-4"
                     />
-                    <span className={clsx("font-medium", !on && "text-muted line-through")}>{g.name}</span>
-                    <span className="text-muted ml-auto text-xs">
-                      {pinned.length
-                        ? pinned
-                            .map((id) => foods.get(g.options.find((o) => o.id === id)?.food_id ?? "")?.name)
-                            .join(" + ")
-                        : "A elección del chef"}
-                    </span>
-                  </summary>
-                  <div className="flex flex-wrap gap-1.5 px-4 pb-4">
-                    {g.options.map((o) => (
-                      <button
-                        key={o.id}
-                        type="button"
-                        disabled={!on}
-                        aria-pressed={pinned.includes(o.id)}
-                        className={clsx(
-                          pill(pinned.includes(o.id)),
-                          !pinned.includes(o.id) && "bg-surface",
-                          "disabled:opacity-50",
-                        )}
-                        onClick={() => togglePin(g.id, o.id)}
-                      >
-                        {foods.get(o.food_id)?.name ?? "?"}
-                      </button>
-                    ))}
-                  </div>
-                </details>
+                  </span>
+                  <Disclosure
+                    className="min-w-0 flex-1"
+                    summaryClassName="flex items-center gap-3 py-3 pr-4 text-sm"
+                    summary={
+                      <>
+                        <span className={clsx("font-medium", !on && "text-muted line-through")}>{g.name}</span>
+                        <span className="text-muted ml-auto text-xs">
+                          {pinned.length
+                            ? pinned
+                                .map((id) => foods.get(g.options.find((o) => o.id === id)?.food_id ?? "")?.name)
+                                .join(" + ")
+                            : "A elección del chef"}
+                        </span>
+                      </>
+                    }
+                  >
+                    <div className="flex flex-wrap gap-1.5 px-4 pb-4">
+                      {g.options.map((o) => (
+                        <button
+                          key={o.id}
+                          type="button"
+                          disabled={!on}
+                          aria-pressed={pinned.includes(o.id)}
+                          className={clsx(
+                            pill(pinned.includes(o.id)),
+                            !pinned.includes(o.id) && "bg-surface",
+                            "disabled:opacity-50",
+                          )}
+                          onClick={() => togglePin(g.id, o.id)}
+                        >
+                          {foods.get(o.food_id)?.name ?? "?"}
+                        </button>
+                      ))}
+                    </div>
+                  </Disclosure>
+                </div>
               );
             })}
           </div>

@@ -25,7 +25,8 @@ import {
   type PlanOption,
 } from "@/lib/nutrition/portions";
 import { Select } from "@/components/kit/select";
-import { ask } from "@/components/kit/feedback";
+import { ask, settle } from "@/components/kit/feedback";
+import { Disclosure } from "@/components/kit/disclosure";
 
 // El plan se lee como el documento de la nutricionista; editar es un modo aparte para no
 // llenar la pantalla de campos que casi nunca se tocan.
@@ -229,7 +230,8 @@ function GroupBlock({ group, ctx }: { group: PlanGroup; ctx: Ctx }) {
             disabled={pending}
             className="text-muted hover:text-expense ml-auto text-xs underline underline-offset-2"
             onClick={async () => {
-              if (await ask(`¿Borrar "${group.name}" con sus opciones?`)) startTransition(() => deleteGroup(group.id));
+              if (await ask(`¿Borrar "${group.name}" con sus opciones?`))
+                startTransition(() => settle(() => deleteGroup(group.id), "Grupo borrado"));
             }}
           >
             Borrar grupo
@@ -360,7 +362,8 @@ function MealCard({
             disabled={pending}
             className="text-muted hover:text-expense text-xs underline underline-offset-2"
             onClick={async () => {
-              if (await ask(`¿Borrar "${meal.name}" con sus grupos?`)) startTransition(() => deleteMeal(meal.id));
+              if (await ask(`¿Borrar "${meal.name}" con sus grupos?`))
+                startTransition(() => settle(() => deleteMeal(meal.id), "Comida borrada"));
             }}
           >
             Borrar comida
@@ -455,10 +458,13 @@ export function PlanEditor({
           </label>
         ) : (
           plan.notes && (
-            <details className="text-sm">
-              <summary className="text-muted cursor-pointer select-none">Notas de la nutricionista</summary>
+            <Disclosure
+              className="text-sm"
+              summaryClassName="text-muted cursor-pointer select-none"
+              summary={<>Notas de la nutricionista</>}
+            >
               <p className="mt-2 whitespace-pre-line">{plan.notes}</p>
-            </details>
+            </Disclosure>
           )
         )}
         {editing && dirty && (
@@ -510,15 +516,18 @@ export function PlanEditor({
               Añadir comida
             </button>
           </form>
-          <details className="text-sm">
-            <summary className="text-muted cursor-pointer select-none">¿Plan nuevo de la nutricionista?</summary>
+          <Disclosure
+            className="text-sm"
+            summaryClassName="text-muted cursor-pointer select-none"
+            summary={<>¿Plan nuevo de la nutricionista?</>}
+          >
             <p className="text-muted mt-2">
               Crea uno nuevo: el actual se guarda como inactivo y lo apuntado en días anteriores se conserva.
             </p>
             <div className="mt-3">
               <CreatePlanForm />
             </div>
-          </details>
+          </Disclosure>
         </>
       )}
     </>

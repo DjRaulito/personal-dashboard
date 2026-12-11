@@ -5,6 +5,7 @@ import { clsx } from "clsx";
 import { RISK_LABELS, RISK_PERIODS, type RiskByPeriod, type RiskPeriod } from "@/lib/investments/risk";
 import { trendClass } from "@/lib/trend";
 import { DataTable } from "@/components/kit/data-table";
+import { Segmented } from "@/components/kit/segmented";
 
 const pct = (v: number | null | undefined, signed = true) =>
   v == null
@@ -15,23 +16,13 @@ const month = (d: string | null) => (d ? monthFmt.format(new Date(`${d}T00:00:00
 
 function PeriodTabs({ value, onChange }: { value: RiskPeriod; onChange: (p: RiskPeriod) => void }) {
   return (
-    <div role="tablist" aria-label="Periodo" className="flex gap-1">
-      {RISK_PERIODS.map((p) => (
-        <button
-          key={p}
-          type="button"
-          role="tab"
-          aria-selected={p === value}
-          onClick={() => onChange(p)}
-          className={clsx(
-            "rounded-full px-3 py-1 text-xs font-medium transition-colors",
-            p === value ? "bg-selected text-on-selected" : "text-muted hover:text-text",
-          )}
-        >
-          {RISK_LABELS[p]}
-        </button>
-      ))}
-    </div>
+    <Segmented
+      label="Periodo"
+      size="sm"
+      value={value}
+      onChange={onChange}
+      options={RISK_PERIODS.map((p) => ({ value: p, label: RISK_LABELS[p] }))}
+    />
   );
 }
 

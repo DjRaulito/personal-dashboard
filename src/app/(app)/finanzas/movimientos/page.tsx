@@ -10,6 +10,7 @@ import { filtersHref, PAGE_SIZE, parseFilters } from "@/lib/finance/filters";
 import { getAccounts, getCategories, listTransactions } from "@/lib/finance/server";
 import { Select } from "@/components/kit/select";
 import { MonthInput } from "@/components/kit/date-input";
+import { Disclosure } from "@/components/kit/disclosure";
 
 export const metadata: Metadata = { title: "Movimientos · Finanzas" };
 
@@ -52,12 +53,11 @@ export default async function TransactionsPage({
     <>
       <BackLink href="/finanzas/gastos">Gastos</BackLink>
       <Tile>
-        <details>
-          <summary className="cursor-pointer font-semibold select-none">Añadir movimiento</summary>
+        <Disclosure summaryClassName="cursor-pointer font-semibold select-none" summary={<>Añadir movimiento</>}>
           <div className="mt-4">
             <TransactionForm accounts={activeAccounts} categoryGroups={groups} today={today} />
           </div>
-        </details>
+        </Disclosure>
       </Tile>
 
       <Tile>

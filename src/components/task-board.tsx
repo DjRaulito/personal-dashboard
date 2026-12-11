@@ -10,6 +10,8 @@ import { buttonClass, EmptyState, FormMessage, inputClass, Tile, TileTitle } fro
 import { fieldRoles, groupByDay, groupCounts, groupField, groupLabel, type ItemStatus } from "@/lib/tasks/fields";
 import type { TaskDetail, TaskItem } from "@/lib/tasks/server";
 import { Select } from "@/components/kit/select";
+import { Checkbox } from "@/components/kit/checkbox";
+import { Segmented } from "@/components/kit/segmented";
 
 const when = (iso: string) =>
   new Intl.DateTimeFormat("es-ES", {
@@ -164,27 +166,23 @@ export function TaskBoard({ task }: { task: TaskDetail }) {
       </section>
 
       <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" aria-label="Resultados" className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
-          <div className="bg-surface-2 flex w-max rounded-full p-1">
-            {([...FILTERS, ["runs", "Ejecuciones"], ["config", "Configuración"]] as [View, string][]).map(
-              ([id, label]) => (
-                <button
-                  key={id}
-                  type="button"
-                  role="tab"
-                  aria-selected={view === id}
-                  onClick={() => setView(id)}
-                  className={clsx(
-                    "rounded-full px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap",
-                    view === id ? "bg-selected text-on-selected" : "text-muted hover:text-text",
-                  )}
-                >
-                  {label}
-                  {id in counts && <span className="ml-1.5 tabular-nums opacity-70">{counts[id as Filter]}</span>}
-                </button>
-              ),
+        <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          <Segmented
+            label="Resultados"
+            value={view}
+            onChange={setView}
+            options={([...FILTERS, ["runs", "Ejecuciones"], ["config", "Configuración"]] as [View, string][]).map(
+              ([id, label]) => ({
+                value: id,
+                label: (
+                  <>
+                    {label}
+                    {id in counts && <span className="ml-1.5 tabular-nums opacity-70">{counts[id as Filter]}</span>}
+                  </>
+                ),
+              }),
             )}
-          </div>
+          />
         </div>
       </div>
 
@@ -276,7 +274,7 @@ export function TaskBoard({ task }: { task: TaskDetail }) {
               )}
               {flags.length > 0 && (
                 <label className="text-muted inline-flex min-h-11 items-center gap-2 text-sm">
-                  <input type="checkbox" checked={onlyFlags} onChange={(e) => setOnlyFlags(e.target.checked)} />
+                  <Checkbox checked={onlyFlags} onChange={(e) => setOnlyFlags(e.target.checked)} />
                   Solo «{flags.map((f) => f.label).join("» y «")}»
                 </label>
               )}
