@@ -38,8 +38,6 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
         <ImportExportMenu />
       </div>
 
-      <PositionsBoard assets={board} today={pf.today} initialAssetId={params.activo ?? null} />
-
       {byKind.size > 0 && (
         <Tile>
           <TileTitle>Reparto por tipo</TileTitle>
@@ -54,6 +52,8 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
           </div>
         </Tile>
       )}
+
+      <PositionsBoard assets={board} today={pf.today} initialAssetId={params.activo ?? null} />
     </>
   );
 }

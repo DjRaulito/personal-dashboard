@@ -7,7 +7,7 @@ import { Check, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
 import { deleteAsset, deleteOperation, updateOperation } from "@/app/(app)/inversiones/actions";
 import { closeSheet, Sheet } from "@/components/sheet";
 import { buttonClass, EmptyState, inputClass } from "@/components/ui";
-import { OPERATION_LABELS, type BoardAsset, type BoardOperation } from "@/lib/investments/board";
+import { boardSummary, OPERATION_LABELS, type BoardAsset, type BoardOperation } from "@/lib/investments/board";
 import { trendClass } from "@/lib/trend";
 import { AssetSettings } from "./asset-settings";
 import { PositionHistory } from "./position-history";
@@ -31,6 +31,9 @@ const day = (d: string) =>
     new Date(`${d}T00:00:00Z`),
   );
 
+/** Qué B/P enseñan las filas de posiciones abiertas. */
+type PnlMode = "day" | "open";
+
 type Dialog =
   { kind: "trade"; mode: TradeMode } | { kind: "edit"; asset: BoardAsset } | { kind: "delete"; asset: BoardAsset };
 
@@ -46,6 +49,7 @@ export function PositionsBoard({
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<"open" | "closed">("open");
+  const [mode, setMode] = useState<PnlMode>("open");
   const [selected, setSelected] = useState<string | null>(initialAssetId);
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -55,6 +59,17 @@ export function PositionsBoard({
     .sort((x, y) => (y.closedOn ?? "").localeCompare(x.closedOn ?? ""));
   const list = tab === "open" ? open : closed;
   const current = assets.find((a) => a.id === selected) ?? null;
+  const summary = boardSummary(assets);
+  const lines: [string, { eur: number; pct: number | null }][] =
+    tab === "open"
+      ? [
+          ["B/P diario", summary.day],
+          ["B/P abiertas", summary.open],
+        ]
+      : [
+          ["B/P total", summary.total],
+          ["B/P cerradas", summary.closed],
+        ];
 
   const actions = (a: BoardAsset) => ({
     buy: () => setDialog({ kind: "trade", mode: { kind: "buy", asset: a } }),
@@ -67,19 +82,46 @@ export function PositionsBoard({
 
   return (
     <section aria-labelledby="posiciones" className="rounded-tile border-border bg-surface border p-4 sm:p-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 id="posiciones" className="sr-only">
-          Posiciones
-        </h2>
+      <h2 id="posiciones" className="sr-only">
+        Posiciones
+      </h2>
+      <dl className="flex flex-col gap-1.5">
+        <div className="flex items-baseline justify-between gap-3">
+          <dt className="text-muted">Valor de mercado</dt>
+          <dd className="text-xl font-semibold tabular-nums sm:text-2xl">{eur(summary.valueEur)}</dd>
+        </div>
+        {lines.map(([label, v]) => (
+          <div key={label} className="flex items-baseline justify-between gap-3 text-sm">
+            <dt className="text-muted">{label}</dt>
+            <dd className={clsx("font-semibold tabular-nums", trendClass(v.eur))}>
+              {eur(v.eur, true)} <span className="font-normal">({pct(v.pct)})</span>
+            </dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="border-border mt-4 flex flex-wrap items-center gap-3 border-t pt-4">
         <Segmented
           label="Posiciones"
           value={tab}
           onChange={setTab}
           options={[
-            { value: "open", label: `Abiertas (${open.length})` },
+            { value: "open", label: `En cartera (${open.length})` },
             { value: "closed", label: `Cerradas (${closed.length})` },
           ]}
         />
+        {tab === "open" && (
+          <Segmented
+            label="Ganancia o pérdida que se ve en cada posición"
+            size="sm"
+            value={mode}
+            onChange={setMode}
+            options={[
+              { value: "day", label: "Diario" },
+              { value: "open", label: "Abiertas" },
+            ]}
+          />
+        )}
         {/* En escritorio, arriba a la derecha de la lista; en móvil, botón fijo abajo */}
         <button
           type="button"
@@ -106,7 +148,7 @@ export function PositionsBoard({
       ) : (
         <ul className="mt-3 flex flex-col">
           {list.map((a) => (
-            <PositionRow key={a.id} asset={a} onOpen={() => setSelected(a.id)} actions={actions(a)} />
+            <PositionRow key={a.id} asset={a} mode={mode} onOpen={() => setSelected(a.id)} actions={actions(a)} />
           ))}
         </ul>
       )}
@@ -165,35 +207,70 @@ export function PositionsBoard({
 
 type Actions = Record<"buy" | "sell" | "close" | "operation" | "edit" | "remove", () => void>;
 
-function PositionRow({ asset: a, onOpen, actions }: { asset: BoardAsset; onOpen: () => void; actions: Actions }) {
+function PositionRow({
+  asset: a,
+  mode,
+  onOpen,
+  actions,
+}: {
+  asset: BoardAsset;
+  mode: PnlMode;
+  onOpen: () => void;
+  actions: Actions;
+}) {
   const gain = a.valueEur - a.costEur;
+  // Abiertas: B/P del día o desde la compra; cerradas: resultado final
+  const pnl = !a.open
+    ? { eur: a.resultEur, pct: null }
+    : mode === "day"
+      ? { eur: a.dayChangeEur, pct: a.dayChangePct }
+      : { eur: gain, pct: a.costEur ? gain / a.costEur : null };
+  const noDay = a.open && mode === "day" && a.dayChangePct == null;
   return (
-    <li className="border-border flex items-center gap-2 border-t first:border-t-0">
+    <li className="border-border flex items-center gap-1 border-t first:border-t-0">
       <button
         type="button"
         onClick={onOpen}
-        className="hover:bg-surface-2 rounded-inner grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-2 py-3 text-left sm:grid-cols-[minmax(0,1fr)_7rem_8rem]"
+        className="hover:bg-surface-2 rounded-inner flex min-w-0 flex-1 flex-col gap-1 px-2 py-3 text-left"
       >
-        <span className="min-w-0">
-          <span className="block truncate font-semibold">{a.name}</span>
-          <span className="text-muted block text-xs tabular-nums">
-            {a.open ? `${num(a.quantity)} part.` : a.closedOn ? `Cerrada el ${day(a.closedOn)}` : "Cerrada"}
+        <span className="flex items-baseline gap-3">
+          <span className="line-clamp-2 leading-snug font-semibold">{a.name}</span>
+          <span className="ml-auto shrink-0 text-right font-semibold tabular-nums">
+            {a.open
+              ? a.lastPrice == null
+                ? "—"
+                : `${num(a.lastPrice, 3)} ${a.currency === "EUR" ? "€" : a.currency}`
+              : ""}
           </span>
         </span>
-        <span className="hidden text-right font-semibold tabular-nums sm:block">
-          {a.open ? eur(a.valueEur) : eur(a.resultEur, true)}
-        </span>
-        <span className="text-right tabular-nums">
-          <span className="font-semibold sm:hidden">{a.open ? eur(a.valueEur) : ""}</span>
-          <span className={clsx("block text-sm", trendClass(a.open ? gain : a.resultEur))}>
-            {a.open ? eur(gain, true) : <span className="sm:hidden">{eur(a.resultEur, true)}</span>}
+        <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+          <span className="text-muted text-xs whitespace-nowrap tabular-nums">
+            {a.open ? (
+              <>
+                {num(a.quantity)} @ {num(a.avgCostEur, 3)} €
+                <span className="hidden sm:inline"> · valor {eur(a.valueEur)}</span>
+              </>
+            ) : a.closedOn ? (
+              `Cerrada el ${day(a.closedOn)}`
+            ) : (
+              "Cerrada"
+            )}
           </span>
-          {a.open && (
-            <span className={clsx("block text-xs", trendClass(gain))}>{a.costEur ? pct(gain / a.costEur) : "—"}</span>
-          )}
+          <span
+            className={clsx(
+              "ml-auto shrink-0 text-right text-sm whitespace-nowrap tabular-nums",
+              noDay ? "text-muted" : trendClass(pnl.eur),
+            )}
+          >
+            {noDay ? "Sin dato de ayer" : eur(pnl.eur, true)}
+            {!noDay && pnl.pct != null && ` (${pct(pnl.pct)})`}
+          </span>
         </span>
       </button>
-      <RowMenu asset={a} actions={actions} />
+      {/* En móvil las acciones están en el panel de la posición: así la fila gana ancho */}
+      <span className="hidden sm:block">
+        <RowMenu asset={a} actions={actions} />
+      </span>
     </li>
   );
 }
