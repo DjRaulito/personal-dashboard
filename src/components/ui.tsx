@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { clsx } from "clsx";
+import { cn } from "./kit/cn";
 
 // Piezas de formulario comunes (ver DESIGN.md)
 export const inputClass =
@@ -34,13 +35,12 @@ export function Field({
   );
 }
 
+/** Bloque de cristal. Su relleno es `--pad` (más justo en el móvil): úsalo en cualquier bloque hecho a mano. */
+export const tileClass = "rounded-tile border-border bg-surface min-w-0 border p-(--pad)";
+
 export function Tile({ children, className }: { children: React.ReactNode; className?: string }) {
   // min-w-0: una tabla ancha nunca ensancha la rejilla de la página (se desplaza dentro)
-  return (
-    <section className={clsx("rounded-tile border-border bg-surface min-w-0 border p-5 sm:p-6", className)}>
-      {children}
-    </section>
-  );
+  return <section className={cn(tileClass, className)}>{children}</section>;
 }
 
 // Título plegable de un apartado (componente de cliente)

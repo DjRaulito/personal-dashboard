@@ -96,7 +96,10 @@ export default async function NetWorthPage({ searchParams }: { searchParams: Pro
   return (
     <>
       {((pf.operations.length > 0 && prices.stale) || staleAccounts.length > 0) && (
-        <section aria-label="Datos viejos" className="border-attention rounded-tile flex flex-col gap-2 border p-4">
+        <section
+          aria-label="Datos viejos"
+          className="border-attention rounded-tile flex flex-col gap-2 border p-(--pad)"
+        >
           <p className="text-attention text-sm font-semibold">! Hay cifras con datos de hace más de 3 días</p>
           {pf.operations.length > 0 && prices.stale && (
             <div className="flex flex-wrap items-center gap-3 text-sm">
@@ -123,7 +126,7 @@ export default async function NetWorthPage({ searchParams }: { searchParams: Pro
         </section>
       )}
       <section aria-label="Patrimonio" className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-tile bg-surface border-border border p-6 sm:col-span-2">
+        <div className="rounded-tile bg-surface border-border border p-(--pad) sm:col-span-2">
           <p className="text-sm font-semibold">Patrimonio total</p>
           <p className="font-display mt-3 text-5xl leading-none font-extrabold">{formatCents(total)}</p>
           {prevMonth != null && (
@@ -134,7 +137,7 @@ export default async function NetWorthPage({ searchParams }: { searchParams: Pro
         </div>
         <Link
           href="/inversiones"
-          className="rounded-tile border-border bg-surface hover:border-border-strong border p-6 transition-[border-color,transform] duration-150 active:scale-[0.98] motion-reduce:active:scale-100"
+          className="rounded-tile border-border bg-surface hover:border-border-strong border p-(--pad) transition-[border-color,transform] duration-150 active:scale-[0.98] motion-reduce:active:scale-100"
         >
           <span className="text-muted block text-sm">Inversiones</span>
           <span className="font-display mt-3 block text-3xl font-extrabold">{formatCents(invested)}</span>
@@ -145,7 +148,7 @@ export default async function NetWorthPage({ searchParams }: { searchParams: Pro
         </Link>
         <Link
           href="/ajustes/finanzas/cuentas"
-          className="rounded-tile border-border bg-surface hover:border-border-strong border p-6 transition-[border-color,transform] duration-150 active:scale-[0.98] motion-reduce:active:scale-100"
+          className="rounded-tile border-border bg-surface hover:border-border-strong border p-(--pad) transition-[border-color,transform] duration-150 active:scale-[0.98] motion-reduce:active:scale-100"
         >
           <span className="text-muted block text-sm">Liquidez</span>
           <span className="font-display mt-3 block text-3xl font-extrabold">{formatCents(cash)}</span>

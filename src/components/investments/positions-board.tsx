@@ -133,7 +133,7 @@ export function PositionsBoard({
   });
 
   return (
-    <section aria-labelledby="posiciones" className="rounded-tile border-border bg-surface border p-4 sm:p-6">
+    <section aria-labelledby="posiciones" className="rounded-tile border-border bg-surface border p-(--pad)">
       <h2 id="posiciones" className="sr-only">
         Posiciones
       </h2>

@@ -6,6 +6,7 @@ import { SortSelect } from "@/components/properties/listing-controls";
 import { MarkAllSeenButton } from "@/components/tasks/mark-all-seen";
 import { UnreadBadge, UnreadFilter, unreadCard, unreadTitle } from "@/components/tasks/read-state";
 import { buttonClass, EmptyState, inputClass, Tile, TileTitle } from "@/components/ui";
+import { TableScroll, THead, Td, Th, Tr } from "@/components/kit/table";
 import { ROI_CLASS_LABELS, VERDICT_LABELS, type RoiClass } from "@/lib/realestate/engine";
 import { CONDITION_LABELS, STATUS_LABELS, STATUSES } from "@/lib/realestate/schemas";
 import { getProperties } from "@/lib/realestate/server";
@@ -93,7 +94,7 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
         {best ? (
           <Link
             href={`${PAGE}/${best.id}`}
-            className="rounded-tile bg-surface border-border focus-visible:outline-text border p-6 transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:hover:translate-y-0 sm:col-span-2"
+            className="rounded-tile bg-surface border-border focus-visible:outline-text border p-(--pad) transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:hover:translate-y-0 sm:col-span-2"
           >
             <p className="text-sm font-semibold">Mejor oportunidad</p>
             <p className="font-display mt-3 text-4xl leading-none font-extrabold">
@@ -386,7 +387,7 @@ function ListingCard({
     <Link
       href={`${PAGE}/${l.id}`}
       className={clsx(
-        "rounded-tile bg-surface focus-visible:outline-content flex h-full min-w-0 flex-col gap-3 border p-4 transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:hover:translate-y-0 sm:gap-4 sm:p-5",
+        "rounded-tile bg-surface focus-visible:outline-content flex h-full min-w-0 flex-col gap-3 border p-(--pad) transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:hover:translate-y-0 sm:gap-4",
         unreadCard(unseen),
         (l.status === "descartado" || l.listingState === "retirado") && "opacity-60",
       )}
@@ -493,121 +494,101 @@ function ListingTable({
     ["Veredicto", "veredicto"],
   ];
   return (
-    <Tile className="p-0 sm:p-0">
-      <div className="relative overflow-x-auto p-4 sm:p-6">
-        <table className="w-full min-w-[1800px] text-sm">
-          <caption className="sr-only">Ranking de pisos con sus números (renta conservadora)</caption>
-          <thead className="text-muted text-left">
-            <tr>
-              {head.map(([h, key], i) => {
-                const active = key != null && sort?.key === key;
-                const dir = active ? (sort?.dir ?? null) : null;
-                return (
-                  <th
-                    key={h}
-                    scope="col"
-                    aria-sort={dir === "asc" ? "ascending" : dir === "desc" ? "descending" : undefined}
-                    className={clsx("py-2 pr-3 font-medium", i > 1 && "text-right")}
+    <Tile>
+      <TableScroll minWidth={1800} caption="Ranking de pisos con sus números (renta conservadora)">
+        <THead>
+          {head.map(([h, key], i) => {
+            const active = key != null && sort?.key === key;
+            const dir = active ? (sort?.dir ?? false) : false;
+            return (
+              <Th
+                key={h}
+                align={i > 1 ? "right" : "left"}
+                sort={
+                  key
+                    ? {
+                        dir,
+                        href: href({ orden: key, dir: active ? (dir === "asc" ? "desc" : "asc") : SORTS[key].dir }),
+                      }
+                    : undefined
+                }
+              >
+                {h}
+              </Th>
+            );
+          })}
+        </THead>
+        <tbody>
+          {list.map((l, i) => {
+            const b = l.ev.conservative;
+            const rent = l.data.rent;
+            const appr = l.ev.appreciation?.base;
+            const unseen = isUnseen(l);
+            return (
+              <Tr key={l.id}>
+                <Td className="text-muted">
+                  <span className="inline-flex items-center gap-1.5">
+                    {unseen && <span aria-hidden className="bg-content h-2 w-2 rounded-full" />}
+                    {i + 1}
+                  </span>
+                </Td>
+                <Td rowHeader className="max-w-56 font-normal">
+                  <Link
+                    href={`${PAGE}/${l.id}`}
+                    className={clsx("block truncate hover:underline", unseen ? "font-bold" : "font-medium")}
                   >
-                    {key ? (
-                      <Link
-                        href={href({
-                          orden: key,
-                          dir: active ? (dir === "asc" ? "desc" : "asc") : SORTS[key].dir,
-                        })}
-                        scroll={false}
-                        className={clsx(
-                          "hover:text-text inline-flex items-center gap-1 whitespace-nowrap",
-                          active && "text-text font-semibold",
-                        )}
-                      >
-                        {h}
-                        <span aria-hidden className={clsx("text-[10px]", !active && "opacity-0")}>
-                          {dir === "asc" ? "▲" : "▼"}
-                        </span>
-                      </Link>
-                    ) : (
-                      h
-                    )}
-                  </th>
-                );
-              })}
-            </tr>
-          </thead>
-          <tbody>
-            {list.map((l, i) => {
-              const b = l.ev.conservative;
-              const rent = l.data.rent;
-              const appr = l.ev.appreciation?.base;
-              const unseen = isUnseen(l);
-              return (
-                <tr key={l.id} className="border-border border-t tabular-nums">
-                  <td className="text-muted py-2.5 pr-3">
-                    <span className="inline-flex items-center gap-1.5">
-                      {unseen && <span aria-hidden className="bg-content h-2 w-2 rounded-full" />}
-                      {i + 1}
-                    </span>
-                  </td>
-                  <td className="max-w-56 py-2.5 pr-3">
-                    <Link
-                      href={`${PAGE}/${l.id}`}
-                      className={clsx("block truncate hover:underline", unseen ? "font-bold" : "font-medium")}
-                    >
-                      {placeOf(l)}
-                      {unseen && <span className="sr-only"> (sin leer)</span>}
-                    </Link>
-                    <a href={l.url} target="_blank" rel="noreferrer" className="text-muted text-xs hover:underline">
-                      {l.source || "anuncio"} ↗
-                    </a>
-                  </td>
-                  <td className="py-2.5 pr-3 text-right font-semibold">{eur(l.price)}</td>
-                  <td className="py-2.5 pr-3 text-right">
-                    {l.ev.purchasePrice !== l.price ? eur(l.ev.purchasePrice) : "—"}
-                  </td>
-                  <td className="py-2.5 pr-3 text-right">
-                    {l.ev.discountNeeded
-                      ? `${eur(l.ev.discountNeeded)} (${pct(l.ev.discountNeeded / l.price, 0)})`
-                      : "—"}
-                  </td>
-                  <td className="py-2.5 pr-3 text-right">{num(l.sqm)}</td>
-                  <td className="py-2.5 pr-3 text-right">{l.sqm ? eur(l.price / l.sqm) : "—"}</td>
-                  <td className="py-2.5 pr-3 text-right">{num(l.rooms)}</td>
-                  <td className="py-2.5 pr-3 text-right">
-                    {l.data.condition === "desconocido" ? "—" : CONDITION_LABELS[l.data.condition]}
-                  </td>
-                  <td className="py-2.5 pr-3 text-right">
-                    {eur(rent.conservative)} / {eur(rent.base)}
-                  </td>
-                  <td className="py-2.5 pr-3 text-right">{pct(b?.grossYield)}</td>
-                  <td className="py-2.5 pr-3 text-right">
-                    {pct(b?.leveragedRoi)} / {pct(l.ev.base?.leveragedRoi)}
-                  </td>
-                  <td className="py-2.5 pr-3 text-right">{pct(b?.unleveragedRoi)}</td>
-                  <td className="py-2.5 pr-3 text-right">
-                    {appr ? `${eur(appr.yearly)} / ${pct(appr.totalRoi)}` : "—"}
-                  </td>
-                  <td className="py-2.5 pr-3 text-right">{eur(b?.contribution)}</td>
-                  <td className="py-2.5 pr-3 text-right">{eur(b?.equity)}</td>
-                  <td className="py-2.5 pr-3 text-right">{eur(b?.payment)}</td>
-                  <td className={clsx("py-2.5 pr-3 text-right", tone(b?.cashflowMonth))}>
-                    {eur(b?.cashflowMonth, true)}
-                  </td>
-                  <td className={clsx("py-2.5 pr-3 text-right", tone(l.ev.stressed?.cashflowMonth))}>
-                    {eur(l.ev.stressed?.cashflowMonth, true)}
-                  </td>
-                  <td className="py-2.5 pr-3 text-right">{eur(l.ev.maxPrice?.max)}</td>
-                  <td className="py-2.5 pr-3 text-right">{l.ev.roiClass ? ROI_CLASS_LABELS[l.ev.roiClass] : "—"}</td>
-                  <td className="py-2.5 pr-3 text-right font-semibold">{l.ev.score.total}</td>
-                  <td className="py-2.5 pr-3 text-right capitalize">{l.confidence}</td>
-                  <td className={clsx("py-2.5 text-right whitespace-nowrap", VERDICT_TONE[l.ev.verdict].text)}>
-                    {VERDICT_LABELS[l.ev.verdict]}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+                    {placeOf(l)}
+                    {unseen && <span className="sr-only"> (sin leer)</span>}
+                  </Link>
+                  <a href={l.url} target="_blank" rel="noreferrer" className="text-muted text-xs hover:underline">
+                    {l.source || "anuncio"} ↗
+                  </a>
+                </Td>
+                <Td align="right" className="font-semibold">
+                  {eur(l.price)}
+                </Td>
+                <Td align="right">{l.ev.purchasePrice !== l.price ? eur(l.ev.purchasePrice) : "—"}</Td>
+                <Td align="right">
+                  {l.ev.discountNeeded ? `${eur(l.ev.discountNeeded)} (${pct(l.ev.discountNeeded / l.price, 0)})` : "—"}
+                </Td>
+                <Td align="right">{num(l.sqm)}</Td>
+                <Td align="right">{l.sqm ? eur(l.price / l.sqm) : "—"}</Td>
+                <Td align="right">{num(l.rooms)}</Td>
+                <Td align="right">{l.data.condition === "desconocido" ? "—" : CONDITION_LABELS[l.data.condition]}</Td>
+                <Td align="right">
+                  {eur(rent.conservative)} / {eur(rent.base)}
+                </Td>
+                <Td align="right">{pct(b?.grossYield)}</Td>
+                <Td align="right">
+                  {pct(b?.leveragedRoi)} / {pct(l.ev.base?.leveragedRoi)}
+                </Td>
+                <Td align="right">{pct(b?.unleveragedRoi)}</Td>
+                <Td align="right">{appr ? `${eur(appr.yearly)} / ${pct(appr.totalRoi)}` : "—"}</Td>
+                <Td align="right">{eur(b?.contribution)}</Td>
+                <Td align="right">{eur(b?.equity)}</Td>
+                <Td align="right">{eur(b?.payment)}</Td>
+                <Td align="right" className={tone(b?.cashflowMonth)}>
+                  {eur(b?.cashflowMonth, true)}
+                </Td>
+                <Td align="right" className={tone(l.ev.stressed?.cashflowMonth)}>
+                  {eur(l.ev.stressed?.cashflowMonth, true)}
+                </Td>
+                <Td align="right">{eur(l.ev.maxPrice?.max)}</Td>
+                <Td align="right">{l.ev.roiClass ? ROI_CLASS_LABELS[l.ev.roiClass] : "—"}</Td>
+                <Td align="right" className="font-semibold">
+                  {l.ev.score.total}
+                </Td>
+                <Td align="right" className="capitalize">
+                  {l.confidence}
+                </Td>
+                <Td align="right" className={VERDICT_TONE[l.ev.verdict].text}>
+                  {VERDICT_LABELS[l.ev.verdict]}
+                </Td>
+              </Tr>
+            );
+          })}
+        </tbody>
+      </TableScroll>
     </Tile>
   );
 }

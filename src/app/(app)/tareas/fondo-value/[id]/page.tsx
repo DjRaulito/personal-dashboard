@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TableScroll, THead, Th, Tr, Td } from "@/components/kit/table";
 import { notFound } from "next/navigation";
 import { ExternalLink } from "lucide-react";
 import { FUND_BASE, signTone, Stat } from "@/components/tasks/fund-views";
@@ -178,39 +179,29 @@ export default async function FundPositionPage({ params }: Params) {
           {scenarios.length === 0 ? (
             <p className="text-muted mt-3 text-sm">La tarea aún no ha guardado los escenarios.</p>
           ) : (
-            <table className="mt-3 w-full text-sm">
-              <thead>
-                <tr className="text-muted text-left text-xs">
-                  <th scope="col" className="py-1.5 font-medium">
-                    Escenario
-                  </th>
-                  <th scope="col" className="py-1.5 text-right font-medium">
-                    Precio
-                  </th>
-                  <th scope="col" className="py-1.5 text-right font-medium">
-                    Desde hoy
-                  </th>
-                  <th scope="col" className="py-1.5 text-right font-medium">
-                    Prob.
-                  </th>
-                </tr>
-              </thead>
+            <TableScroll className="mt-3">
+              <THead>
+                <Th>Escenario</Th>
+                <Th align="right">Precio</Th>
+                <Th align="right">Desde hoy</Th>
+                <Th align="right">Prob.</Th>
+              </THead>
               <tbody>
                 {scenarios.map((s) => {
                   const r = pctChange(p.price, s.price);
                   return (
-                    <tr key={s.name} className="border-border border-t">
-                      <th scope="row" className="py-2 text-left font-medium">
-                        {s.name}
-                      </th>
-                      <td className="py-2 text-right tabular-nums">{formatPrice(s.price, p.currency)}</td>
-                      <td className={`py-2 text-right tabular-nums ${signTone(r)}`}>{formatPct(r)}</td>
-                      <td className="py-2 text-right tabular-nums">{formatPct(s.prob, false)}</td>
-                    </tr>
+                    <Tr key={s.name}>
+                      <Td rowHeader>{s.name}</Td>
+                      <Td align="right">{formatPrice(s.price, p.currency)}</Td>
+                      <Td align="right" className={signTone(r)}>
+                        {formatPct(r)}
+                      </Td>
+                      <Td align="right">{formatPct(s.prob, false)}</Td>
+                    </Tr>
                   );
                 })}
               </tbody>
-            </table>
+            </TableScroll>
           )}
           <p className="text-muted mt-3 text-xs">
             EV = suma de probabilidad × rentabilidad de cada escenario. Las probabilidades son una estimación de la

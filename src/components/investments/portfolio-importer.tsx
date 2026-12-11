@@ -15,6 +15,7 @@ import { parseMexemCsv, type MexemOperation } from "@/lib/investments/mexem";
 import { reconcile } from "@/lib/investments/reconcile";
 import { decodeText } from "@/lib/finance/read-sheet";
 import { Checkbox } from "@/components/kit/checkbox";
+import { TableScroll, THead, Td, Th, Tr } from "@/components/kit/table";
 
 type Slot = "investing" | "orders" | "stocks" | "mexem";
 
@@ -169,30 +170,34 @@ export function PortfolioImporter() {
               {summary.filter((a) => a.qty > 0).length} posiciones abiertas · {summary.length} activos ·{" "}
               {operations.length} operaciones
             </p>
-            <div className="relative mt-3 max-h-80 overflow-auto">
-              <table className="w-full min-w-[560px] text-sm">
-                <thead className="text-muted bg-surface sticky top-0 text-left">
-                  <tr>
-                    <th className="py-1.5 font-medium">Activo</th>
-                    <th className="py-1.5 font-medium">ISIN / símbolo</th>
-                    <th className="py-1.5 text-right font-medium">Cantidad</th>
-                    <th className="py-1.5 text-right font-medium">Operaciones</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {summary.map((a) => (
-                    <tr key={a.key} className="border-border border-t">
-                      <td className={`max-w-xs truncate py-1.5 ${a.qty ? "" : "text-muted"}`}>{a.name}</td>
-                      <td className="text-muted py-1.5 text-xs">{a.isin ?? a.symbol}</td>
-                      <td className="py-1.5 text-right tabular-nums">
-                        {a.qty ? a.qty.toLocaleString("es-ES", { maximumFractionDigits: 4 }) : "cerrada"}
-                      </td>
-                      <td className="text-muted py-1.5 text-right tabular-nums">{a.ops}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <TableScroll className="mt-3 max-h-80 overflow-y-auto">
+              <THead className="bg-surface-solid sticky top-0 z-[1]">
+                <Th>Activo</Th>
+                <Th hideBelow="sm">ISIN / símbolo</Th>
+                <Th align="right">Cantidad</Th>
+                <Th align="right" short="Ops.">
+                  Operaciones
+                </Th>
+              </THead>
+              <tbody>
+                {summary.map((a) => (
+                  <Tr key={a.key}>
+                    <Td rowHeader className={`max-w-0 truncate font-normal sm:max-w-xs ${a.qty ? "" : "text-muted"}`}>
+                      {a.name}
+                    </Td>
+                    <Td hideBelow="sm" className="text-muted text-xs">
+                      {a.isin ?? a.symbol}
+                    </Td>
+                    <Td align="right">
+                      {a.qty ? a.qty.toLocaleString("es-ES", { maximumFractionDigits: 4 }) : "cerrada"}
+                    </Td>
+                    <Td align="right" className="text-muted">
+                      {a.ops}
+                    </Td>
+                  </Tr>
+                ))}
+              </tbody>
+            </TableScroll>
           </section>
 
           {rec.discrepancies.length > 0 && (

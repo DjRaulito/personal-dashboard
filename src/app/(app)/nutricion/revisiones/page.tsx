@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TableScroll, THead, Th, Tr, Td } from "@/components/kit/table";
 import Link from "next/link";
 import { clsx } from "clsx";
 import { MeasureChart, SyncReviewsButton, type MeasureSeries } from "@/components/nutrition/reviews";
@@ -172,48 +173,43 @@ export default async function ReviewsPage() {
       </Tile>
 
       {withMeasures.length > 0 && (
-        <Tile className="p-0 sm:p-0">
-          <div className="px-6 pt-6">
-            <TileTitle dot="bg-nutrition">Todas las medidas</TileTitle>
-          </div>
-          <div className="relative mt-3 overflow-x-auto">
-            <table className="w-full min-w-[760px] text-sm tabular-nums">
-              <thead className="text-muted text-left text-xs">
-                <tr className="border-border border-b">
-                  <th scope="col" className="px-6 py-2 font-normal">
-                    Fecha
-                  </th>
-                  {MEASURES.map((k) => (
-                    <th key={k} scope="col" className="px-2 py-2 text-right font-normal last:pr-6">
-                      {MEASURE_LABELS[k]}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {withMeasures.map((m, i) => {
-                  const prev = withMeasures[i + 1];
-                  return (
-                    <tr key={m.id} className="border-border border-b last:border-0">
-                      <td className="px-6 py-2">{date(m.measured_on)}</td>
-                      {MEASURES.map((k) => {
-                        const d = delta(m[k], prev?.[k]);
-                        return (
-                          <td
-                            key={k}
-                            className={clsx("px-2 py-2 text-right last:pr-6", d !== null && d !== 0 && "font-medium")}
-                            title={d !== null ? `${d > 0 ? "+" : ""}${d}` : undefined}
-                          >
-                            {num(m[k])}
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+        <Tile>
+          <TileTitle dot="bg-nutrition">Todas las medidas</TileTitle>
+          <TableScroll minWidth={760} className="mt-3">
+            <THead>
+              <Th>Fecha</Th>
+              {MEASURES.map((k) => (
+                <Th key={k} align="right">
+                  {MEASURE_LABELS[k]}
+                </Th>
+              ))}
+            </THead>
+            <tbody>
+              {withMeasures.map((m, i) => {
+                const prev = withMeasures[i + 1];
+                return (
+                  <Tr key={m.id}>
+                    <Td rowHeader className="font-normal whitespace-nowrap">
+                      {date(m.measured_on)}
+                    </Td>
+                    {MEASURES.map((k) => {
+                      const d = delta(m[k], prev?.[k]);
+                      return (
+                        <Td
+                          key={k}
+                          align="right"
+                          className={clsx(d !== null && d !== 0 && "font-medium")}
+                          title={d !== null ? `${d > 0 ? "+" : ""}${d}` : undefined}
+                        >
+                          {num(m[k])}
+                        </Td>
+                      );
+                    })}
+                  </Tr>
+                );
+              })}
+            </tbody>
+          </TableScroll>
         </Tile>
       )}
     </>

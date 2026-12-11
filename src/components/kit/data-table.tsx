@@ -1,8 +1,7 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
 import {
-  flexRender,
   getCoreRowModel,
   getFilteredRowModel,
   getSortedRowModel,
@@ -13,36 +12,58 @@ import {
 import { Search } from "lucide-react";
 import { matchesQuery } from "./select";
 import { cn } from "./cn";
+import {
+  EmptyRow,
+  GroupRow,
+  TableScroll,
+  TFoot,
+  THead,
+  Td,
+  Th,
+  Tr,
+  type HideBelow,
+  type SortDir,
+  type SortState,
+} from "./table";
 
 export type Column<T> = {
   id: string;
-  header: string;
+  header: ReactNode;
+  /** Cabecera corta para el móvil (p. ej. «R/V»). */
+  short?: ReactNode;
   /** Valor para ordenar. Si falta (null), la fila va al final en cualquier orden. */
   value?: (row: T) => number | string | null | undefined;
   /** Contenido de la celda. Por defecto, el valor. */
   cell?: (row: T) => ReactNode;
-  align?: "left" | "right";
+  align?: "left" | "right" | "center";
   /** Primera columna: cabecera de la fila. */
   rowHeader?: boolean;
   /** Al elegir la columna, empieza de mayor a menor (cifras) en lugar de A→Z. */
   descFirst?: boolean;
+  /** Se oculta por debajo de ese ancho. */
+  hideBelow?: HideBelow;
   className?: string;
 };
 
 /**
- * Tabla con TanStack Table: se ordena tocando el título de cualquier columna (otra vez invierte),
- * los datos que faltan quedan siempre al final y, si se pide, lleva un buscador.
+ * La tabla de la app: se ordena tocando el título de cualquier columna (otra vez invierte), los
+ * datos que faltan quedan siempre al final, puede agruparse, llevar totales y buscador. Hecha con
+ * las piezas de `table.tsx`, igual que las tablas especiales.
  */
 export function DataTable<T>({
   data,
   columns,
   rowId,
   initialSort,
+  sort: controlledSort,
+  sortHref,
   pinned,
   search,
+  groups,
+  footer,
   onRowClick,
   rowClassName,
-  minWidth = 480,
+  minWidth,
   empty = "Sin resultados",
   caption,
 }: {
@@ -50,15 +71,24 @@ export function DataTable<T>({
   columns: Column<T>[];
   rowId: (row: T) => string;
   initialSort?: { id: string; desc: boolean };
+  /** Orden decidido fuera (p. ej. en la URL): los datos ya llegan ordenados. */
+  sort?: SortState | null;
+  /** Con `sort`: enlace al que lleva tocar una columna. */
+  sortHref?: (id: string, dir: "asc" | "desc") => string;
   /** Filas fijas arriba (p. ej. el índice de referencia). */
   pinned?: (row: T) => boolean;
   search?: { placeholder: string; text: (row: T) => string };
+  /** Grupos en este orden; cada fila va al de `of(row)` y se ordena dentro de él. */
+  groups?: { of: (row: T) => string; list: { id: string; label: ReactNode }[] };
+  /** Filas de totales (usa Tr/Td de `table.tsx`). */
+  footer?: ReactNode;
   onRowClick?: (row: T) => void;
   rowClassName?: (row: T) => string | false | undefined;
   minWidth?: number;
-  empty?: string;
+  empty?: ReactNode;
   caption?: string;
 }) {
+  const manual = controlledSort !== undefined;
   const [sorting, setSorting] = useState<SortingState>(initialSort ? [initialSort] : []);
   const [query, setQuery] = useState("");
 
@@ -66,12 +96,10 @@ export function DataTable<T>({
     () =>
       columns.map((c) => ({
         id: c.id,
-        header: c.header,
         accessorFn: c.value ? (row: T) => c.value!(row) ?? undefined : undefined,
         enableSorting: Boolean(c.value),
         sortUndefined: "last",
         sortDescFirst: c.descFirst ?? false,
-        cell: (ctx) => (c.cell ? c.cell(ctx.row.original) : String(ctx.getValue() ?? "—")),
         meta: c,
       })),
     [columns],
@@ -82,6 +110,7 @@ export function DataTable<T>({
     columns: defs,
     getRowId: rowId,
     state: { sorting, globalFilter: query },
+    manualSorting: manual,
     onSortingChange: setSorting,
     onGlobalFilterChange: setQuery,
     globalFilterFn: (row, _id, q: string) => !search || matchesQuery(search.text(row.original), q),
@@ -90,10 +119,24 @@ export function DataTable<T>({
     getFilteredRowModel: getFilteredRowModel(),
   });
 
-  const rows = table.getRowModel().rows;
-  const ordered = pinned
-    ? [...rows.filter((r) => pinned(r.original)), ...rows.filter((r) => !pinned(r.original))]
-    : rows;
+  const rows = table.getRowModel().rows.map((r) => r.original);
+  const ordered = pinned ? [...rows.filter((r) => pinned(r)), ...rows.filter((r) => !pinned(r))] : rows;
+  const sections = groups
+    ? groups.list
+        .map((g) => ({ ...g, rows: ordered.filter((r) => groups.of(r) === g.id) }))
+        .filter((g) => g.rows.length > 0)
+    : [{ id: "", label: null as ReactNode, rows: ordered }];
+
+  const headerSort = (c: Column<T>) => {
+    if (!c.value) return undefined;
+    if (manual) {
+      const dir: SortDir | false = controlledSort && controlledSort.id === c.id ? controlledSort.dir : false;
+      const next: SortDir = dir ? (dir === "asc" ? "desc" : "asc") : c.descFirst ? "desc" : "asc";
+      return { dir, href: sortHref?.(c.id, next) };
+    }
+    const col = table.getColumn(c.id)!;
+    return { dir: col.getIsSorted(), onClick: () => col.toggleSorting(undefined, false) };
+  };
 
   return (
     <div className="flex min-w-0 flex-col gap-3">
@@ -110,82 +153,41 @@ export function DataTable<T>({
           />
         </label>
       )}
-      <div className="-mx-5 overflow-x-auto overscroll-x-contain px-5 sm:-mx-6 sm:px-6">
-        <table className="w-full text-sm tabular-nums" style={{ minWidth }}>
-          {caption && <caption className="sr-only">{caption}</caption>}
-          <thead>
-            {table.getHeaderGroups().map((hg) => (
-              <tr key={hg.id} className="text-muted text-xs">
-                {hg.headers.map((h) => {
-                  const c = h.column.columnDef.meta as Column<T>;
-                  const dir = h.column.getIsSorted();
-                  const right = c.align === "right";
-                  return (
-                    <th
-                      key={h.id}
-                      scope="col"
-                      aria-sort={dir === "asc" ? "ascending" : dir === "desc" ? "descending" : undefined}
-                      className={cn("py-2 font-medium whitespace-nowrap", right ? "pl-3 text-right" : "pr-3 text-left")}
-                    >
-                      {h.column.getCanSort() ? (
-                        <button
-                          type="button"
-                          onClick={h.column.getToggleSortingHandler()}
-                          className={cn(
-                            "hover:text-text inline-flex items-center gap-1 rounded-full py-1",
-                            right && "flex-row-reverse",
-                            dir && "text-text",
-                          )}
-                        >
-                          {flexRender(h.column.columnDef.header, h.getContext())}
-                          <span aria-hidden="true" className={cn("text-[10px]", !dir && "opacity-30")}>
-                            {dir === "asc" ? "▲" : "▼"}
-                          </span>
-                        </button>
-                      ) : (
-                        flexRender(h.column.columnDef.header, h.getContext())
-                      )}
-                    </th>
-                  );
-                })}
-              </tr>
-            ))}
-          </thead>
-          <tbody>
-            {ordered.map((row) => (
-              <tr
-                key={row.id}
-                onClick={onRowClick ? () => onRowClick(row.original) : undefined}
-                className={cn(
-                  "border-border border-t",
-                  onRowClick && "hover:bg-surface-2 cursor-pointer",
-                  rowClassName?.(row.original),
-                )}
+      <TableScroll minWidth={minWidth} caption={caption}>
+        <THead>
+          {columns.map((c) => (
+            <Th key={c.id} short={c.short} align={c.align} hideBelow={c.hideBelow} sort={headerSort(c)}>
+              {c.header}
+            </Th>
+          ))}
+        </THead>
+        {sections.map((g) => (
+          <tbody key={g.id}>
+            {g.label && <GroupRow colSpan={columns.length}>{g.label}</GroupRow>}
+            {g.rows.map((row) => (
+              <Tr
+                key={rowId(row)}
+                onClick={onRowClick ? () => onRowClick(row) : undefined}
+                className={cn(rowClassName?.(row) || undefined)}
               >
-                {row.getVisibleCells().map((cell) => {
-                  const c = cell.column.columnDef.meta as Column<T>;
-                  const Tag = c.rowHeader ? "th" : "td";
-                  return (
-                    <Tag
-                      key={cell.id}
-                      scope={c.rowHeader ? "row" : undefined}
-                      className={cn(
-                        "py-2.5",
-                        c.align === "right" ? "pl-3 text-right" : "pr-3 text-left",
-                        c.rowHeader && "font-medium",
-                        c.className,
-                      )}
-                    >
-                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                    </Tag>
-                  );
-                })}
-              </tr>
+                {columns.map((c) => (
+                  <Fragment key={c.id}>
+                    <Td align={c.align} hideBelow={c.hideBelow} rowHeader={c.rowHeader} className={c.className}>
+                      {c.cell ? c.cell(row) : String(c.value?.(row) ?? "—")}
+                    </Td>
+                  </Fragment>
+                ))}
+              </Tr>
             ))}
           </tbody>
-        </table>
-        {ordered.length === 0 && <p className="text-muted py-6 text-center text-sm">{empty}</p>}
-      </div>
+        ))}
+        {ordered.length === 0 && (
+          <tbody>
+            <EmptyRow colSpan={columns.length}>{empty}</EmptyRow>
+          </tbody>
+        )}
+        {footer && ordered.length > 0 && <TFoot>{footer}</TFoot>}
+      </TableScroll>
     </div>
   );
 }

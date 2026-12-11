@@ -6,6 +6,7 @@ import { formatCents } from "@/lib/finance/money";
 import { financePeriods, monthsBetween } from "@/lib/finance/periods";
 import { getAccounts, getIncomeData } from "@/lib/finance/server";
 import { createClient } from "@/lib/supabase/server";
+import { TableScroll, THead, Td, Th, Tr } from "@/components/kit/table";
 
 const MONTH = new Intl.DateTimeFormat("es-ES", { month: "short", timeZone: "UTC" });
 const MONTH_LONG = new Intl.DateTimeFormat("es-ES", { month: "long", year: "numeric", timeZone: "UTC" });
@@ -125,43 +126,31 @@ export async function IncomeSection() {
               Lo retirado − lo ingresado
               {betting.length > 0 && ` + ${formatCents(bettingBalance)} que queda en las casas`}.
             </p>
-            <table className="mt-4 w-full text-sm tabular-nums">
-              <thead>
-                <tr className="text-muted text-xs">
-                  <th scope="col" className="py-1.5 text-left font-medium">
-                    Periodo
-                  </th>
-                  <th scope="col" className="py-1.5 text-right font-medium">
-                    Metido
-                  </th>
-                  <th scope="col" className="py-1.5 text-right font-medium">
-                    Sacado
-                  </th>
-                  <th scope="col" className="py-1.5 text-right font-medium">
-                    Neto
-                  </th>
-                </tr>
-              </thead>
+            <TableScroll className="mt-4">
+              <THead>
+                <Th>Periodo</Th>
+                <Th align="right">Metido</Th>
+                <Th align="right">Sacado</Th>
+                <Th align="right">Neto</Th>
+              </THead>
               <tbody>
                 {[...lastMonths, ...years].map((r) => (
-                  <tr key={r.key} className="border-border border-t">
-                    <th scope="row" className="py-2 text-left font-medium first-letter:uppercase">
+                  <Tr key={r.key}>
+                    <Td rowHeader className="first-letter:uppercase">
                       {r.key.length === 4 ? `Año ${r.key}` : MONTH_LONG.format(new Date(`${r.key}-01T00:00:00Z`))}
-                    </th>
-                    <td className="py-2 text-right">{formatCents(r.depositedCents)}</td>
-                    <td className="py-2 text-right">{formatCents(r.withdrawnCents)}</td>
-                    <td
-                      className={clsx(
-                        "py-2 text-right font-semibold",
-                        r.netCents >= 0 ? "text-finance" : "text-expense",
-                      )}
+                    </Td>
+                    <Td align="right">{formatCents(r.depositedCents)}</Td>
+                    <Td align="right">{formatCents(r.withdrawnCents)}</Td>
+                    <Td
+                      align="right"
+                      className={clsx("font-semibold", r.netCents >= 0 ? "text-finance" : "text-expense")}
                     >
                       {formatCents(r.netCents, "EUR", { signed: true })}
-                    </td>
-                  </tr>
+                    </Td>
+                  </Tr>
                 ))}
               </tbody>
-            </table>
+            </TableScroll>
           </>
         )}
       </Tile>

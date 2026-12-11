@@ -9,6 +9,7 @@ import { formatCents } from "@/lib/finance/money";
 import { readSheetFile, type SheetRows } from "@/lib/finance/read-sheet";
 import { Select } from "@/components/kit/select";
 import { Checkbox } from "@/components/kit/checkbox";
+import { TableScroll, THead, Td, Th, Tr } from "@/components/kit/table";
 
 interface Profile {
   name: string;
@@ -284,28 +285,24 @@ export function Importer({
               </ul>
             )}
             {parsed.rows.length > 0 && (
-              <div className="relative mt-3 overflow-x-auto">
-                <table className="w-full min-w-[480px] text-sm">
-                  <thead className="text-muted text-left">
-                    <tr>
-                      <th className="py-1.5 font-medium">Fecha</th>
-                      <th className="py-1.5 font-medium">Concepto</th>
-                      <th className="py-1.5 text-right font-medium">Importe</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {parsed.rows.slice(0, 8).map((r, i) => (
-                      <tr key={i} className="border-border border-t">
-                        <td className="text-muted py-1.5 tabular-nums">{r.booked_on}</td>
-                        <td className="max-w-xs truncate py-1.5">{r.description}</td>
-                        <td className="py-1.5 text-right tabular-nums">
-                          {formatCents(r.amount_cents, account?.currency ?? "EUR", { signed: r.amount_cents > 0 })}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <TableScroll className="mt-3">
+                <THead>
+                  <Th>Fecha</Th>
+                  <Th>Concepto</Th>
+                  <Th align="right">Importe</Th>
+                </THead>
+                <tbody>
+                  {parsed.rows.slice(0, 8).map((r, i) => (
+                    <Tr key={i}>
+                      <Td className="text-muted whitespace-nowrap">{r.booked_on}</Td>
+                      <Td className="max-w-0 truncate sm:max-w-xs">{r.description}</Td>
+                      <Td align="right">
+                        {formatCents(r.amount_cents, account?.currency ?? "EUR", { signed: r.amount_cents > 0 })}
+                      </Td>
+                    </Tr>
+                  ))}
+                </tbody>
+              </TableScroll>
             )}
           </section>
 

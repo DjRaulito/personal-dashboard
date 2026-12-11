@@ -65,7 +65,7 @@ export function Sheet({
   };
 
   const header = (Title: typeof Dialog.Title, Close: typeof Dialog.Close) => (
-    <div className="flex items-center gap-3 px-5 pt-5 pb-3">
+    <div className="flex items-center gap-3 px-(--pad) pt-5 pb-3">
       <Title className="min-w-0 flex-1 truncate text-lg font-bold">{title}</Title>
       <Close
         aria-label="Cerrar"
@@ -91,7 +91,7 @@ export function Sheet({
               )}
             >
               {header(Dialog.Title, Dialog.Close)}
-              <div className="px-5 pb-6">{children}</div>
+              <div className="px-(--pad) pb-6">{children}</div>
             </Dialog.Popup>
           </Dialog.Viewport>
         </Dialog.Portal>
@@ -127,7 +127,7 @@ export function Sheet({
             {!desktop && <div aria-hidden="true" className="bg-border-strong mx-auto mt-2.5 h-1.5 w-10 rounded-full" />}
             <Drawer.Content className="flex min-h-0 flex-col">
               {header(Drawer.Title as typeof Dialog.Title, Drawer.Close as typeof Dialog.Close)}
-              <div className="px-5 pb-6">{children}</div>
+              <div className="px-(--pad) pb-6">{children}</div>
             </Drawer.Content>
           </Drawer.Popup>
         </Drawer.Viewport>

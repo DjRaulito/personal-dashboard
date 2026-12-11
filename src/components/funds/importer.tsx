@@ -10,6 +10,7 @@ import type { FundType, TypeNode } from "@/lib/funds/types";
 import { FundsRefresher } from "./refresher";
 import { Select } from "@/components/kit/select";
 import { Checkbox } from "@/components/kit/checkbox";
+import { TableScroll, THead, Td, Th, Tr } from "@/components/kit/table";
 
 interface Row extends ImportCandidate {
   include: boolean;
@@ -195,96 +196,84 @@ export function FundImporter({ tree, types, existing }: { tree: TypeNode[]; type
               </button>
             </span>
           </div>
-          <div className="relative overflow-x-auto">
-            <table className="w-full min-w-[640px] text-sm">
-              <thead>
-                <tr className="text-muted text-xs">
-                  <th scope="col" className="w-8 py-2 text-left">
-                    <Checkbox
-                      aria-label="Marcar todos"
-                      checked={selectable.length > 0 && selectable.every((r) => r.include)}
-                      onChange={(e) =>
-                        setRows((rs) => rs?.map((r) => (r.exists ? r : { ...r, include: e.target.checked })) ?? null)
-                      }
-                    />
-                  </th>
-                  <th scope="col" className="py-2 text-left font-medium">
-                    Fondo
-                  </th>
-                  <th scope="col" className="py-2 pl-2 text-left font-medium">
-                    Pestaña
-                  </th>
-                  <th scope="col" className="py-2 pl-2 text-left font-medium">
-                    Tipo
-                  </th>
-                  <th scope="col" className="py-2 pl-2 text-left font-medium">
-                    Subtipo
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => {
-                  const type = tree.find((t) => t.id === r.typeId);
-                  return (
-                    <tr key={r.isin} className={clsx("border-border border-t", r.exists && "text-muted")}>
-                      <td className="py-2">
-                        <Checkbox
-                          aria-label={`Importar ${r.isin}`}
-                          checked={r.include}
-                          disabled={r.exists}
-                          onChange={(e) => update(r.isin, { include: e.target.checked })}
-                        />
-                      </td>
-                      <th scope="row" className="max-w-[260px] py-2 text-left font-medium">
-                        <span className="block truncate" title={r.name ?? undefined}>
-                          {r.name ?? "Sin nombre (se buscará)"}
-                        </span>
-                        <span className="text-muted block font-mono text-[11px] font-normal">
-                          {r.isin}
-                          {r.exists && " · ya en tu catálogo"}
-                        </span>
-                      </th>
-                      <td className="text-muted max-w-[120px] truncate py-2 pl-2">{r.source}</td>
-                      <td className="py-2 pl-2">
-                        {!r.exists && (
-                          <Select
-                            className={clsx(inputClass, "py-1.5", r.include && !r.typeId && "border-attention")}
-                            value={r.typeId ?? ""}
-                            aria-label={`Tipo de ${r.isin}`}
-                            onChange={(e) => update(r.isin, { typeId: e.target.value || null, subtypeId: null })}
-                          >
-                            <option value="">! Elige un tipo</option>
-                            {tree.map((t) => (
-                              <option key={t.id} value={t.id}>
-                                {t.name}
-                              </option>
-                            ))}
-                          </Select>
-                        )}
-                      </td>
-                      <td className="py-2 pl-2">
-                        {!r.exists && type && type.children.length > 0 && (
-                          <Select
-                            className={clsx(inputClass, "py-1.5")}
-                            value={r.subtypeId ?? ""}
-                            aria-label={`Subtipo de ${r.isin}`}
-                            onChange={(e) => update(r.isin, { subtypeId: e.target.value || null })}
-                          >
-                            <option value="">Sin subtipo</option>
-                            {type.children.map((c) => (
-                              <option key={c.id} value={c.id}>
-                                {c.name}
-                              </option>
-                            ))}
-                          </Select>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <TableScroll minWidth={600}>
+            <THead>
+              <Th className="w-8">
+                <Checkbox
+                  aria-label="Marcar todos"
+                  checked={selectable.length > 0 && selectable.every((r) => r.include)}
+                  onChange={(e) =>
+                    setRows((rs) => rs?.map((r) => (r.exists ? r : { ...r, include: e.target.checked })) ?? null)
+                  }
+                />
+              </Th>
+              <Th>Fondo</Th>
+              <Th>Pestaña</Th>
+              <Th>Tipo</Th>
+              <Th>Subtipo</Th>
+            </THead>
+            <tbody>
+              {rows.map((r) => {
+                const type = tree.find((t) => t.id === r.typeId);
+                return (
+                  <Tr key={r.isin} className={clsx(r.exists && "text-muted")}>
+                    <Td>
+                      <Checkbox
+                        aria-label={`Importar ${r.isin}`}
+                        checked={r.include}
+                        disabled={r.exists}
+                        onChange={(e) => update(r.isin, { include: e.target.checked })}
+                      />
+                    </Td>
+                    <Td rowHeader className="max-w-[260px]">
+                      <span className="block truncate" title={r.name ?? undefined}>
+                        {r.name ?? "Sin nombre (se buscará)"}
+                      </span>
+                      <span className="text-muted block font-mono text-[11px] font-normal">
+                        {r.isin}
+                        {r.exists && " · ya en tu catálogo"}
+                      </span>
+                    </Td>
+                    <Td className="text-muted max-w-[120px] truncate">{r.source}</Td>
+                    <Td>
+                      {!r.exists && (
+                        <Select
+                          className={clsx(inputClass, "py-1.5", r.include && !r.typeId && "border-attention")}
+                          value={r.typeId ?? ""}
+                          aria-label={`Tipo de ${r.isin}`}
+                          onChange={(e) => update(r.isin, { typeId: e.target.value || null, subtypeId: null })}
+                        >
+                          <option value="">! Elige un tipo</option>
+                          {tree.map((t) => (
+                            <option key={t.id} value={t.id}>
+                              {t.name}
+                            </option>
+                          ))}
+                        </Select>
+                      )}
+                    </Td>
+                    <Td>
+                      {!r.exists && type && type.children.length > 0 && (
+                        <Select
+                          className={clsx(inputClass, "py-1.5")}
+                          value={r.subtypeId ?? ""}
+                          aria-label={`Subtipo de ${r.isin}`}
+                          onChange={(e) => update(r.isin, { subtypeId: e.target.value || null })}
+                        >
+                          <option value="">Sin subtipo</option>
+                          {type.children.map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.name}
+                            </option>
+                          ))}
+                        </Select>
+                      )}
+                    </Td>
+                  </Tr>
+                );
+              })}
+            </tbody>
+          </TableScroll>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
