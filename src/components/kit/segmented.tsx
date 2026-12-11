@@ -4,7 +4,12 @@ import { ToggleGroup } from "@base-ui/react/toggle-group";
 import { Toggle } from "@base-ui/react/toggle";
 import { cn } from "./cn";
 
-export type SegmentedOption<T extends string> = { value: T; label: React.ReactNode; title?: string };
+export type SegmentedOption<T extends string> = {
+  value: T;
+  label: React.ReactNode;
+  title?: string;
+  disabled?: boolean;
+};
 
 /**
  * Control segmentado (Base UI ToggleGroup): una sola opción elegida, flechas para moverse.
@@ -45,7 +50,9 @@ export function Segmented<T extends string>({
           key={o.value}
           value={o.value}
           title={o.title}
+          disabled={o.disabled}
           className={cn(
+            "disabled:pointer-events-none disabled:opacity-40",
             "focus-visible:outline-content rounded-full font-medium whitespace-nowrap transition-[background-color,color,transform] duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 active:scale-95 motion-reduce:active:scale-100",
             size === "sm" ? "px-3 py-1 text-xs" : "px-3.5 py-1.5 text-sm",
             variant === "pills" && "border-border border data-pressed:border-transparent",

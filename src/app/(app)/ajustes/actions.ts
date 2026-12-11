@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { profileSchema } from "@/lib/profile";
 import { confirmWord, MODULE_TABLES, type DataModule } from "@/lib/settings/data";
+import { normalizeNav } from "@/lib/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export async function updateProfile(formData: FormData) {
@@ -66,4 +67,18 @@ export async function deleteModuleData(input: unknown): Promise<{ ok: boolean; m
   }
   revalidatePath("/", "layout");
   return { ok: true, message: `Datos de ${MODULE_TABLES[module].label} borrados.` };
+}
+
+/** Guarda el menú (Ajustes → Menú). `null` vuelve al de siempre. */
+export async function saveNav(input: unknown): Promise<{ ok: boolean; message: string }> {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const nav = input === null ? null : normalizeNav(input).map((p) => ({ key: p.key, place: p.place }));
+  const { error } = await supabase.from("profiles").update({ nav }).eq("user_id", user.id);
+  if (error) return { ok: false, message: "No se ha podido guardar el menú." };
+  revalidatePath("/", "layout");
+  return { ok: true, message: nav ? "Menú guardado" : "Menú restablecido" };
 }

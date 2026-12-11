@@ -10,6 +10,7 @@ export interface SettingsSection {
 
 export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   { slug: "cuenta", title: "Cuenta", description: "Nombre, moneda, zona horaria y cerrar sesión" },
+  { slug: "menu", title: "Menú", description: "Qué secciones salen en la barra y en qué orden" },
   { slug: "conexiones", title: "Conexiones", description: "Google, claves de IA y tokens del Cerebro" },
   { slug: "finanzas", title: "Finanzas", description: "Cuentas, categorías, extractos y salario" },
   { slug: "nutricion", title: "Nutrición", description: "Hoja de control de tu nutricionista" },
