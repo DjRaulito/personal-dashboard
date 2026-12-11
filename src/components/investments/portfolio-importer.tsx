@@ -14,6 +14,7 @@ import {
 import { parseMexemCsv, type MexemOperation } from "@/lib/investments/mexem";
 import { reconcile } from "@/lib/investments/reconcile";
 import { decodeText } from "@/lib/finance/read-sheet";
+import { Checkbox } from "@/components/kit/checkbox";
 
 type Slot = "investing" | "orders" | "stocks" | "mexem";
 
@@ -263,8 +264,7 @@ export function PortfolioImporter() {
           )}
 
           <label className="flex items-start gap-2 text-sm">
-            <input
-              type="checkbox"
+            <Checkbox
               checked={replace}
               onChange={(e) => setReplace(e.target.checked)}
               className="accent-finance mt-0.5 h-4 w-4"

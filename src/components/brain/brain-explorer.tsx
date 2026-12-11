@@ -6,7 +6,7 @@ import { BrainGraph } from "@/components/brain/brain-graph";
 import { buttonClass, EmptyState, Field, FormMessage, inputClass } from "@/components/ui";
 import { buildEdges, matchesQuery, neighbors, nodeColor, type BrainNode } from "@/lib/brain/graph";
 import { Select } from "@/components/kit/select";
-import { ask } from "@/components/kit/feedback";
+import { ask, settle } from "@/components/kit/feedback";
 
 interface Props {
   nodes: BrainNode[];
@@ -265,8 +265,11 @@ function MemoryDetail({
           onClick={async () => {
             if (await ask(`¿Olvidar «${memory.title}»?`)) {
               start(async () => {
-                await deleteMemory(memory.id);
-                onSelect(null);
+                await settle(
+                  () => deleteMemory(memory.id),
+                  "Recuerdo olvidado",
+                  () => onSelect(null),
+                );
               });
             }
           }}

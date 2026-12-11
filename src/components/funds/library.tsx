@@ -12,6 +12,7 @@ import { Catalog } from "./catalog";
 import { AddFundSheet, FundSheet } from "./fund-sheet";
 import { PeriodTabs } from "./period-tabs";
 import { FundsRefresher } from "./refresher";
+import { Checkbox } from "@/components/kit/checkbox";
 
 /** Tu base de fondos: una tabla por tipo con sus métricas, alta por ISIN, importación y tipos. */
 export function FundsLibrary({
@@ -74,8 +75,7 @@ export function FundsLibrary({
           onChange={(e) => setQuery(e.target.value)}
         />
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={onlyFavorites} onChange={(e) => setOnlyFavorites(e.target.checked)} /> Solo
-          favoritos
+          <Checkbox checked={onlyFavorites} onChange={(e) => setOnlyFavorites(e.target.checked)} /> Solo favoritos
         </label>
       </div>
 

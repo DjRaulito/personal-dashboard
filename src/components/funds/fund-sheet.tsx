@@ -17,6 +17,7 @@ import type { TypeNode } from "@/lib/funds/types";
 import { trendClass } from "@/lib/trend";
 import { day, month, num, pct } from "./format";
 import { Select } from "@/components/kit/select";
+import { Checkbox } from "@/components/kit/checkbox";
 
 function TypeSelects({
   tree,
@@ -271,11 +272,11 @@ export function FundSheet({
         />
         <div className="flex flex-col gap-2 text-sm">
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={favorite} onChange={(e) => setFavorite(e.target.checked)} /> Favorito
+            <Checkbox checked={favorite} onChange={(e) => setFavorite(e.target.checked)} /> Favorito
           </label>
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={distributing} onChange={(e) => setDistributing(e.target.checked)} /> Clase
-            de reparto (paga dividendos)
+            <Checkbox checked={distributing} onChange={(e) => setDistributing(e.target.checked)} /> Clase de reparto
+            (paga dividendos)
           </label>
         </div>
         <Field label="Nota">

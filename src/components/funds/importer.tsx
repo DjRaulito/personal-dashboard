@@ -9,6 +9,7 @@ import { candidatesFromSheets, candidatesFromText, type ImportCandidate } from "
 import type { FundType, TypeNode } from "@/lib/funds/types";
 import { FundsRefresher } from "./refresher";
 import { Select } from "@/components/kit/select";
+import { Checkbox } from "@/components/kit/checkbox";
 
 interface Row extends ImportCandidate {
   include: boolean;
@@ -199,8 +200,7 @@ export function FundImporter({ tree, types, existing }: { tree: TypeNode[]; type
               <thead>
                 <tr className="text-muted text-xs">
                   <th scope="col" className="w-8 py-2 text-left">
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       aria-label="Marcar todos"
                       checked={selectable.length > 0 && selectable.every((r) => r.include)}
                       onChange={(e) =>
@@ -228,8 +228,7 @@ export function FundImporter({ tree, types, existing }: { tree: TypeNode[]; type
                   return (
                     <tr key={r.isin} className={clsx("border-border border-t", r.exists && "text-muted")}>
                       <td className="py-2">
-                        <input
-                          type="checkbox"
+                        <Checkbox
                           aria-label={`Importar ${r.isin}`}
                           checked={r.include}
                           disabled={r.exists}

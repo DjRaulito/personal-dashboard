@@ -3,6 +3,7 @@ import Link from "next/link";
 import { niceScale, toPercent } from "@/lib/finance/chart-scale";
 import { formatCents, formatCentsCompact } from "@/lib/finance/money";
 import { APP_LOCALE } from "@/lib/datetime";
+import { Disclosure } from "@/components/kit/disclosure";
 
 const monthShort = (iso: string) =>
   new Intl.DateTimeFormat(APP_LOCALE, { month: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
@@ -279,8 +280,11 @@ export function NetWorthChart({
 
 function DataTable({ headers, rows }: { headers: string[]; rows: string[][] }) {
   return (
-    <details className="mt-3 text-sm">
-      <summary className="text-muted hover:text-text cursor-pointer select-none">Ver datos</summary>
+    <Disclosure
+      className="mt-3 text-sm"
+      summaryClassName="text-muted hover:text-text cursor-pointer select-none"
+      summary={<>Ver datos</>}
+    >
       <table className="mt-2 w-full text-left">
         <thead className="text-muted">
           <tr>
@@ -303,6 +307,6 @@ function DataTable({ headers, rows }: { headers: string[]; rows: string[][] }) {
           ))}
         </tbody>
       </table>
-    </details>
+    </Disclosure>
   );
 }

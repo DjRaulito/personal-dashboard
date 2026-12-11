@@ -5,6 +5,8 @@ import { clsx } from "clsx";
 import { Eraser, Paintbrush, Undo2 } from "lucide-react";
 import { buttonClass } from "@/components/ui";
 import type { CutoutSource } from "@/lib/wardrobe/cutout";
+import { Segmented } from "@/components/kit/segmented";
+import { Slider } from "@/components/kit/slider";
 
 type Mode = "erase" | "restore";
 const MAX_UNDO = 15;
@@ -179,24 +181,33 @@ export function RetouchDialog({
       </p>
 
       <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          aria-pressed={mode === "erase"}
-          onClick={() => setMode("erase")}
-          className={tool(mode === "erase")}
-        >
-          <Eraser aria-hidden="true" className="h-4 w-4" /> Borrar
-        </button>
-        {source.restorable && (
-          <button
-            type="button"
-            aria-pressed={mode === "restore"}
-            onClick={() => setMode("restore")}
-            className={tool(mode === "restore")}
-          >
-            <Paintbrush aria-hidden="true" className="h-4 w-4" /> Recuperar
-          </button>
-        )}
+        <Segmented
+          label="Herramienta"
+          value={mode}
+          onChange={setMode}
+          options={[
+            {
+              value: "erase",
+              label: (
+                <span className="inline-flex items-center gap-1.5">
+                  <Eraser aria-hidden="true" className="h-4 w-4" /> Borrar
+                </span>
+              ),
+            },
+            ...(source.restorable
+              ? [
+                  {
+                    value: "restore" as const,
+                    label: (
+                      <span className="inline-flex items-center gap-1.5">
+                        <Paintbrush aria-hidden="true" className="h-4 w-4" /> Recuperar
+                      </span>
+                    ),
+                  },
+                ]
+              : []),
+          ]}
+        />
         <button
           type="button"
           disabled={!canUndo}
@@ -205,17 +216,10 @@ export function RetouchDialog({
         >
           <Undo2 aria-hidden="true" className="h-4 w-4" /> Deshacer
         </button>
-        <label className="text-muted ml-auto flex items-center gap-2 text-sm">
+        <span className="text-muted ml-auto flex items-center gap-3 text-sm">
           Pincel
-          <input
-            type="range"
-            min={1}
-            max={12}
-            value={size}
-            onChange={(e) => setSize(Number(e.target.value))}
-            className="accent-wardrobe w-24"
-          />
-        </label>
+          <Slider label="Tamaño del pincel" min={1} max={12} value={size} onChange={setSize} />
+        </span>
       </div>
 
       <div className="rounded-inner mt-3 flex max-h-[60dvh] justify-center overflow-hidden bg-[repeating-conic-gradient(#2a2a30_0_25%,#1e1e23_0_50%)] bg-[length:20px_20px]">

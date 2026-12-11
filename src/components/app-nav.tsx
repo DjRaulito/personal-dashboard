@@ -1,6 +1,5 @@
 "use client";
 
-import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -20,6 +19,7 @@ import { clsx } from "clsx";
 import { isActive, NAV_ITEMS, SETTINGS_ITEM, type NavIcon, type NavItem } from "@/lib/navigation";
 import { LinkPending } from "./link-pending";
 import { CommandPalette, openCommandPalette } from "./kit/command-palette";
+import { Menu } from "./kit/menu";
 
 const ICONS: Record<NavIcon, LucideIcon> = {
   home: House,
@@ -105,56 +105,37 @@ function TabLink({ item, pathname }: { item: NavItem; pathname: string }) {
   );
 }
 
-/** «Más» en el móvil: Armario, Tareas, Cerebro y Ajustes en un menú que sube desde la barra. */
+/** «Más» en el móvil: Buscar, Armario, Tareas, Cerebro y Ajustes en un menú que sube desde la barra. */
 function MoreMenu({ items, pathname }: { items: NavItem[]; pathname: string }) {
-  const ref = useRef<HTMLDetailsElement>(null);
   const active = items.some((i) => isActive(i.href, pathname));
-  // Se cierra al cambiar de página
-  useEffect(() => {
-    if (ref.current) ref.current.open = false;
-  }, [pathname]);
   return (
     <li>
-      <details ref={ref} className="relative">
-        <summary className={clsx(tabClass(active), "cursor-pointer list-none [&::-webkit-details-marker]:hidden")}>
-          <MoreHorizontal aria-hidden="true" className="h-5 w-5" strokeWidth={active ? 2.25 : 1.75} />
-          <span className={active ? "whitespace-nowrap" : "sr-only"}>Más</span>
-        </summary>
-        <ul className="bg-surface-solid border-border-strong rounded-inner absolute right-0 bottom-full mb-3 w-52 overflow-hidden border py-1 shadow-xl">
-          <li>
-            <button
-              type="button"
-              onClick={() => {
-                if (ref.current) ref.current.open = false;
-                openCommandPalette();
-              }}
-              className="text-muted flex w-full items-center gap-3 px-4 py-3 text-left text-sm"
-            >
-              <Search aria-hidden="true" className="h-5 w-5" strokeWidth={1.75} />
-              Buscar…
-            </button>
-          </li>
-          {items.map((item) => {
+      <Menu
+        side="top"
+        align="end"
+        trigger={
+          <>
+            <MoreHorizontal aria-hidden="true" className="h-5 w-5" strokeWidth={active ? 2.25 : 1.75} />
+            <span className={active ? "whitespace-nowrap" : "sr-only"}>Más</span>
+          </>
+        }
+        triggerClassName={clsx(tabClass(active), "w-full data-popup-open:bg-white/15 data-popup-open:text-text")}
+        items={[
+          { label: "Buscar…", icon: <Search className="h-5 w-5" strokeWidth={1.75} />, onSelect: openCommandPalette },
+          { kind: "separator" },
+          ...items.map((item) => {
             const Icon = ICONS[item.icon];
             const on = isActive(item.href, pathname);
-            return (
-              <li key={item.href}>
-                <Link
-                  href={item.href}
-                  aria-current={on ? "page" : undefined}
-                  className={clsx(
-                    "flex items-center gap-3 px-4 py-3 text-sm",
-                    on ? "text-text font-semibold" : "text-muted",
-                  )}
-                >
-                  <Icon aria-hidden="true" className={clsx("h-5 w-5", on && "text-finance")} strokeWidth={1.75} />
-                  {item.label}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </details>
+            return {
+              kind: "link" as const,
+              href: item.href,
+              current: on,
+              label: item.label,
+              icon: <Icon className={clsx("h-5 w-5", on && "text-finance")} strokeWidth={1.75} />,
+            };
+          }),
+        ]}
+      />
     </li>
   );
 }

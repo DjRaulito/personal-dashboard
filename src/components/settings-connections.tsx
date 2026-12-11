@@ -11,7 +11,7 @@ import {
 import { connectGoogle } from "@/app/login/actions";
 import { buttonClass, FormMessage, inputClass } from "@/components/ui";
 import { AI_PROVIDERS, PROVIDER_INFO, type ProviderId } from "@/lib/ai/providers";
-import { ask } from "@/components/kit/feedback";
+import { ask, settle } from "@/components/kit/feedback";
 
 const linkClass = "text-muted hover:text-text px-2 text-sm underline-offset-2 hover:underline";
 
@@ -32,7 +32,7 @@ export function GoogleButtons({ connected }: { connected: boolean }) {
           className={linkClass}
           onClick={async () => {
             if (await ask("¿Desconectar Google? El calendario, las hojas y los extractos dejarán de leerse."))
-              start(() => disconnectGoogle());
+              start(() => settle(() => disconnectGoogle(), "Google desconectado"));
           }}
         >
           Desconectar
@@ -159,7 +159,7 @@ export function InviteManager({ invites }: { invites: InviteRow[] }) {
                   const msg = i.joined
                     ? `¿Quitar la invitación de ${i.email}? Su cuenta y sus datos siguen; solo no podrá crear otra.`
                     : `¿Quitar la invitación de ${i.email}?`;
-                  if (await ask(msg)) start(() => removeInvite(i.email));
+                  if (await ask(msg)) start(() => settle(() => removeInvite(i.email), "Acceso quitado"));
                 }}
               >
                 Quitar

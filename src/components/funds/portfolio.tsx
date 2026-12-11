@@ -11,6 +11,7 @@ import { trendClass } from "@/lib/trend";
 import { buttonClass, inputClass } from "@/components/ui";
 import { CompareChart, type ComparePoint } from "./compare-chart";
 import { day, eur, month, num, parseNumber, pct } from "./format";
+import { Disclosure } from "@/components/kit/disclosure";
 
 export interface DraftItem {
   fundId: string;
@@ -556,8 +557,11 @@ function RealComparison({
   const outsideTotal = outside.reduce((s, h) => s + h.valueEur, 0);
 
   return (
-    <details className="bg-surface-2 rounded-inner group px-4 py-3">
-      <summary className="cursor-pointer text-sm font-semibold">Comparar con tu cartera real ({eur(total)})</summary>
+    <Disclosure
+      className="bg-surface-2 rounded-inner group px-4 py-3"
+      summaryClassName="cursor-pointer text-sm font-semibold"
+      summary={<>Comparar con tu cartera real ({eur(total)})</>}
+    >
       <p className="text-muted mt-2 text-sm">
         Si toda tu cartera actual siguiera estos pesos. Los fondos se emparejan por ISIN.
         {sumBp !== FULL && " Los pesos aún no suman 100 %."}
@@ -618,7 +622,7 @@ function RealComparison({
           </tbody>
         </table>
       </div>
-    </details>
+    </Disclosure>
   );
 }
 

@@ -8,6 +8,7 @@ import { DATE_FORMATS, guessMapping, mapRows, mappingSchema, type ImportMapping 
 import { formatCents } from "@/lib/finance/money";
 import { readSheetFile, type SheetRows } from "@/lib/finance/read-sheet";
 import { Select } from "@/components/kit/select";
+import { Checkbox } from "@/components/kit/checkbox";
 
 interface Profile {
   name: string;
@@ -184,8 +185,7 @@ export function Importer({
                 />
               </Field>
               <label className="flex items-center gap-2 self-end pb-2.5 text-sm">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={mapping.hasHeader}
                   onChange={(e) => set("hasHeader", e.target.checked)}
                   className="accent-finance h-4 w-4"
@@ -209,8 +209,7 @@ export function Importer({
                 <div className="flex flex-wrap gap-2">
                   {Array.from({ length: columnCount }, (_, i) => (
                     <label key={i} className="bg-surface-2 flex items-center gap-2 rounded-full px-3 py-1.5">
-                      <input
-                        type="checkbox"
+                      <Checkbox
                         checked={mapping.descriptionColumns.includes(i)}
                         onChange={(e) =>
                           set(
@@ -256,8 +255,7 @@ export function Importer({
                 </Select>
               </Field>
               <label className="flex items-center gap-2 self-end pb-2.5 text-sm sm:col-span-2">
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={mapping.invertSign}
                   onChange={(e) => set("invertSign", e.target.checked)}
                   className="accent-finance h-4 w-4"
@@ -313,8 +311,7 @@ export function Importer({
 
           <div className="flex flex-col gap-3">
             <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
+              <Checkbox
                 checked={saveProfile}
                 onChange={(e) => setSaveProfile(e.target.checked)}
                 className="accent-finance h-4 w-4"

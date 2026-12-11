@@ -11,7 +11,7 @@ import { suggestPattern } from "@/lib/finance/rules";
 import { CategoryOptions } from "./category-select";
 import { TransactionForm, type TransactionFormValues } from "./transaction-form";
 import { Select } from "@/components/kit/select";
-import { ask } from "@/components/kit/feedback";
+import { ask, settle } from "@/components/kit/feedback";
 
 export interface TableRow extends TransactionFormValues {
   accountName: string;
@@ -110,7 +110,8 @@ export function TransactionsTable({
               disabled={pending}
               className={buttonClass.danger}
               onClick={async () => {
-                if (await ask(`¿Borrar ${ids.length} movimientos?`)) runBulk(() => deleteTransactions(ids));
+                if (await ask(`¿Borrar ${ids.length} movimientos?`))
+                  runBulk(() => settle(() => deleteTransactions(ids), `${ids.length} movimientos borrados`));
               }}
             >
               Borrar

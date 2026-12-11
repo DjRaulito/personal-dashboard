@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { clsx } from "clsx";
 import { Check, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
@@ -13,8 +13,10 @@ import { AssetSettings } from "./asset-settings";
 import { PositionHistory } from "./position-history";
 import { AssetRisk } from "./risk";
 import { TradeForm, tradeTitle, type TradeMode } from "./trade-form";
-import { ask } from "@/components/kit/feedback";
+import { ask, settle } from "@/components/kit/feedback";
 import { DateInput } from "@/components/kit/date-input";
+import { Menu } from "@/components/kit/menu";
+import { Segmented } from "@/components/kit/segmented";
 
 const eur = (v: number, signed = false) =>
   `${signed && v > 0 ? "+" : ""}${v.toLocaleString("es-ES", { style: "currency", currency: "EUR" })}`.replace("-", "−");
@@ -69,28 +71,15 @@ export function PositionsBoard({
         <h2 id="posiciones" className="sr-only">
           Posiciones
         </h2>
-        <div role="tablist" aria-label="Posiciones" className="bg-surface-2 flex rounded-full p-1">
-          {(
-            [
-              ["open", `Abiertas (${open.length})`],
-              ["closed", `Cerradas (${closed.length})`],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={tab === id}
-              onClick={() => setTab(id)}
-              className={clsx(
-                "rounded-full px-4 py-1.5 text-sm font-semibold",
-                tab === id ? "bg-selected text-on-selected" : "text-muted hover:text-text",
-              )}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label="Posiciones"
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: "open", label: `Abiertas (${open.length})` },
+            { value: "closed", label: `Cerradas (${closed.length})` },
+          ]}
+        />
         {/* En escritorio, arriba a la derecha de la lista; en móvil, botón fijo abajo */}
         <button
           type="button"
@@ -211,44 +200,24 @@ function PositionRow({ asset: a, onOpen, actions }: { asset: BoardAsset; onOpen:
 
 /** Menú «…» de una fila. */
 function RowMenu({ asset, actions }: { asset: BoardAsset; actions: Actions }) {
-  const ref = useRef<HTMLDetailsElement>(null);
-  useEffect(() => {
-    const onDoc = (e: MouseEvent) => {
-      if (ref.current?.open && !ref.current.contains(e.target as Node)) ref.current.open = false;
-    };
-    document.addEventListener("click", onDoc);
-    return () => document.removeEventListener("click", onDoc);
-  }, []);
-  const item = (label: string, run: () => void, danger = false) => (
-    <li>
-      <button
-        type="button"
-        onClick={() => {
-          if (ref.current) ref.current.open = false;
-          run();
-        }}
-        className={clsx("hover:bg-surface-2 w-full px-4 py-2.5 text-left text-sm", danger && "text-expense")}
-      >
-        {label}
-      </button>
-    </li>
-  );
   return (
-    <details ref={ref} className="relative">
-      <summary
-        aria-label={`Acciones de ${asset.name}`}
-        className="hover:bg-surface-2 focus-visible:outline-content flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full focus-visible:outline-2 [&::-webkit-details-marker]:hidden"
-      >
-        <MoreHorizontal aria-hidden="true" className="h-5 w-5" />
-      </summary>
-      <ul className="bg-surface-solid border-border-strong rounded-inner absolute right-0 z-20 mt-1 w-52 overflow-hidden border py-1 shadow-xl">
-        {item("Comprar más", actions.buy)}
-        {asset.open && item("Vender", actions.sell)}
-        {asset.open && item("Cerrar posición", actions.close)}
-        {item("Editar", actions.edit)}
-        {item("Eliminar", actions.remove, true)}
-      </ul>
-    </details>
+    <Menu
+      label={`Acciones de ${asset.name}`}
+      trigger={<MoreHorizontal aria-hidden="true" className="h-5 w-5" />}
+      triggerClassName="hover:bg-surface-2 data-popup-open:bg-surface-2 focus-visible:outline-content flex h-10 w-10 items-center justify-center rounded-full focus-visible:outline-2"
+      items={[
+        { label: "Comprar más", onSelect: actions.buy },
+        ...(asset.open
+          ? [
+              { label: "Vender", onSelect: actions.sell },
+              { label: "Cerrar posición", onSelect: actions.close },
+            ]
+          : []),
+        { label: "Editar", onSelect: actions.edit },
+        { kind: "separator" as const },
+        { label: "Eliminar", onSelect: actions.remove, danger: true },
+      ]}
+    />
   );
 }
 
@@ -448,8 +417,11 @@ function OperationRow({ op, currency }: { op: BoardOperation; currency: string }
         onClick={async () => {
           if (!(await ask("¿Borrar esta operación?"))) return;
           start(async () => {
-            await deleteOperation(op.id);
-            router.refresh();
+            await settle(
+              () => deleteOperation(op.id),
+              "Operación borrada",
+              () => router.refresh(),
+            );
           });
         }}
         className="hover:bg-surface-2 text-muted hover:text-expense rounded-full p-2"

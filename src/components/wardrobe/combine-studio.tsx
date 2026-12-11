@@ -10,6 +10,7 @@ import { VERDICT_LABELS, type CombineResult } from "@/lib/wardrobe/ai";
 import { colorText, TONE_LABELS } from "@/lib/wardrobe/colors";
 import { CATEGORIES, CATEGORY_PLURALS, type Garment } from "@/lib/wardrobe/types";
 import { GarmentThumb } from "./garment-thumb";
+import { Segmented } from "@/components/kit/segmented";
 
 const VERDICT_MARK = { yes: "✓", risky: "!", no: "✕" } as const;
 const VERDICT_TONE = { yes: "text-finance", risky: "text-attention", no: "text-expense" } as const;
@@ -91,31 +92,19 @@ export function CombineStudio({ garments, aiReady }: { garments: Garment[]; aiRe
       <Tile className="lg:col-span-3">
         <div className="flex flex-wrap items-center gap-3">
           <TileTitle dot="bg-wardrobe">¿Combina?</TileTitle>
-          <div role="tablist" aria-label="Cómo" className="bg-surface-2 ml-auto flex rounded-full p-1">
-            {(
-              [
-                ["pick", "Elegir prendas"],
-                ["photo", "Foto"],
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={mode === id}
-                onClick={() => {
-                  setMode(id);
-                  setResult(null);
-                }}
-                className={clsx(
-                  "rounded-full px-4 py-1.5 text-sm font-semibold",
-                  mode === id ? "bg-selected text-on-selected" : "text-muted hover:text-text",
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            label="Cómo"
+            className="ml-auto"
+            value={mode}
+            onChange={(id) => {
+              setMode(id);
+              setResult(null);
+            }}
+            options={[
+              { value: "pick", label: "Elegir prendas" },
+              { value: "photo", label: "Foto" },
+            ]}
+          />
         </div>
 
         {mode === "photo" ? (

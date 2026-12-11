@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { clsx } from "clsx";
 import type { MonthReturn } from "@/lib/investments/view";
+import { Segmented } from "@/components/kit/segmented";
 
 const MONTHS = ["E", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 const MONTH_NAMES = [
@@ -42,25 +43,13 @@ export function MonthlyReturns({ months }: { months: MonthReturn[] }) {
 
   return (
     <div>
-      <div role="tablist" aria-label="Año" className="flex flex-wrap gap-1.5">
-        {["todos", ...years].map((y) => (
-          <button
-            key={y}
-            type="button"
-            role="tab"
-            aria-selected={year === y}
-            onClick={() => setYear(y)}
-            className={clsx(
-              "rounded-full border px-3.5 py-1 text-sm font-medium transition-colors",
-              year === y
-                ? "bg-selected text-on-selected border-transparent"
-                : "text-muted border-border hover:text-text",
-            )}
-          >
-            {y === "todos" ? "Todos" : y}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        label="Año"
+        variant="pills"
+        value={year}
+        onChange={setYear}
+        options={["todos", ...years].map((y) => ({ value: y, label: y === "todos" ? "Todos" : y }))}
+      />
       <div className="mt-5">
         {year === "todos" ? (
           <Grid years={years} byYear={byYear} total={yearTotal} />

@@ -15,6 +15,7 @@ import { financePeriods } from "@/lib/finance/periods";
 import { salaryFor, sumByMonth } from "@/lib/finance/income";
 import { getAccounts, getCategories, getIncomeData, listTransactions } from "@/lib/finance/server";
 import { createClient } from "@/lib/supabase/server";
+import { Disclosure } from "@/components/kit/disclosure";
 
 export const metadata: Metadata = { title: "Gastos · Finanzas" };
 
@@ -156,12 +157,14 @@ export default async function ExpensesPage({
         </Tile>
         <Tile className="lg:col-span-3">
           {activeAccounts.length > 0 && (
-            <details>
-              <summary className="cursor-pointer font-semibold select-none">Añadir gasto o ingreso</summary>
+            <Disclosure
+              summaryClassName="cursor-pointer font-semibold select-none"
+              summary={<>Añadir gasto o ingreso</>}
+            >
               <div className="mt-4">
                 <TransactionForm accounts={activeAccounts} categoryGroups={groups} today={dayKey(new Date())} />
               </div>
-            </details>
+            </Disclosure>
           )}
           <div className="mt-4 flex items-center gap-3">
             <TileTitle>Movimientos del mes</TileTitle>

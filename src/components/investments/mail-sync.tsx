@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { syncFromMail, type MailSyncSummary } from "@/app/(app)/inversiones/actions";
 import { buttonClass } from "@/components/ui";
 import { formatCents } from "@/lib/finance/money";
+import { Disclosure } from "@/components/kit/disclosure";
 
 const dateFmt = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", timeZone: "UTC" });
 const qtyFmt = new Intl.NumberFormat("es-ES", { maximumFractionDigits: 4 });
@@ -39,14 +40,13 @@ export function MailSync() {
               </ul>
             )}
             {!!result.unreadable?.length && (
-              <details>
-                <summary className="text-muted cursor-pointer">Ver correos sin leer</summary>
+              <Disclosure summaryClassName="text-muted cursor-pointer" summary={<>Ver correos sin leer</>}>
                 <ul className="text-muted mt-1 list-disc pl-4">
                   {result.unreadable.slice(0, 10).map((u) => (
                     <li key={u}>{u}</li>
                   ))}
                 </ul>
-              </details>
+              </Disclosure>
             )}
           </div>
         )}

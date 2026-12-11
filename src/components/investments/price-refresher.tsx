@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Disclosure } from "@/components/kit/disclosure";
 
 const KEY = "prices-refreshed-at";
 
@@ -56,14 +57,13 @@ export function PriceRefresher({ stale }: { stale: boolean }) {
         {state === "error" && <span>No se pudieron actualizar</span>}
       </div>
       {errors.length > 0 && (
-        <details>
-          <summary className="cursor-pointer">Ver avisos</summary>
+        <Disclosure summaryClassName="cursor-pointer" summary={<>Ver avisos</>}>
           <ul className="mt-1 list-disc pl-4">
             {errors.slice(0, 12).map((e) => (
               <li key={e}>{e}</li>
             ))}
           </ul>
-        </details>
+        </Disclosure>
       )}
     </div>
   );

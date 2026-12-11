@@ -21,6 +21,21 @@ type NotifyOptions = {
 };
 
 /** Muestra un aviso breve abajo (encima de la barra en el móvil). Se cierra solo o deslizando. */
+/**
+ * Ejecuta una acción ya confirmada y avisa del resultado con un toast:
+ * `done` si sale bien (y después `then`), o un aviso de error si falla, sin romper la página.
+ */
+export async function settle(action: () => Promise<unknown>, done: string, then?: () => void): Promise<void> {
+  try {
+    await action();
+  } catch {
+    notify("No se ha podido completar", { type: "error", description: "Inténtalo de nuevo en un momento." });
+    return;
+  }
+  notify(done);
+  then?.();
+}
+
 export function notify(title: string, options: NotifyOptions = {}) {
   const id: string = toastManager.add({
     title,

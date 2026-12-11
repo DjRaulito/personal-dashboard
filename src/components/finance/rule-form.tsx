@@ -6,6 +6,7 @@ import { buttonClass, Field, FormMessage, inputClass } from "@/components/ui";
 import type { categoryOptions } from "@/lib/finance/categories";
 import { CategoryOptions } from "./category-select";
 import { Select } from "@/components/kit/select";
+import { Checkbox } from "@/components/kit/checkbox";
 
 export function RuleForm({
   categoryGroups,
@@ -61,7 +62,7 @@ export function RuleForm({
           />
         </Field>
         <label className="flex items-center gap-2 self-end pb-2.5 text-sm">
-          <input type="checkbox" name="apply_now" defaultChecked className="accent-finance h-4 w-4" />
+          <Checkbox name="apply_now" defaultChecked className="accent-finance h-4 w-4" />
           Aplicar ya a los movimientos sin categoría
         </label>
       </div>
