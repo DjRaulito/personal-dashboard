@@ -44,7 +44,7 @@ Radios: bloques `26px`, elementos internos `16px`, botones y pestañas en cápsu
 
 - **Bloque:** `rounded-tile border border-border bg-surface p-6` (cristal).
 - **Botón principal / pestaña activa:** cápsula `bg-selected text-on-selected`. Secundario: cápsula de cristal.
-- **Navegación:** barra superior de cristal flotante (escritorio) con las secciones en el centro y Ajustes como icono a la derecha; cápsula flotante abajo (móvil) con Hoy, Finanzas, Inversiones, Nutrición y «Más».
+- **Navegación:** barra superior de cristal flotante (escritorio) con las secciones en el centro y Ajustes como icono a la derecha; cápsula flotante abajo (móvil) con hasta 4 secciones y «Más». Qué secciones salen y su orden lo elige el usuario en Ajustes → Menú (`profiles.nav`, `resolveNav()` en `src/lib/navigation.ts`); nunca se fija la lista en un componente.
 - **Estructura de cada sección:** cabecera con el título grande, las subsecciones como control segmentado (`SectionHead` + `SectionTabs`) y la acción principal a la derecha; debajo, mosaico (bento) con bloques de distinto tamaño: la cifra importante en un bloque grande y los datos de apoyo en bloques pequeños con el contenido centrado.
 - **Píldora:** `rounded-full bg-surface-2 px-3 py-1 text-sm`.
 - **Subida / bajada:** `className={trendClass(valor)}` y el número con signo.

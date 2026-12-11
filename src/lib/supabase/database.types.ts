@@ -1196,6 +1196,7 @@ export type Database = {
           currency: string;
           display_name: string | null;
           monthly_salary_cents: number | null;
+          nav: Json | null;
           timezone: string;
           updated_at: string;
           user_id: string;
@@ -1206,6 +1207,7 @@ export type Database = {
           currency?: string;
           display_name?: string | null;
           monthly_salary_cents?: number | null;
+          nav?: Json | null;
           timezone?: string;
           updated_at?: string;
           user_id: string;
@@ -1216,6 +1218,7 @@ export type Database = {
           currency?: string;
           display_name?: string | null;
           monthly_salary_cents?: number | null;
+          nav?: Json | null;
           timezone?: string;
           updated_at?: string;
           user_id?: string;

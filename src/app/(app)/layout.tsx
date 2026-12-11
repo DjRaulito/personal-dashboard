@@ -1,6 +1,10 @@
 import { AppNav } from "@/components/app-nav";
+import { createClient } from "@/lib/supabase/server";
 
-export default function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  // Menú elegido en Ajustes → Menú (null = el de siempre)
+  const supabase = await createClient();
+  const { data: profile } = await supabase.from("profiles").select("nav").maybeSingle();
   return (
     <div>
       <a
@@ -9,7 +13,7 @@ export default function AppLayout({ children }: Readonly<{ children: React.React
       >
         Saltar al contenido
       </a>
-      <AppNav />
+      <AppNav nav={profile?.nav ?? null} />
       <div id="contenido" tabIndex={-1} className="min-w-0 pb-28 outline-none md:pb-0">
         {children}
       </div>
