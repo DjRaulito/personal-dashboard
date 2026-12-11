@@ -49,7 +49,7 @@ export default async function TasksPage() {
               <Link
                 href={`/tareas/${t.slug}`}
                 className={clsx(
-                  "rounded-tile border-border bg-surface hover:border-border-strong flex h-full flex-col gap-2 border p-6 transition-colors",
+                  "rounded-tile border-border bg-surface hover:border-border-strong flex h-full flex-col gap-2 border p-(--pad) transition-colors",
                   t.archived && "opacity-60",
                 )}
               >

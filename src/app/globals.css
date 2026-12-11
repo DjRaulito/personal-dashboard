@@ -35,9 +35,19 @@
   --up: var(--finance);
   --down: var(--expense);
 
+  /* Relleno de bloques (Tile, Sheet): más justo en el móvil para aprovechar el ancho.
+     Las tablas salen hasta el borde con margen negativo de este mismo valor. */
+  --pad: 1rem;
+
   --radius-tile: 26px;
   --radius-inner: 16px;
   --glass-blur: blur(28px) saturate(160%);
+}
+
+@media (width >= 40rem) {
+  :root {
+    --pad: 1.5rem;
+  }
 }
 
 @theme inline {

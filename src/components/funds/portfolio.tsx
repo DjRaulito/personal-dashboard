@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { TableScroll, THead, Td, Th, Tr, TFoot } from "@/components/kit/table";
 import { clsx } from "clsx";
 import { X } from "lucide-react";
 import type { FundPeriod, Point } from "@/lib/funds/metrics";
@@ -240,139 +241,125 @@ export function PortfolioTable({
         setWeight={setWeight}
         remove={remove}
       />
-      <div className="relative hidden overflow-x-auto sm:block">
-        <table className="w-full min-w-[620px] text-sm tabular-nums">
-          <thead>
-            <tr className="text-muted text-xs">
-              <th scope="col" className="py-2 text-left font-medium">
-                Fondo
-              </th>
-              <th scope="col" className="py-2 pl-2 text-right font-medium">
-                Peso
-              </th>
-              <th scope="col" className="py-2 pl-2 text-right font-medium">
-                {draft.mode === "unica" ? "Importe" : "Al mes"}
-              </th>
-              <th scope="col" className="py-2 pl-2 text-right font-medium">
-                Rent.
-              </th>
-              <th scope="col" className="py-2 pl-2 text-right font-medium">
-                Vol.
-              </th>
-              <th scope="col" className="py-2 pl-2 text-right font-medium">
-                Máx. caída
-              </th>
-              <th scope="col" className="w-9 py-2">
-                <span className="sr-only">Quitar</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((it) => {
-              const f = funds.get(it.fundId)!;
-              const m = f.metrics[period];
-              const type = tree.find((t) => t.id === f.typeId);
-              return (
-                <tr key={it.fundId} className="border-border border-t">
-                  <th scope="row" className="max-w-[220px] py-2 text-left font-medium sm:max-w-[320px]">
-                    <span className="block truncate" title={f.name}>
-                      {f.name}
-                    </span>
-                    <span className="text-muted flex items-center gap-1.5 text-[11px] font-normal">
-                      <span
-                        aria-hidden="true"
-                        className={clsx(
-                          "h-1.5 w-1.5 rounded-full",
-                          type?.color ? TYPE_COLOR_BG[type.color] : "bg-muted",
-                        )}
-                      />
-                      {type?.name ?? "Sin tipo"}
-                    </span>
-                  </th>
-                  <td className="py-2 pl-2 text-right">
-                    <WeightInput
-                      bp={it.weightBp}
-                      label={f.name}
-                      autoFocus={it.fundId === focusId}
-                      onChange={(bp) => setWeight(it.fundId, bp)}
+      <TableScroll minWidth={620} className="hidden sm:block">
+        <THead>
+          <Th>Fondo</Th>
+          <Th align="right">Peso</Th>
+          <Th align="right">{draft.mode === "unica" ? "Importe" : "Al mes"}</Th>
+          <Th align="right">Rent.</Th>
+          <Th align="right">Vol.</Th>
+          <Th align="right">Máx. caída</Th>
+          <Th className="w-9">
+            <span className="sr-only">Quitar</span>
+          </Th>
+        </THead>
+        <tbody>
+          {items.map((it) => {
+            const f = funds.get(it.fundId)!;
+            const m = f.metrics[period];
+            const type = tree.find((t) => t.id === f.typeId);
+            return (
+              <Tr key={it.fundId}>
+                <Td rowHeader className="max-w-[220px] sm:max-w-[320px]">
+                  <span className="block truncate" title={f.name}>
+                    {f.name}
+                  </span>
+                  <span className="text-muted flex items-center gap-1.5 text-[11px] font-normal">
+                    <span
+                      aria-hidden="true"
+                      className={clsx("h-1.5 w-1.5 rounded-full", type?.color ? TYPE_COLOR_BG[type.color] : "bg-muted")}
                     />
-                  </td>
-                  <td className="text-muted py-2 pl-2 text-right">{eur((money * it.weightBp) / FULL)}</td>
-                  {m ? (
-                    <>
-                      <td className={clsx("py-2 pl-2 text-right font-semibold", trendClass(m.ret))}>{pct(m.ret)}</td>
-                      <td className="py-2 pl-2 text-right">{pct(m.vol, false)}</td>
-                      <td className={clsx("py-2 pl-2 text-right", trendClass(m.maxDrawdown))}>{pct(m.maxDrawdown)}</td>
-                    </>
-                  ) : (
-                    <td colSpan={3} className="text-muted py-2 pl-2 text-right text-xs">
-                      {f.historyStart ? `Datos desde ${month(f.historyStart)}` : "Sin datos"}
-                    </td>
-                  )}
-                  <td className="py-2 pl-1 text-right">
-                    <button
-                      type="button"
-                      onClick={() => remove(it.fundId)}
-                      aria-label={`Quitar ${f.name}`}
-                      className="text-muted hover:text-text hover:bg-surface-2 rounded-full p-1.5"
-                    >
-                      <X size={16} aria-hidden="true" />
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-          <tfoot>
-            <tr className="border-border-strong border-t-2">
-              <th scope="row" className="py-3 text-left font-semibold">
-                Cartera
-                <span className="text-muted block text-[11px] font-normal">{footStatus}</span>
-              </th>
-              <td
-                className={clsx("py-3 pl-2 text-right font-semibold", sumBp === FULL ? "" : "text-attention")}
-                aria-live="polite"
-              >
-                {sumBp !== FULL && "! "}
-                {num(sumBp / 100, sumBp % 100 ? 1 : 0)} %
-              </td>
-              <td className="py-3 pl-2 text-right font-semibold">{eur(money * Math.min(1, sumBp / FULL))}</td>
-              {sim ? (
-                <>
-                  <td className={clsx("py-3 pl-2 text-right font-bold", trendClass(sim.stats.ret))}>
-                    {pct(sim.stats.ret)}
-                  </td>
-                  <td className="py-3 pl-2 text-right font-semibold">{pct(sim.stats.vol, false)}</td>
-                  <td className={clsx("py-3 pl-2 text-right font-semibold", trendClass(sim.stats.maxDrawdown))}>
-                    {pct(sim.stats.maxDrawdown)}
-                  </td>
-                </>
-              ) : (
-                <td colSpan={3} className="text-muted py-3 pl-2 text-right">
-                  —
-                </td>
-              )}
+                    {type?.name ?? "Sin tipo"}
+                  </span>
+                </Td>
+                <Td align="right">
+                  <WeightInput
+                    bp={it.weightBp}
+                    label={f.name}
+                    autoFocus={it.fundId === focusId}
+                    onChange={(bp) => setWeight(it.fundId, bp)}
+                  />
+                </Td>
+                <Td align="right" className="text-muted">
+                  {eur((money * it.weightBp) / FULL)}
+                </Td>
+                {m ? (
+                  <>
+                    <Td align="right" className={clsx("font-semibold", trendClass(m.ret))}>
+                      {pct(m.ret)}
+                    </Td>
+                    <Td align="right">{pct(m.vol, false)}</Td>
+                    <Td align="right" className={trendClass(m.maxDrawdown)}>
+                      {pct(m.maxDrawdown)}
+                    </Td>
+                  </>
+                ) : (
+                  <Td align="right" colSpan={3} className="text-muted text-xs">
+                    {f.historyStart ? `Datos desde ${month(f.historyStart)}` : "Sin datos"}
+                  </Td>
+                )}
+                <Td align="right" className="pl-1">
+                  <button
+                    type="button"
+                    onClick={() => remove(it.fundId)}
+                    aria-label={`Quitar ${f.name}`}
+                    className="text-muted hover:text-text hover:bg-surface-2 rounded-full p-1.5"
+                  >
+                    <X size={16} aria-hidden="true" />
+                  </button>
+                </Td>
+              </Tr>
+            );
+          })}
+        </tbody>
+        <TFoot>
+          <tr>
+            <Td rowHeader className="font-semibold">
+              Cartera
+              <span className="text-muted block text-[11px] font-normal">{footStatus}</span>
+            </Td>
+            <Td align="right" className={sumBp === FULL ? "" : "text-attention"} aria-live="polite">
+              {sumBp !== FULL && "! "}
+              {num(sumBp / 100, sumBp % 100 ? 1 : 0)} %
+            </Td>
+            <Td align="right">{eur(money * Math.min(1, sumBp / FULL))}</Td>
+            {sim ? (
+              <>
+                <Td align="right" className={clsx("font-bold", trendClass(sim.stats.ret))}>
+                  {pct(sim.stats.ret)}
+                </Td>
+                <Td align="right">{pct(sim.stats.vol, false)}</Td>
+                <Td align="right" className={trendClass(sim.stats.maxDrawdown)}>
+                  {pct(sim.stats.maxDrawdown)}
+                </Td>
+              </>
+            ) : (
+              <Td align="right" colSpan={3} className="text-muted">
+                —
+              </Td>
+            )}
+            <td />
+          </tr>
+          {benchSim && bench && (
+            <tr className="text-muted text-xs font-normal">
+              <Td rowHeader className="pt-0! font-normal">
+                Benchmark: {bench.name}
+              </Td>
+              <td colSpan={2} />
+              <Td align="right" className={clsx("pt-0!", trendClass(benchSim.stats.ret))}>
+                {pct(benchSim.stats.ret)}
+              </Td>
+              <Td align="right" className="pt-0!">
+                {pct(benchSim.stats.vol, false)}
+              </Td>
+              <Td align="right" className={clsx("pt-0!", trendClass(benchSim.stats.maxDrawdown))}>
+                {pct(benchSim.stats.maxDrawdown)}
+              </Td>
               <td />
             </tr>
-            {benchSim && bench && (
-              <tr className="text-muted">
-                <th scope="row" className="pb-3 text-left text-xs font-normal">
-                  Benchmark: {bench.name}
-                </th>
-                <td colSpan={2} />
-                <td className={clsx("pb-3 pl-2 text-right text-xs", trendClass(benchSim.stats.ret))}>
-                  {pct(benchSim.stats.ret)}
-                </td>
-                <td className="pb-3 pl-2 text-right text-xs">{pct(benchSim.stats.vol, false)}</td>
-                <td className={clsx("pb-3 pl-2 text-right text-xs", trendClass(benchSim.stats.maxDrawdown))}>
-                  {pct(benchSim.stats.maxDrawdown)}
-                </td>
-                <td />
-              </tr>
-            )}
-          </tfoot>
-        </table>
-      </div>
+          )}
+        </TFoot>
+      </TableScroll>
 
       <div className="flex flex-wrap items-center gap-2">
         {sumBp !== FULL && (
@@ -448,21 +435,22 @@ export function PortfolioTable({
 
       <div>
         <h3 className="mb-2 text-sm font-semibold">Reparto por tipo</h3>
-        <table className="w-full text-sm tabular-nums">
-          <thead className="sr-only">
-            <tr>
-              <th scope="col">Tipo</th>
-              <th scope="col">Peso</th>
-              <th scope="col">Rentabilidad esperada</th>
-              <th scope="col">Acciones</th>
-            </tr>
-          </thead>
+        <TableScroll>
+          <THead className="sr-only">
+            <Th>Tipo</Th>
+            <Th align="right">Peso</Th>
+            <Th align="right" hideBelow="sm">
+              Importe
+            </Th>
+            <Th align="right">Rentabilidad esperada</Th>
+            <Th align="right">Acciones</Th>
+          </THead>
           <tbody>
             {byType.map((t) => (
               <TypeRows key={t.id} t={t} money={money} onSplit={() => splitType(t.id)} />
             ))}
           </tbody>
-        </table>
+        </TableScroll>
         {expected != null && (
           <p className="text-muted mt-3 text-sm">
             Rentabilidad que esperas según tus tipos: <span className="text-text font-semibold">{pct(expected)}</span>{" "}
@@ -495,8 +483,8 @@ function TypeRows({
 }) {
   return (
     <>
-      <tr className="border-border border-t">
-        <th scope="row" className="py-2 text-left font-medium">
+      <Tr>
+        <Td rowHeader>
           <span className="flex items-center gap-2">
             <span
               aria-hidden="true"
@@ -504,27 +492,33 @@ function TypeRows({
             />
             {t.name}
           </span>
-        </th>
-        <td className="py-2 pl-2 text-right font-semibold">{num(t.bp / 100, t.bp % 100 ? 1 : 0)} %</td>
-        <td className="text-muted hidden py-2 pl-2 text-right sm:table-cell">{eur((money * t.bp) / FULL)}</td>
-        <td className="text-muted py-2 pl-2 text-right text-xs">
+        </Td>
+        <Td align="right" className="font-semibold">
+          {num(t.bp / 100, t.bp % 100 ? 1 : 0)} %
+        </Td>
+        <Td align="right" hideBelow="sm" className="text-muted">
+          {eur((money * t.bp) / FULL)}
+        </Td>
+        <Td align="right" className="text-muted text-xs">
           {t.expectedReturn != null ? `espera ${pct(t.expectedReturn)}` : ""}
-        </td>
-        <td className="py-1 pl-2 text-right">
+        </Td>
+        <Td align="right" className="py-1">
           {t.own.length > 1 && (
             <button type="button" onClick={onSplit} className="text-muted hover:text-text text-xs underline">
               Repartir igual
             </button>
           )}
-        </td>
-      </tr>
+        </Td>
+      </Tr>
       {t.subs.map((s) => (
         <tr key={s.id}>
-          <th scope="row" className="text-muted py-1 pl-5 text-left text-xs font-normal">
+          <Td rowHeader className="text-muted py-1 pl-5 text-xs font-normal first:pl-5">
             {s.name}
-          </th>
-          <td className="text-muted py-1 pl-2 text-right text-xs">{num(s.bp / 100, s.bp % 100 ? 1 : 0)} %</td>
-          <td className="hidden sm:table-cell" />
+          </Td>
+          <Td align="right" className="text-muted py-1 text-xs">
+            {num(s.bp / 100, s.bp % 100 ? 1 : 0)} %
+          </Td>
+          <Td hideBelow="sm" />
           <td />
           <td />
         </tr>
@@ -566,62 +560,50 @@ function RealComparison({
         Si toda tu cartera actual siguiera estos pesos. Los fondos se emparejan por ISIN.
         {sumBp !== FULL && " Los pesos aún no suman 100 %."}
       </p>
-      <div className="relative mt-3 overflow-x-auto">
-        <table className="w-full min-w-[480px] text-sm tabular-nums">
-          <thead>
-            <tr className="text-muted text-xs">
-              <th scope="col" className="py-1.5 text-left font-medium">
-                Fondo
-              </th>
-              <th scope="col" className="py-1.5 pl-2 text-right font-medium">
-                Tienes
-              </th>
-              <th scope="col" className="py-1.5 pl-2 text-right font-medium">
-                Objetivo
-              </th>
-              <th scope="col" className="py-1.5 pl-2 text-right font-medium">
-                Comprar / vender
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => (
-              <tr key={r.f.id} className="border-border border-t">
-                <th scope="row" className="max-w-[220px] truncate py-2 text-left font-medium" title={r.f.name}>
-                  {r.f.name}
-                </th>
-                <td className="py-2 pl-2 text-right">{eur(r.current)}</td>
-                <td className="py-2 pl-2 text-right">{eur(r.target)}</td>
-                <td className={clsx("py-2 pl-2 text-right font-semibold", trendClass(r.diff))}>
-                  {Math.abs(r.diff) < 1 ? "—" : `${r.diff > 0 ? "Comprar" : "Vender"} ${eur(Math.abs(r.diff))}`}
-                </td>
-              </tr>
-            ))}
-            {outsideTotal > 0 && (
-              <tr className="border-border border-t">
-                <th scope="row" className="py-2 text-left font-medium">
-                  Fuera de esta cartera
-                  <span
-                    className="text-muted block truncate text-[11px] font-normal"
-                    title={outside.map((h) => h.name).join(", ")}
-                  >
-                    {outside
-                      .slice(0, 3)
-                      .map((h) => h.name)
-                      .join(", ")}
-                    {outside.length > 3 && ` y ${outside.length - 3} más`}
-                  </span>
-                </th>
-                <td className="py-2 pl-2 text-right">{eur(outsideTotal)}</td>
-                <td className="py-2 pl-2 text-right">{eur(0)}</td>
-                <td className={clsx("py-2 pl-2 text-right font-semibold", trendClass(-outsideTotal))}>
-                  Vender {eur(outsideTotal)}
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
+      <TableScroll minWidth={480} className="mx-0 mt-3 px-0">
+        <THead>
+          <Th>Fondo</Th>
+          <Th align="right">Tienes</Th>
+          <Th align="right">Objetivo</Th>
+          <Th align="right">Comprar / vender</Th>
+        </THead>
+        <tbody>
+          {rows.map((r) => (
+            <Tr key={r.f.id}>
+              <Td rowHeader className="max-w-[220px] truncate" title={r.f.name}>
+                {r.f.name}
+              </Td>
+              <Td align="right">{eur(r.current)}</Td>
+              <Td align="right">{eur(r.target)}</Td>
+              <Td align="right" className={clsx("font-semibold", trendClass(r.diff))}>
+                {Math.abs(r.diff) < 1 ? "—" : `${r.diff > 0 ? "Comprar" : "Vender"} ${eur(Math.abs(r.diff))}`}
+              </Td>
+            </Tr>
+          ))}
+          {outsideTotal > 0 && (
+            <Tr>
+              <Td rowHeader>
+                Fuera de esta cartera
+                <span
+                  className="text-muted block truncate text-[11px] font-normal"
+                  title={outside.map((h) => h.name).join(", ")}
+                >
+                  {outside
+                    .slice(0, 3)
+                    .map((h) => h.name)
+                    .join(", ")}
+                  {outside.length > 3 && ` y ${outside.length - 3} más`}
+                </span>
+              </Td>
+              <Td align="right">{eur(outsideTotal)}</Td>
+              <Td align="right">{eur(0)}</Td>
+              <Td align="right" className={clsx("font-semibold", trendClass(-outsideTotal))}>
+                Vender {eur(outsideTotal)}
+              </Td>
+            </Tr>
+          )}
+        </tbody>
+      </TableScroll>
     </Disclosure>
   );
 }

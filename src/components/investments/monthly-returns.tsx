@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { TableScroll } from "@/components/kit/table";
 import { clsx } from "clsx";
 import type { MonthReturn } from "@/lib/investments/view";
 import { Segmented } from "@/components/kit/segmented";
@@ -124,49 +125,47 @@ function Grid({
   total: (y: string) => number;
 }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[640px] border-separate border-spacing-1 text-center text-xs tabular-nums">
-        <thead>
-          <tr className="text-muted">
-            <th scope="col" className="text-left font-medium">
-              Año
+    <TableScroll minWidth={640} tableClassName="border-separate border-spacing-1 text-center text-xs">
+      <thead>
+        <tr className="text-muted">
+          <th scope="col" className="text-left font-medium">
+            Año
+          </th>
+          {MONTHS.map((m, i) => (
+            <th key={i} scope="col" className="font-medium">
+              <abbr title={MONTH_NAMES[i]} className="no-underline">
+                {m}
+              </abbr>
             </th>
-            {MONTHS.map((m, i) => (
-              <th key={i} scope="col" className="font-medium">
-                <abbr title={MONTH_NAMES[i]} className="no-underline">
-                  {m}
-                </abbr>
-              </th>
-            ))}
-            <th scope="col" className="font-medium">
-              Año
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {[...years].reverse().map((y) => (
-            <tr key={y}>
-              <th scope="row" className="text-muted pr-1 text-left font-medium">
-                {y}
-              </th>
-              {byYear.get(y)!.map((m, i) => (
-                <td
-                  key={i}
-                  className={clsx(
-                    "rounded-lg py-2",
-                    m == null ? "text-muted" : m.returnPct >= 0 ? "bg-finance/25" : "bg-expense/30",
-                  )}
-                >
-                  {m ? fmt(m.returnPct) : "—"}
-                </td>
-              ))}
-              <td className={clsx("rounded-lg py-2 font-semibold", total(y) >= 0 ? "text-finance" : "text-expense")}>
-                {fmt(total(y))}
-              </td>
-            </tr>
           ))}
-        </tbody>
-      </table>
-    </div>
+          <th scope="col" className="font-medium">
+            Año
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {[...years].reverse().map((y) => (
+          <tr key={y}>
+            <th scope="row" className="text-muted pr-1 text-left font-medium">
+              {y}
+            </th>
+            {byYear.get(y)!.map((m, i) => (
+              <td
+                key={i}
+                className={clsx(
+                  "rounded-lg py-2",
+                  m == null ? "text-muted" : m.returnPct >= 0 ? "bg-finance/25" : "bg-expense/30",
+                )}
+              >
+                {m ? fmt(m.returnPct) : "—"}
+              </td>
+            ))}
+            <td className={clsx("rounded-lg py-2 font-semibold", total(y) >= 0 ? "text-finance" : "text-expense")}>
+              {fmt(total(y))}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </TableScroll>
   );
 }

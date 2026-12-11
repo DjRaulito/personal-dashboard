@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { TableScroll, THead, Td, Th, Tr } from "@/components/kit/table";
 import { clsx } from "clsx";
 import {
   addFundsAction,
@@ -200,60 +201,48 @@ export function FundSheet({
           {fund.statusDetail && <p className="text-attention mt-2 text-sm">! {fund.statusDetail}</p>}
         </div>
 
-        <div className="relative overflow-x-auto">
-          <table className="w-full text-sm tabular-nums">
-            <thead>
-              <tr className="text-muted text-xs">
-                <th scope="col" className="py-1.5 text-left font-medium">
-                  Periodo
-                </th>
-                <th scope="col" className="py-1.5 text-right font-medium">
-                  Rent.
-                </th>
-                <th scope="col" className="py-1.5 text-right font-medium">
-                  Vol.
-                </th>
-                <th scope="col" className="py-1.5 text-right font-medium">
-                  Máx. caída
-                </th>
-                <th scope="col" className="py-1.5 text-right font-medium">
-                  Rent./vol.
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {FUND_PERIODS.map((p) => {
-                const m = fund.metrics[p];
-                return (
-                  <tr key={p} className="border-border border-t">
-                    <th scope="row" className="py-2 text-left font-medium">
-                      {FUND_PERIOD_LABELS[p]}
-                    </th>
-                    {m ? (
-                      <>
-                        <td className={clsx("py-2 text-right font-semibold", trendClass(m.ret))}>{pct(m.ret)}</td>
-                        <td className="py-2 text-right">{pct(m.vol, false)}</td>
-                        <td className="py-2 text-right">
-                          <span className={trendClass(m.maxDrawdown)}>{pct(m.maxDrawdown)}</span>
-                          {m.peakDate && (
-                            <span className="text-muted block text-[11px]">
-                              {month(m.peakDate)} → {month(m.troughDate)}
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-2 text-right">{num(m.ratio)}</td>
-                      </>
-                    ) : (
-                      <td colSpan={4} className="text-muted py-2 text-right text-xs">
-                        Sin histórico suficiente
-                      </td>
-                    )}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <TableScroll>
+          <THead>
+            <Th>Periodo</Th>
+            <Th align="right">Rent.</Th>
+            <Th align="right">Vol.</Th>
+            <Th align="right">Máx. caída</Th>
+            <Th align="right" short="R/V">
+              Rent./vol.
+            </Th>
+          </THead>
+          <tbody>
+            {FUND_PERIODS.map((p) => {
+              const m = fund.metrics[p];
+              return (
+                <Tr key={p}>
+                  <Td rowHeader>{FUND_PERIOD_LABELS[p]}</Td>
+                  {m ? (
+                    <>
+                      <Td align="right" className={clsx("font-semibold", trendClass(m.ret))}>
+                        {pct(m.ret)}
+                      </Td>
+                      <Td align="right">{pct(m.vol, false)}</Td>
+                      <Td align="right">
+                        <span className={trendClass(m.maxDrawdown)}>{pct(m.maxDrawdown)}</span>
+                        {m.peakDate && (
+                          <span className="text-muted block text-[11px]">
+                            {month(m.peakDate)} → {month(m.troughDate)}
+                          </span>
+                        )}
+                      </Td>
+                      <Td align="right">{num(m.ratio)}</Td>
+                    </>
+                  ) : (
+                    <Td align="right" colSpan={4} className="text-muted text-xs">
+                      Sin histórico suficiente
+                    </Td>
+                  )}
+                </Tr>
+              );
+            })}
+          </tbody>
+        </TableScroll>
         {distributing && (
           <p className="bg-surface-2 rounded-inner text-attention px-3.5 py-2.5 text-sm">
             ! Clase de reparto: si los precios no incluyen los dividendos, su rentabilidad sale más baja de lo real.

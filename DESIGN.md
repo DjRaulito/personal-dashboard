@@ -42,7 +42,7 @@ Radios: bloques `26px`, elementos internos `16px`, botones y pestañas en cápsu
 
 ## Componentes base
 
-- **Bloque:** `rounded-tile border border-border bg-surface p-6` (cristal).
+- **Bloque:** `Tile` o `tileClass` de `ui.tsx` (`rounded-tile border border-border bg-surface p-(--pad)`, cristal). `--pad` vale 1 rem en el móvil y 1,5 rem desde 40 rem: no poner `p-6` a mano. Márgenes de página en `PageShell` (12 px en el móvil).
 - **Botón principal / pestaña activa:** cápsula `bg-selected text-on-selected`. Secundario: cápsula de cristal.
 - **Navegación:** barra superior de cristal flotante (escritorio) con las secciones en el centro y Ajustes como icono a la derecha; cápsula flotante abajo (móvil) con hasta 4 secciones y «Más». Qué secciones salen y su orden lo elige el usuario en Ajustes → Menú (`profiles.nav`, `resolveNav()` en `src/lib/navigation.ts`); nunca se fija la lista en un componente.
 - **Leído / sin leer:** toda lista de resultados (tareas, radar de inmuebles…) usa `components/tasks/read-state.tsx`: etiqueta «Sin leer», tarjeta con borde `content`, título en negrita, píldora «N sin leer» que filtra (`?sinver=1`) y «Marcar todo como leído». Abrir un resultado lo marca como leído; en su ficha, «Marcar como no leído». Nunca otra palabra («nuevo», «sin ver») ni otro estilo.
@@ -55,7 +55,10 @@ Radios: bloques `26px`, elementos internos `16px`, botones y pestañas en cápsu
   - `Sheet` (`src/components/sheet.tsx`): diálogo centrado o panel lateral; en el móvil, hoja inferior que se cierra deslizando.
   - `ask()`: confirmación propia (en lugar de `confirm()`); el botón de una acción que destruye algo va en naranja con icono de aviso.
   - `notify()`: aviso flotante abajo (encima de la barra en móvil), se cierra solo o deslizando; admite «Deshacer». `FormMessage` ya lo usa para lo que sale bien; los errores se quedan junto al formulario con «!».
-  - `DataTable` (TanStack Table): ordenar tocando cualquier título (▲▼ y `aria-sort`), datos que faltan siempre al final, buscador opcional.
+  - **Tablas: siempre con `kit/table.tsx`.** No escribir `<table>`, `<th>` ni `<td>` a mano. Cambiar el aspecto de una tabla se hace ahí y cambia todas.
+    - `DataTable` (TanStack Table): la tabla normal. Ordena tocando cualquier título (▲▼ y `aria-sort`, otra vez invierte), datos que faltan siempre al final, grupos (`groups`), totales (`footer`), filas fijas (`pinned`), buscador opcional, columnas con título corto en el móvil (`short`) y ocultas en pantallas estrechas (`hideBelow`). Con el orden en la URL: `sort` + `sortHref`.
+    - Tablas especiales (selección múltiple, pesos editables, matrices): `TableScroll` + `THead`/`Th` + `Tr`/`Td` (`rowHeader` en la primera columna) + `TFoot`. Para ordenarlas a mano, `useSort` (`kit/use-sort.ts`).
+    - `TableScroll` sale hasta el borde del bloque en el móvil y se desliza de lado dentro de él; la página nunca se desplaza en horizontal.
   - Buscador global: ⌘K / Ctrl+K o «Buscar» en «Más» (móvil). Las páginas están en `src/lib/command-pages.ts`.
   - `Menu`: menú de acciones o enlaces (teclado y lector de pantalla incluidos). No hacer menús a mano con `useState` y clics fuera.
   - `Disclosure`: apartado plegable con flecha que gira y altura animada. No usar `<details>`.

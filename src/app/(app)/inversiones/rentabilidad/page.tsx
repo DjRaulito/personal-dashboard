@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TableScroll, THead, Th, Tr, Td } from "@/components/kit/table";
 import { Suspense } from "react";
 import { clsx } from "clsx";
 import { DailyPnlChart } from "@/components/investments/charts";
@@ -41,55 +42,45 @@ export default async function ReturnsPage() {
     <>
       <Tile>
         <TileTitle>Por periodos</TileTitle>
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-[560px] text-sm tabular-nums">
-            <thead>
-              <tr className="text-muted text-xs">
-                <th scope="col" className="py-2 text-left font-medium">
-                  Periodo
-                </th>
-                <th scope="col" className="py-2 text-right font-medium">
-                  Rentabilidad
-                </th>
-                <th scope="col" className="py-2 text-right font-medium">
-                  Ganancia
-                </th>
-                <th scope="col" className="py-2 text-right font-medium">
-                  {BENCHMARK.name}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {pf.returns.map((r) => (
-                <tr key={r.period} className="border-border border-t">
-                  <th scope="row" className="py-2.5 text-left font-medium">
-                    {PERIOD_LABELS[r.period]}
-                    {r.sinceInception && r.period !== "TOTAL" && (
-                      <span className="text-muted ml-2 text-xs font-normal">desde el inicio</span>
-                    )}
-                  </th>
-                  <td className={clsx("py-2.5 text-right font-semibold", trendClass(r.returnPct))}>
-                    {pct(r.returnPct)}
-                  </td>
-                  <td className="text-muted py-2.5 text-right">{eur(r.pnlEur, true)}</td>
-                  <td className={clsx("py-2.5 text-right", trendClass(bench.get(r.period)))}>
-                    {pct(bench.get(r.period) ?? null)}
-                  </td>
-                </tr>
-              ))}
-              <tr className="border-border border-t">
-                <th scope="row" className="py-2.5 text-left font-medium">
-                  Anualizada
-                </th>
-                <td className={clsx("py-2.5 text-right font-semibold", trendClass(annualized))}>{pct(annualized)}</td>
-                <td className="text-muted py-2.5 text-right text-xs">
-                  {annualized == null ? "con más de un año de historia" : "media por año desde el inicio"}
-                </td>
-                <td />
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <TableScroll minWidth={560} className="mt-4">
+          <THead>
+            <Th>Periodo</Th>
+            <Th align="right">Rentabilidad</Th>
+            <Th align="right">Ganancia</Th>
+            <Th align="right">{BENCHMARK.name}</Th>
+          </THead>
+          <tbody>
+            {pf.returns.map((r) => (
+              <Tr key={r.period}>
+                <Td rowHeader>
+                  {PERIOD_LABELS[r.period]}
+                  {r.sinceInception && r.period !== "TOTAL" && (
+                    <span className="text-muted ml-2 text-xs font-normal">desde el inicio</span>
+                  )}
+                </Td>
+                <Td align="right" className={clsx("font-semibold", trendClass(r.returnPct))}>
+                  {pct(r.returnPct)}
+                </Td>
+                <Td align="right" className="text-muted">
+                  {eur(r.pnlEur, true)}
+                </Td>
+                <Td align="right" className={clsx(trendClass(bench.get(r.period)))}>
+                  {pct(bench.get(r.period) ?? null)}
+                </Td>
+              </Tr>
+            ))}
+            <Tr>
+              <Td rowHeader>Anualizada</Td>
+              <Td align="right" className={clsx("font-semibold", trendClass(annualized))}>
+                {pct(annualized)}
+              </Td>
+              <Td align="right" className="text-muted text-xs">
+                {annualized == null ? "con más de un año de historia" : "media por año desde el inicio"}
+              </Td>
+              <Td />
+            </Tr>
+          </tbody>
+        </TableScroll>
         <p className="text-muted mt-3 text-xs">
           Rentabilidad ponderada por tiempo: no la cambian las aportaciones ni las retiradas. {BENCHMARK.name}: ETF
           iShares Core MSCI World en euros ({BENCHMARK.symbol}), solo variación de precio.
@@ -117,48 +108,36 @@ export default async function ReturnsPage() {
       <div className="grid gap-3.5 lg:grid-cols-5">
         <Tile className="lg:col-span-3">
           <TileTitle>Por años</TileTitle>
-          <div className="mt-4 overflow-x-auto">
-            <table className="w-full min-w-[600px] text-sm tabular-nums">
-              <thead>
-                <tr className="text-muted text-xs">
-                  <th scope="col" className="py-2 text-left font-medium">
-                    Año
-                  </th>
-                  <th scope="col" className="py-2 text-right font-medium">
-                    Rentabilidad
-                  </th>
-                  <th scope="col" className="py-2 text-right font-medium">
-                    Ganancia
-                  </th>
-                  <th scope="col" className="py-2 text-right font-medium">
-                    Aportado
-                  </th>
-                  <th scope="col" className="py-2 text-right font-medium">
-                    Plusvalías realizadas
-                  </th>
-                  <th scope="col" className="py-2 text-right font-medium">
-                    Dividendos
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {years.map((y) => (
-                  <tr key={y.year} className="border-border border-t">
-                    <th scope="row" className="py-2.5 text-left font-medium">
-                      {y.year}
-                    </th>
-                    <td className={clsx("py-2.5 text-right font-semibold", trendClass(y.returnPct))}>
-                      {pct(y.returnPct)}
-                    </td>
-                    <td className="py-2.5 text-right">{eur(y.pnlEur, true)}</td>
-                    <td className="text-muted py-2.5 text-right">{eur(y.contributedEur, true)}</td>
-                    <td className={clsx("py-2.5 text-right", trendClass(y.realizedEur))}>{eur(y.realizedEur, true)}</td>
-                    <td className="text-muted py-2.5 text-right">{eur(y.dividendsEur)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <TableScroll minWidth={600} className="mt-4">
+            <THead>
+              <Th>Año</Th>
+              <Th align="right">Rentabilidad</Th>
+              <Th align="right">Ganancia</Th>
+              <Th align="right">Aportado</Th>
+              <Th align="right">Plusvalías realizadas</Th>
+              <Th align="right">Dividendos</Th>
+            </THead>
+            <tbody>
+              {years.map((y) => (
+                <Tr key={y.year}>
+                  <Td rowHeader>{y.year}</Td>
+                  <Td align="right" className={clsx("font-semibold", trendClass(y.returnPct))}>
+                    {pct(y.returnPct)}
+                  </Td>
+                  <Td align="right">{eur(y.pnlEur, true)}</Td>
+                  <Td align="right" className="text-muted">
+                    {eur(y.contributedEur, true)}
+                  </Td>
+                  <Td align="right" className={clsx(trendClass(y.realizedEur))}>
+                    {eur(y.realizedEur, true)}
+                  </Td>
+                  <Td align="right" className="text-muted">
+                    {eur(y.dividendsEur)}
+                  </Td>
+                </Tr>
+              ))}
+            </tbody>
+          </TableScroll>
           <p className="text-muted mt-3 text-xs">
             Plusvalías realizadas con FIFO (como Hacienda). Los traspasos entre fondos cuentan aquí como venta, aunque
             fiscalmente no tributan.

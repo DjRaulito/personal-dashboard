@@ -12,6 +12,8 @@ import { CategoryOptions } from "./category-select";
 import { TransactionForm, type TransactionFormValues } from "./transaction-form";
 import { Select } from "@/components/kit/select";
 import { ask, settle } from "@/components/kit/feedback";
+import { TableScroll, THead, Td, Th } from "@/components/kit/table";
+import { useSort } from "@/components/kit/use-sort";
 
 export interface TableRow extends TransactionFormValues {
   accountName: string;
@@ -22,8 +24,16 @@ export interface TableRow extends TransactionFormValues {
 const dateFmt = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const shortDate = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", timeZone: "UTC" });
 
+// Columnas por las que se puede ordenar (las filas ya llegan de la más reciente a la más antigua)
+const SORT_COLUMNS = {
+  date: { value: (r: TableRow) => r.booked_on, descFirst: true },
+  concept: { value: (r: TableRow) => r.description.toLocaleLowerCase("es") },
+  category: { value: (r: TableRow) => r.categoryLabel?.toLocaleLowerCase("es") ?? null },
+  amount: { value: (r: TableRow) => r.amount_cents, descFirst: true },
+};
+
 export function TransactionsTable({
-  rows,
+  rows: data,
   accounts,
   categoryGroups,
   today,
@@ -33,6 +43,7 @@ export function TransactionsTable({
   categoryGroups: ReturnType<typeof categoryOptions>;
   today: string;
 }) {
+  const { sorted: rows, header } = useSort(data, SORT_COLUMNS, { id: "date", dir: "desc" });
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [editing, setEditing] = useState<string | null>(null);
   const [bulkCategory, setBulkCategory] = useState("");
@@ -138,42 +149,44 @@ export function TransactionsTable({
         )}
       </div>
 
-      <div className="relative overflow-x-auto">
-        <table role="grid" aria-multiselectable="true" className="w-full text-sm sm:min-w-[600px]">
-          <thead className="text-muted text-left">
-            <tr>
-              <th className="hidden py-2 pl-3 font-medium sm:table-cell">Fecha</th>
-              <th className="py-2 pl-3 font-medium sm:pl-0">Concepto</th>
-              <th className="hidden py-2 font-medium sm:table-cell">Categoría</th>
-              <th className="py-2 text-right font-medium">Importe</th>
-              <th className="py-2">
-                <span className="sr-only">Acciones</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r, i) => (
-              <Row
-                key={r.id}
-                row={r}
-                selected={selected.has(r.id)}
-                onSelect={(range) => select(i, range)}
-                editing={editing === r.id}
-                onEdit={() => setEditing(editing === r.id ? null : r.id)}
-                editor={
-                  <TransactionForm
-                    accounts={accounts}
-                    categoryGroups={categoryGroups}
-                    transaction={r}
-                    today={today}
-                    onDone={() => setEditing(null)}
-                  />
-                }
-              />
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <TableScroll tableProps={{ role: "grid", "aria-multiselectable": true }}>
+        <THead>
+          <Th hideBelow="sm" sort={header("date")}>
+            Fecha
+          </Th>
+          <Th sort={header("concept")}>Concepto</Th>
+          <Th hideBelow="sm" sort={header("category")}>
+            Categoría
+          </Th>
+          <Th align="right" sort={header("amount")}>
+            Importe
+          </Th>
+          <Th align="right">
+            <span className="sr-only">Acciones</span>
+          </Th>
+        </THead>
+        <tbody>
+          {rows.map((r, i) => (
+            <Row
+              key={r.id}
+              row={r}
+              selected={selected.has(r.id)}
+              onSelect={(range) => select(i, range)}
+              editing={editing === r.id}
+              onEdit={() => setEditing(editing === r.id ? null : r.id)}
+              editor={
+                <TransactionForm
+                  accounts={accounts}
+                  categoryGroups={categoryGroups}
+                  transaction={r}
+                  today={today}
+                  onDone={() => setEditing(null)}
+                />
+              }
+            />
+          ))}
+        </tbody>
+      </TableScroll>
     </div>
   );
 }
@@ -219,10 +232,10 @@ function Row({
           selected ? "bg-finance/12 shadow-[inset_3px_0_0_var(--color-finance)]" : "hover:bg-surface-2/60",
         )}
       >
-        <td className="text-muted hidden py-2.5 pl-3 whitespace-nowrap tabular-nums sm:table-cell">
+        <Td hideBelow="sm" className="text-muted whitespace-nowrap">
           {dateFmt.format(new Date(`${row.booked_on}T00:00:00Z`))}
-        </td>
-        <td className="max-w-0 py-2.5 pl-3 sm:max-w-xs sm:pl-0">
+        </Td>
+        <Td className="max-w-0 sm:max-w-xs">
           <span className="block truncate" title={row.description}>
             {row.description}
           </span>
@@ -234,20 +247,20 @@ function Row({
             <span className="sm:hidden">{row.categoryLabel ?? "Sin categoría"} · </span>
             {row.accountName}
           </span>
-        </td>
-        <td className="hidden py-2.5 sm:table-cell">
+        </Td>
+        <Td hideBelow="sm">
           {row.categoryLabel ? (
             <span className="bg-surface-2 rounded-full px-2.5 py-1 text-xs">{row.categoryLabel}</span>
           ) : (
             <span className="text-attention text-xs">Sin categoría</span>
           )}
-        </td>
-        <td className="py-2.5 text-right font-semibold whitespace-nowrap tabular-nums">
+        </Td>
+        <Td align="right" className="font-semibold">
           <span className={row.amount_cents > 0 ? "text-finance" : undefined}>
             {formatCents(row.amount_cents, row.currency, { signed: row.amount_cents > 0 })}
           </span>
-        </td>
-        <td className="py-2.5 pl-2 text-right whitespace-nowrap">
+        </Td>
+        <Td align="right" className="pl-2">
           <button
             type="button"
             onClick={onEdit}
@@ -261,7 +274,7 @@ function Row({
           >
             Crear regla
           </Link>
-        </td>
+        </Td>
       </tr>
       {editing && (
         <tr>

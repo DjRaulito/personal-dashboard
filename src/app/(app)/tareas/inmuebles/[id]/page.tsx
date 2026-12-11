@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { TableScroll, THead, Th, Tr, Td } from "@/components/kit/table";
 import { notFound } from "next/navigation";
 import { clsx } from "clsx";
 import { date, dateTime, eur, num, pct, tone, VERDICT_TONE } from "@/components/properties/format";
@@ -134,7 +135,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
       </Tile>
 
       <section aria-label="Veredicto" className="grid gap-3.5 lg:grid-cols-3">
-        <div className={clsx("rounded-tile text-ink p-6 lg:col-span-2", v.bg)}>
+        <div className={clsx("rounded-tile text-ink p-(--pad) lg:col-span-2", v.bg)}>
           <p className="text-sm font-semibold">Veredicto</p>
           <p className="font-display mt-2 text-3xl font-extrabold">{VERDICT_LABELS[ev.verdict]}</p>
           {b && ev.roiClass && (
@@ -247,60 +248,53 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
         <>
           <Tile>
             <TileTitle>Escenarios al precio de compra</TileTitle>
-            <div className="relative mt-4 overflow-x-auto">
-              <table className="w-full min-w-[520px] text-sm tabular-nums">
-                <caption className="sr-only">Números por escenario de alquiler</caption>
-                <thead className="text-muted">
-                  <tr>
-                    <th scope="col" className="py-2 text-left font-medium">
-                      &nbsp;
-                    </th>
+            <TableScroll minWidth={520} caption="Números por escenario de alquiler" className="mt-4">
+              <THead>
+                <Th>&nbsp;</Th>
+                {scenarios.map((s) => (
+                  <Th align="right" key={s.key}>
+                    {SCENARIO_LABELS[s.key]}
+                  </Th>
+                ))}
+              </THead>
+              <tbody>
+                {(
+                  [
+                    ["Alquiler mensual", (x: Analysis) => eur(x.rent) + (x.rentCapped ? " (tope)" : "")],
+                    ["ROI con apalancamiento", (x: Analysis) => pct(x.leveragedRoi)],
+                    ["ROI sin apalancamiento", (x: Analysis) => pct(x.unleveragedRoi)],
+                    ["Rentabilidad bruta", (x: Analysis) => pct(x.grossYield)],
+                    ["Rentabilidad neta", (x: Analysis) => pct(x.netYield)],
+                    ["Gastos operativos al año", (x: Analysis) => eur(x.opex.total)],
+                    ["Intereses del primer año", (x: Analysis) => eur(x.interestYear1)],
+                    ["Cash flow mensual", (x: Analysis) => eur(x.cashflowMonth, true)],
+                    ["Cash flow anual", (x: Analysis) => eur(x.cashflowYear, true)],
+                    ["Cash-on-cash", (x: Analysis) => pct(x.cashOnCash)],
+                  ] as const
+                ).map(([label, fmt]) => (
+                  <Tr key={label}>
+                    <Td rowHeader className="text-muted font-normal">
+                      {label}
+                    </Td>
                     {scenarios.map((s) => (
-                      <th key={s.key} scope="col" className="py-2 text-right font-medium">
-                        {SCENARIO_LABELS[s.key]}
-                      </th>
+                      <Td align="right" key={s.key}>
+                        {s.an ? fmt(s.an) : "—"}
+                      </Td>
                     ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {(
-                    [
-                      ["Alquiler mensual", (x: Analysis) => eur(x.rent) + (x.rentCapped ? " (tope)" : "")],
-                      ["ROI con apalancamiento", (x: Analysis) => pct(x.leveragedRoi)],
-                      ["ROI sin apalancamiento", (x: Analysis) => pct(x.unleveragedRoi)],
-                      ["Rentabilidad bruta", (x: Analysis) => pct(x.grossYield)],
-                      ["Rentabilidad neta", (x: Analysis) => pct(x.netYield)],
-                      ["Gastos operativos al año", (x: Analysis) => eur(x.opex.total)],
-                      ["Intereses del primer año", (x: Analysis) => eur(x.interestYear1)],
-                      ["Cash flow mensual", (x: Analysis) => eur(x.cashflowMonth, true)],
-                      ["Cash flow anual", (x: Analysis) => eur(x.cashflowYear, true)],
-                      ["Cash-on-cash", (x: Analysis) => pct(x.cashOnCash)],
-                    ] as const
-                  ).map(([label, fmt]) => (
-                    <tr key={label} className="border-border border-t">
-                      <th scope="row" className="text-muted py-2 text-left font-normal">
-                        {label}
-                      </th>
-                      {scenarios.map((s) => (
-                        <td key={s.key} className="py-2 text-right">
-                          {s.an ? fmt(s.an) : "—"}
-                        </td>
-                      ))}
-                    </tr>
+                  </Tr>
+                ))}
+                <Tr>
+                  <Td rowHeader className="text-muted font-normal">
+                    Cash flow mensual al {num(a.stress_interest_pct, 2)} %
+                  </Td>
+                  {scenarios.map((s) => (
+                    <Td align="right" key={s.key} className={clsx(tone(s.stressed?.cashflowMonth))}>
+                      {s.stressed ? eur(s.stressed.cashflowMonth, true) : "—"}
+                    </Td>
                   ))}
-                  <tr className="border-border border-t">
-                    <th scope="row" className="text-muted py-2 text-left font-normal">
-                      Cash flow mensual al {num(a.stress_interest_pct, 2)} %
-                    </th>
-                    {scenarios.map((s) => (
-                      <td key={s.key} className={clsx("py-2 text-right", tone(s.stressed?.cashflowMonth))}>
-                        {s.stressed ? eur(s.stressed.cashflowMonth, true) : "—"}
-                      </td>
-                    ))}
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+                </Tr>
+              </tbody>
+            </TableScroll>
             <p className="text-muted mt-3 text-xs">
               ROI con apalancamiento = (renta anual − intereses del primer año − gastos operativos) ÷ (entrada + ITP);
               la amortización del préstamo no cuenta como gasto. Clasifica la renta conservadora.
@@ -351,45 +345,34 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
                 {num(a.interest_pct, 2)} % fijo a {a.term_years} años, renta conservadora (supuestos editables). No da
                 por aprobada la hipoteca.
               </p>
-              <div className="relative mt-4 overflow-x-auto">
-                <table className="w-full text-sm tabular-nums">
-                  <caption className="sr-only">Comparación de financiación</caption>
-                  <thead className="text-muted">
-                    <tr>
-                      <th scope="col" className="py-2 text-left font-medium">
-                        &nbsp;
-                      </th>
-                      <th scope="col" className="py-2 text-right font-medium">
-                        {num(b.ltvPct)} %
-                      </th>
-                      <th scope="col" className="py-2 text-right font-medium">
-                        {num(a.ltv_alt_pct)} %
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(
-                      [
-                        ["Préstamo", (x: Analysis) => eur(x.loan)],
-                        ["Cuota mensual", (x: Analysis) => eur(x.payment)],
-                        ["Intereses del primer año", (x: Analysis) => eur(x.interestYear1)],
-                        ["Aportación", (x: Analysis) => eur(x.contribution)],
-                        ["Caja total", (x: Analysis) => eur(x.equity)],
-                        ["ROI con apalancamiento", (x: Analysis) => pct(x.leveragedRoi)],
-                        ["Cash flow mensual", (x: Analysis) => eur(x.cashflowMonth, true)],
-                      ] as const
-                    ).map(([label, fmt]) => (
-                      <tr key={label} className="border-border border-t">
-                        <th scope="row" className="text-muted py-2 text-left font-normal">
-                          {label}
-                        </th>
-                        <td className="py-2 text-right">{fmt(b)}</td>
-                        <td className="py-2 text-right">{alt ? fmt(alt) : "—"}</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <TableScroll caption="Comparación de financiación" className="mt-4">
+                <THead>
+                  <Th>&nbsp;</Th>
+                  <Th align="right">{num(b.ltvPct)} %</Th>
+                  <Th align="right">{num(a.ltv_alt_pct)} %</Th>
+                </THead>
+                <tbody>
+                  {(
+                    [
+                      ["Préstamo", (x: Analysis) => eur(x.loan)],
+                      ["Cuota mensual", (x: Analysis) => eur(x.payment)],
+                      ["Intereses del primer año", (x: Analysis) => eur(x.interestYear1)],
+                      ["Aportación", (x: Analysis) => eur(x.contribution)],
+                      ["Caja total", (x: Analysis) => eur(x.equity)],
+                      ["ROI con apalancamiento", (x: Analysis) => pct(x.leveragedRoi)],
+                      ["Cash flow mensual", (x: Analysis) => eur(x.cashflowMonth, true)],
+                    ] as const
+                  ).map(([label, fmt]) => (
+                    <Tr key={label}>
+                      <Td rowHeader className="text-muted font-normal">
+                        {label}
+                      </Td>
+                      <Td align="right">{fmt(b)}</Td>
+                      <Td align="right">{alt ? fmt(alt) : "—"}</Td>
+                    </Tr>
+                  ))}
+                </tbody>
+              </TableScroll>
             </Tile>
           </div>
 
@@ -442,43 +425,36 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
                 Informativa: no cuenta para clasificar. ROI total = ROI con apalancamiento + revalorización anual ÷
                 aportación.
               </p>
-              <div className="relative mt-4 overflow-x-auto">
-                <table className="w-full min-w-[420px] text-sm tabular-nums">
-                  <caption className="sr-only">Revalorización por escenario</caption>
-                  <thead className="text-muted">
-                    <tr>
-                      <th scope="col" className="py-2 text-left font-medium">
-                        &nbsp;
-                      </th>
+              <TableScroll minWidth={420} caption="Revalorización por escenario" className="mt-4">
+                <THead>
+                  <Th>&nbsp;</Th>
+                  {(["conservative", "base", "optimistic"] as const).map((k) => (
+                    <Th align="right" key={k}>
+                      {SCENARIO_LABELS[k]}
+                    </Th>
+                  ))}
+                </THead>
+                <tbody>
+                  {(
+                    [
+                      ["Al año", (x: { rate: number }) => pct(x.rate)],
+                      ["Importe al año", (x: { yearly: number }) => eur(x.yearly)],
+                      ["ROI total", (x: { totalRoi: number | null }) => pct(x.totalRoi)],
+                    ] as const
+                  ).map(([label, fmt]) => (
+                    <Tr key={label}>
+                      <Td rowHeader className="text-muted font-normal">
+                        {label}
+                      </Td>
                       {(["conservative", "base", "optimistic"] as const).map((k) => (
-                        <th key={k} scope="col" className="py-2 text-right font-medium">
-                          {SCENARIO_LABELS[k]}
-                        </th>
+                        <Td align="right" key={k}>
+                          {fmt(ev.appreciation![k])}
+                        </Td>
                       ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(
-                      [
-                        ["Al año", (x: { rate: number }) => pct(x.rate)],
-                        ["Importe al año", (x: { yearly: number }) => eur(x.yearly)],
-                        ["ROI total", (x: { totalRoi: number | null }) => pct(x.totalRoi)],
-                      ] as const
-                    ).map(([label, fmt]) => (
-                      <tr key={label} className="border-border border-t">
-                        <th scope="row" className="text-muted py-2 text-left font-normal">
-                          {label}
-                        </th>
-                        {(["conservative", "base", "optimistic"] as const).map((k) => (
-                          <td key={k} className="py-2 text-right">
-                            {fmt(ev.appreciation![k])}
-                          </td>
-                        ))}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </Tr>
+                  ))}
+                </tbody>
+              </TableScroll>
               <p className="text-muted mt-3 text-xs">
                 {l.data.appreciation?.source ?? "Sin datos de la zona: se usan los supuestos de Ajustes."}
               </p>

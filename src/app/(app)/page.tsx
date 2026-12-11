@@ -16,7 +16,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getTasks } from "@/lib/tasks/server";
 
 const tileLink =
-  "rounded-tile border-border bg-surface hover:border-border-strong flex flex-col border p-6 transition-[border-color,transform] duration-150 active:scale-[0.98] motion-reduce:active:scale-100";
+  "rounded-tile border-border bg-surface hover:border-border-strong flex flex-col border p-(--pad) transition-[border-color,transform] duration-150 active:scale-[0.98] motion-reduce:active:scale-100";
 
 function TileHead({ dot, children }: { dot: string; children: React.ReactNode }) {
   return (
@@ -89,7 +89,7 @@ export default async function Home() {
       <PageHeader title={firstName ? `Hola, ${firstName}` : "Hola"} subtitle={formatLongDate(now)} />
 
       <section aria-label="Resumen" className="grid gap-3.5 md:grid-cols-6">
-        <article className="rounded-tile border-border bg-surface flex flex-col border p-6 md:col-span-4 md:row-span-2">
+        <article className="rounded-tile border-border bg-surface flex flex-col border p-(--pad) md:col-span-4 md:row-span-2">
           <div className="mb-4">
             <TileHead dot="bg-content">Hoy y mañana</TileHead>
           </div>

@@ -62,7 +62,7 @@ export default async function InvestmentsSummaryPage({ searchParams }: { searchP
       <div className="grid gap-3.5 lg:grid-cols-4">
         <section
           aria-label="Valor de la cartera"
-          className="rounded-tile bg-surface border-border border p-6 lg:col-span-2 lg:row-span-2"
+          className="rounded-tile bg-surface border-border border p-(--pad) lg:col-span-2 lg:row-span-2"
         >
           <p className="text-muted text-sm">Valor de la cartera</p>
           <p className="font-display mt-2 text-5xl leading-none font-extrabold tabular-nums">{eur(value)}</p>

@@ -1,4 +1,5 @@
 import { clsx } from "clsx";
+import { TableScroll, THead, Th, Tr, Td } from "@/components/kit/table";
 import Link from "next/link";
 import { niceScale, toPercent } from "@/lib/finance/chart-scale";
 import { formatCents, formatCentsCompact } from "@/lib/finance/money";
@@ -165,7 +166,7 @@ export function CashflowChart({
           </span>
         ))}
       </div>
-      <DataTable
+      <ChartDataTable
         headers={["Mes", "Ingresos", "Gastos"]}
         rows={data.map((d) => [monthLong(d.month), formatCents(d.income, currency), formatCents(d.expense, currency)])}
       />
@@ -270,7 +271,7 @@ export function NetWorthChart({
         <span>{short(data[0].month)}</span>
         <span>{short(last.month)}</span>
       </div>
-      <DataTable
+      <ChartDataTable
         headers={[daily ? "Día" : "Mes", "Patrimonio"]}
         rows={data.map((d) => [long(d.month), formatCents(d.cents, currency)])}
       />
@@ -278,35 +279,39 @@ export function NetWorthChart({
   );
 }
 
-function DataTable({ headers, rows }: { headers: string[]; rows: string[][] }) {
+function ChartDataTable({ headers, rows }: { headers: string[]; rows: string[][] }) {
   return (
     <Disclosure
       className="mt-3 text-sm"
       summaryClassName="text-muted hover:text-text cursor-pointer select-none"
       summary={<>Ver datos</>}
     >
-      <table className="mt-2 w-full text-left">
-        <thead className="text-muted">
-          <tr>
-            {headers.map((h, i) => (
-              <th key={h} className={`py-1 font-medium ${i > 0 ? "text-right" : ""}`}>
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
+      <TableScroll className="mx-0 mt-2 px-0">
+        <THead>
+          {headers.map((h, i) => (
+            <Th key={h} align={i > 0 ? "right" : "left"}>
+              {h}
+            </Th>
+          ))}
+        </THead>
         <tbody>
           {rows.map((r) => (
-            <tr key={r[0]} className="border-border border-t">
-              {r.map((c, i) => (
-                <td key={i} className={`py-1 ${i > 0 ? "text-right tabular-nums" : "first-letter:uppercase"}`}>
-                  {c}
-                </td>
-              ))}
-            </tr>
+            <Tr key={r[0]}>
+              {r.map((c, i) =>
+                i === 0 ? (
+                  <Td key={i} rowHeader className="font-normal first-letter:uppercase">
+                    {c}
+                  </Td>
+                ) : (
+                  <Td key={i} align="right">
+                    {c}
+                  </Td>
+                ),
+              )}
+            </Tr>
           ))}
         </tbody>
-      </table>
+      </TableScroll>
     </Disclosure>
   );
 }
