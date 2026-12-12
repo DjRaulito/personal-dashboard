@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
+import { TableScroll, THead, Td, Th, Tr } from "@/components/kit/table";
+import { Fab } from "@/components/kit/fab";
 import { useRouter } from "next/navigation";
 import { clsx } from "clsx";
-import { ArrowDown, ArrowUp, Check, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Check, MoreHorizontal, Pencil, Plus, Trash2, X } from "lucide-react";
 import { deleteAsset, deleteOperation, updateOperation } from "@/app/(app)/inversiones/actions";
 import { closeSheet, Sheet } from "@/components/sheet";
 import { buttonClass, EmptyState, inputClass } from "@/components/ui";
@@ -25,7 +27,6 @@ import { ask, settle } from "@/components/kit/feedback";
 import { DateInput } from "@/components/kit/date-input";
 import { Menu } from "@/components/kit/menu";
 import { Segmented } from "@/components/kit/segmented";
-import { Select } from "@/components/kit/select";
 
 const eur = (v: number, signed = false) =>
   `${signed && v > 0 ? "+" : ""}${v.toLocaleString("es-ES", { style: "currency", currency: "EUR" })}`.replace("-", "−");
@@ -96,19 +97,6 @@ export function PositionsBoard({
     remember({ sorts: all });
   };
   const pnlLabel = tab === "closed" ? "Resultado" : mode === "day" ? "B/P diario" : "B/P abierto";
-  const sortOptions: { value: BoardSortKey; label: string }[] =
-    tab === "open"
-      ? [
-          { value: "pnl", label: `${pnlLabel} (€)` },
-          { value: "pnlPct", label: `${pnlLabel} (%)` },
-          { value: "value", label: "Valor" },
-          { value: "name", label: "Nombre" },
-        ]
-      : [
-          { value: "closedOn", label: "Fecha de cierre" },
-          { value: "pnl", label: "Resultado (€)" },
-          { value: "name", label: "Nombre" },
-        ];
   const list = sortBoard(tab === "open" ? open : closed, sort.key, sort.dir, mode);
   const current = assets.find((a) => a.id === selected) ?? null;
   const summary = boardSummary(assets);
@@ -174,40 +162,10 @@ export function PositionsBoard({
             ]}
           />
         )}
-        <div className="flex items-center gap-1.5">
-          <Select
-            aria-label="Ordenar por"
-            value={sort.key}
-            onValueChange={(v) => changeSort({ key: v as BoardSortKey, dir: v === "name" ? "asc" : "desc" })}
-            options={sortOptions}
-            className={clsx(inputClass, "h-9 w-auto py-0 text-sm")}
-          />
-          <button
-            type="button"
-            onClick={() => changeSort({ ...sort, dir: sort.dir === "asc" ? "desc" : "asc" })}
-            aria-label={
-              sort.dir === "asc" ? "Orden ascendente; cambiar a descendente" : "Orden descendente; cambiar a ascendente"
-            }
-            className="hover:bg-surface-2 border-border flex h-9 w-9 shrink-0 items-center justify-center rounded-full border"
-          >
-            {sort.dir === "asc" ? (
-              <ArrowUp aria-hidden="true" className="h-4 w-4" />
-            ) : (
-              <ArrowDown aria-hidden="true" className="h-4 w-4" />
-            )}
-          </button>
-        </div>
-        {/* En escritorio, arriba a la derecha de la lista; en móvil, botón fijo abajo */}
-        <button
-          type="button"
-          onClick={() => setDialog({ kind: "trade", mode: { kind: "new" } })}
-          className={clsx(
-            buttonClass.primary,
-            "fixed right-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 shadow-lg md:static md:ml-auto md:shadow-none",
-          )}
-        >
+        {/* En escritorio, arriba a la derecha de la lista; en móvil, botón flotante abajo */}
+        <Fab onClick={() => setDialog({ kind: "trade", mode: { kind: "new" } })} className="md:ml-auto">
           <Plus aria-hidden="true" className="h-4 w-4" /> Nueva compra
-        </button>
+        </Fab>
       </div>
 
       {notice && (
@@ -221,11 +179,22 @@ export function PositionsBoard({
           {tab === "open" ? "No tienes posiciones abiertas." : "Aún no has cerrado ninguna posición."}
         </EmptyState>
       ) : (
-        <ul className="mt-3 flex flex-col">
-          {list.map((a) => (
-            <PositionRow key={a.id} asset={a} mode={mode} onOpen={() => setSelected(a.id)} actions={actions(a)} />
-          ))}
-        </ul>
+        <PositionsTable
+          tab={tab}
+          list={list}
+          mode={mode}
+          pnlLabel={pnlLabel}
+          sort={sort}
+          onSort={(key) =>
+            changeSort(
+              key === sort.key
+                ? { key, dir: sort.dir === "asc" ? "desc" : "asc" }
+                : { key, dir: key === "name" ? "asc" : "desc" },
+            )
+          }
+          onOpen={(a) => setSelected(a.id)}
+          actions={actions}
+        />
       )}
 
       {current && !dialog && (
@@ -282,65 +251,130 @@ export function PositionsBoard({
 
 type Actions = Record<"buy" | "sell" | "close" | "operation" | "edit" | "remove", () => void>;
 
-function PositionRow({
-  asset: a,
+/**
+ * Tabla de posiciones: se ordena tocando el título de cualquier columna (otra vez invierte).
+ * En el móvil quedan nombre, B/P y %; el valor va bajo el nombre.
+ */
+function PositionsTable({
+  tab,
+  list,
   mode,
+  pnlLabel,
+  sort,
+  onSort,
   onOpen,
   actions,
 }: {
-  asset: BoardAsset;
+  tab: Tab;
+  list: BoardAsset[];
   mode: PnlMode;
-  onOpen: () => void;
-  actions: Actions;
+  pnlLabel: string;
+  sort: Sort;
+  onSort: (key: BoardSortKey) => void;
+  onOpen: (a: BoardAsset) => void;
+  actions: (a: BoardAsset) => Actions;
 }) {
-  // Abiertas: B/P del día o desde la compra; cerradas: resultado final
-  const pnl = assetPnl(a, mode);
+  const th = (key: BoardSortKey) => ({
+    dir: sort.key === key ? sort.dir : (false as const),
+    onClick: () => onSort(key),
+  });
+  const open = tab === "open";
   return (
-    <li className="border-border flex items-center gap-1 border-t first:border-t-0">
-      <button
-        type="button"
-        onClick={onOpen}
-        className="hover:bg-surface-2 rounded-inner flex min-w-0 flex-1 flex-col gap-1 px-2 py-3 text-left"
-      >
-        <span className="flex items-baseline gap-3">
-          <span className="line-clamp-2 leading-snug font-semibold">{a.name}</span>
-          <span className="ml-auto shrink-0 text-right font-semibold tabular-nums">
-            {a.open
-              ? a.lastPrice == null
-                ? "—"
-                : `${num(a.lastPrice, 3)} ${a.currency === "EUR" ? "€" : a.currency}`
-              : ""}
-          </span>
-        </span>
-        <span className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-          <span className="text-muted text-xs whitespace-nowrap tabular-nums">
-            {a.open ? (
-              <>
-                {num(a.quantity)} @ {num(a.avgCostEur, 3)} €
-                <span className="hidden sm:inline"> · valor {eur(a.valueEur)}</span>
-              </>
-            ) : a.closedOn ? (
-              `Cerrada el ${day(a.closedOn)}`
-            ) : (
-              "Cerrada"
-            )}
-          </span>
-          <span
-            className={clsx(
-              "ml-auto shrink-0 text-right text-sm whitespace-nowrap tabular-nums",
-              pnl.eur == null ? "text-muted" : trendClass(pnl.eur),
-            )}
-          >
-            {pnl.eur == null ? "Sin dato de ayer" : eur(pnl.eur, true)}
-            {pnl.eur != null && pnl.pct != null && ` (${pct(pnl.pct)})`}
-          </span>
-        </span>
-      </button>
-      {/* En móvil las acciones están en el panel de la posición: así la fila gana ancho */}
-      <span className="hidden sm:block">
-        <RowMenu asset={a} actions={actions} />
-      </span>
-    </li>
+    <TableScroll className="mt-3" caption={open ? "Posiciones en cartera" : "Posiciones cerradas"}>
+      <THead>
+        <Th sort={th("name")}>Posición</Th>
+        {open ? (
+          <>
+            <Th align="right" hideBelow="sm">
+              Precio
+            </Th>
+            <Th align="right" hideBelow="sm" sort={th("value")}>
+              Valor
+            </Th>
+            <Th align="right" sort={th("pnl")} short="B/P">
+              {pnlLabel}
+            </Th>
+            <Th align="right" sort={th("pnlPct")}>
+              %
+            </Th>
+          </>
+        ) : (
+          <>
+            <Th align="right" hideBelow="sm" sort={th("closedOn")}>
+              Cierre
+            </Th>
+            <Th align="right" sort={th("pnl")}>
+              Resultado
+            </Th>
+          </>
+        )}
+        <Th hideBelow="sm" className="w-10">
+          <span className="sr-only">Acciones</span>
+        </Th>
+      </THead>
+      <tbody>
+        {list.map((a) => {
+          const pnl = assetPnl(a, mode);
+          const tone = pnl.eur == null ? "text-muted" : trendClass(pnl.eur);
+          return (
+            <Tr key={a.id} onClick={() => onOpen(a)}>
+              <Td rowHeader className="max-w-0 min-w-[6.5rem] sm:min-w-56">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpen(a);
+                  }}
+                  className="line-clamp-2 text-left leading-snug font-semibold"
+                >
+                  {a.name}
+                </button>
+                <span className="text-muted block text-xs font-normal whitespace-nowrap tabular-nums">
+                  {open ? (
+                    <>
+                      <span className="sm:hidden">{eur(a.valueEur)}</span>
+                      <span className="hidden sm:inline">
+                        {num(a.quantity)} @ {num(a.avgCostEur, 3)} €
+                      </span>
+                    </>
+                  ) : a.closedOn ? (
+                    <span className="sm:hidden">{day(a.closedOn)}</span>
+                  ) : null}
+                </span>
+              </Td>
+              {open ? (
+                <>
+                  <Td align="right" hideBelow="sm">
+                    {a.lastPrice == null ? "—" : `${num(a.lastPrice, 3)} ${a.currency === "EUR" ? "€" : a.currency}`}
+                  </Td>
+                  <Td align="right" hideBelow="sm">
+                    {eur(a.valueEur)}
+                  </Td>
+                  <Td align="right" className={clsx("font-semibold", tone)}>
+                    {pnl.eur == null ? "Sin dato" : eur(pnl.eur, true)}
+                  </Td>
+                  <Td align="right" className={tone}>
+                    {pct(pnl.pct)}
+                  </Td>
+                </>
+              ) : (
+                <>
+                  <Td align="right" hideBelow="sm" className="text-muted">
+                    {a.closedOn ? day(a.closedOn) : "—"}
+                  </Td>
+                  <Td align="right" className={clsx("font-semibold", tone)}>
+                    {pnl.eur == null ? "—" : eur(pnl.eur, true)}
+                  </Td>
+                </>
+              )}
+              <Td hideBelow="sm" className="py-0" onClick={(e) => e.stopPropagation()}>
+                <RowMenu asset={a} actions={actions(a)} />
+              </Td>
+            </Tr>
+          );
+        })}
+      </tbody>
+    </TableScroll>
   );
 }
 
