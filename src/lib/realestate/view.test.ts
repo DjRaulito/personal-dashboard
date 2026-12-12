@@ -93,6 +93,19 @@ describe("lista de inmuebles", () => {
     expect(filterListings(seen, parseFilters({ sinver: "1" })).map((l) => l.id)).toEqual(["pendiente"]);
   });
 
+  it("filtra los favoritos", () => {
+    const favs = evaluateListings(
+      [record({ id: "fav", favorite: true }), record({ id: "otro" }), record({ id: "viejo", favorite: undefined })].map(
+        toListing,
+      ),
+      new Map(),
+      DEFAULT_SETTINGS,
+      NOW,
+    );
+    expect(favs.map((l) => l.favorite)).toEqual([true, false, false]);
+    expect(filterListings(favs, parseFilters({ favoritos: "1" })).map((l) => l.id)).toEqual(["fav"]);
+  });
+
   it("ordena por cualquier columna y deja sin dato al final", () => {
     const ids = (orden: string, dir?: string) => sortListings(list, parseSort({ orden, dir })).map((l) => l.id);
     expect(ids("precio")[ids("precio").length - 1]).toBe("caro");

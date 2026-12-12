@@ -1231,6 +1231,7 @@ export type Database = {
           created_at: string;
           data: Json;
           discard_reason: string;
+          favorite: boolean;
           first_price_cents: number;
           first_seen_at: string;
           id: string;
@@ -1257,6 +1258,7 @@ export type Database = {
           created_at?: string;
           data?: Json;
           discard_reason?: string;
+          favorite?: boolean;
           first_price_cents: number;
           first_seen_at?: string;
           id?: string;
@@ -1283,6 +1285,7 @@ export type Database = {
           created_at?: string;
           data?: Json;
           discard_reason?: string;
+          favorite?: boolean;
           first_price_cents?: number;
           first_seen_at?: string;
           id?: string;

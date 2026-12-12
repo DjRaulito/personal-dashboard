@@ -3,7 +3,12 @@ import { TableScroll, THead, Th, Tr, Td } from "@/components/kit/table";
 import { notFound } from "next/navigation";
 import { clsx } from "clsx";
 import { date, dateTime, eur, num, pct, tone, VERDICT_TONE } from "@/components/properties/format";
-import { DeleteListingButton, NotesForm, StatusSelect } from "@/components/properties/listing-controls";
+import {
+  DeleteListingButton,
+  NotesForm,
+  DecisionPicker,
+  FavoriteToggle,
+} from "@/components/properties/listing-controls";
 import { MarkListingSeen } from "@/components/properties/mark-seen";
 import { ListingReadToggle } from "@/components/tasks/read-toggle";
 import { BackLink, Tile, TileTitle } from "@/components/ui";
@@ -204,12 +209,17 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
       <div className="grid gap-3.5 lg:grid-cols-3">
         <Tile className="lg:col-span-2">
           <TileTitle>Tu decisión</TileTitle>
-          <div className="mt-4 grid gap-4 sm:grid-cols-[14rem_1fr]">
+          <div className="mt-4 grid gap-5 md:grid-cols-[minmax(0,22rem)_1fr]">
             <div className="flex flex-col items-start gap-3">
-              <StatusSelect id={l.id} status={l.status} />
-              <ListingReadToggle id={l.id} />
+              <div className="w-full">
+                <DecisionPicker id={l.id} status={l.status} discardReason={l.discardReason} />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <FavoriteToggle id={l.id} favorite={l.favorite} withLabel />
+                <ListingReadToggle id={l.id} />
+              </div>
             </div>
-            <NotesForm id={l.id} notes={l.userNotes} discardReason={l.discardReason} />
+            <NotesForm id={l.id} notes={l.userNotes} />
           </div>
         </Tile>
         <Tile>

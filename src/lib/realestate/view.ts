@@ -44,6 +44,7 @@ export interface ListingRecord {
   last_checked_at: string;
   removed_at: string | null;
   seen_at: string | null;
+  favorite?: boolean;
 }
 
 export interface Listing {
@@ -66,6 +67,7 @@ export interface Listing {
   lastCheckedAt: string;
   /** Ya abierto o marcado como leído */
   seen: boolean;
+  favorite: boolean;
 }
 
 const oneOf = <T extends string>(values: readonly T[], v: string, fallback: T): T =>
@@ -91,6 +93,7 @@ export function toListing(r: ListingRecord): Listing {
     firstSeenAt: r.first_seen_at,
     lastCheckedAt: r.last_checked_at,
     seen: r.seen_at != null,
+    favorite: r.favorite === true,
   };
 }
 
@@ -183,6 +186,7 @@ export interface ListingFilters {
   municipality: string;
   onlyMeeting: boolean;
   onlyUnseen: boolean;
+  onlyFavorites: boolean;
 }
 
 export function parseFilters(sp: {
@@ -190,6 +194,7 @@ export function parseFilters(sp: {
   municipio?: string;
   cumple?: string;
   sinver?: string;
+  favoritos?: string;
 }): ListingFilters {
   const status = sp.estado ?? "activos";
   return {
@@ -197,6 +202,7 @@ export function parseFilters(sp: {
     municipality: (sp.municipio ?? "").slice(0, 80),
     onlyMeeting: sp.cumple === "1",
     onlyUnseen: sp.sinver === "1",
+    onlyFavorites: sp.favoritos === "1",
   };
 }
 
@@ -206,7 +212,8 @@ export function filterListings(list: EvaluatedListing[], f: ListingFilters): Eva
       (f.status === "todos" || (f.status === "activos" ? live(l) : l.status === f.status)) &&
       (!f.municipality || l.municipality === f.municipality) &&
       (!f.onlyMeeting || l.ev.meetsCriteria) &&
-      (!f.onlyUnseen || isUnseen(l)),
+      (!f.onlyUnseen || isUnseen(l)) &&
+      (!f.onlyFavorites || l.favorite),
   );
 }
 
