@@ -60,6 +60,7 @@ Radios: bloques `26px`, elementos internos `16px`, botones y pestañas en cápsu
     - Tablas especiales (selección múltiple, pesos editables, matrices): `TableScroll` + `THead`/`Th` + `Tr`/`Td` (`rowHeader` en la primera columna) + `TFoot`. Para ordenarlas a mano, `useSort` (`kit/use-sort.ts`).
     - `TableScroll` sale hasta el borde del bloque en el móvil y se desliza de lado dentro de él; la página nunca se desplaza en horizontal.
   - Buscador global: ⌘K / Ctrl+K o «Buscar» en «Más» (móvil). Las páginas están en `src/lib/command-pages.ts`.
+  - `Fab` (`kit/fab.tsx`): acción principal de una pantalla. En escritorio va en su sitio; en el móvil flota encima de la barra. Se pinta en `<body>`, porque dentro de un bloque de cristal (`backdrop-filter`) un `fixed` se coloca respecto al bloque. No poner `fixed` a mano dentro de bloques.
   - `Menu`: menú de acciones o enlaces (teclado y lector de pantalla incluidos). No hacer menús a mano con `useState` y clics fuera.
   - `Disclosure`: apartado plegable con flecha que gira y altura animada. No usar `<details>`.
   - `Checkbox`: casilla propia; en formularios envía `on` como la nativa. No usar `type="checkbox"`.
