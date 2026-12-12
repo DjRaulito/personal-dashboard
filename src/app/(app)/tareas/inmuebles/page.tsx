@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { clsx } from "clsx";
 import { date, dateTime, eur, num, pct, tone, VERDICT_TONE } from "@/components/properties/format";
-import { SortSelect } from "@/components/properties/listing-controls";
+import { QuickActions, SortSelect } from "@/components/properties/listing-controls";
+import { Star } from "lucide-react";
 import { MarkAllSeenButton } from "@/components/tasks/mark-all-seen";
 import { UnreadBadge, UnreadFilter, unreadCard, unreadTitle } from "@/components/tasks/read-state";
 import { buttonClass, EmptyState, inputClass, Tile, TileTitle } from "@/components/ui";
@@ -38,6 +39,7 @@ type SearchParams = {
   municipio?: string;
   cumple?: string;
   sinver?: string;
+  favoritos?: string;
   vista?: string;
   orden?: string;
   dir?: string;
@@ -63,6 +65,7 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
   const summary = summarize(all, data.runs);
   const table = sp.vista === "tabla";
   const unread = all.filter(isUnseen).length;
+  const favorites = all.filter((l) => l.favorite).length;
   const sortOptions = (CARD_SORTS.includes(sort.key) ? CARD_SORTS : [sort.key, ...CARD_SORTS]).map((k) => ({
     value: k,
     label: SORTS[k].label,
@@ -244,6 +247,15 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
               />
               Solo sin leer
             </label>
+            <label className="flex items-center gap-2 py-1 text-sm sm:py-2.5">
+              <Checkbox
+                name="favoritos"
+                value="1"
+                defaultChecked={filters.onlyFavorites}
+                className="accent-finance h-4 w-4"
+              />
+              Solo favoritos
+            </label>
             <button type="submit" className={clsx(buttonClass.secondary, "col-span-2 sm:col-auto")}>
               Filtrar
             </button>
@@ -254,6 +266,21 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
               active={filters.onlyUnseen}
               href={pageHref(sp, { sinver: filters.onlyUnseen ? undefined : "1" })}
             />
+            {favorites > 0 && (
+              <Link
+                href={pageHref(sp, { favoritos: filters.onlyFavorites ? undefined : "1" })}
+                aria-pressed={filters.onlyFavorites}
+                className={clsx(
+                  "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors",
+                  filters.onlyFavorites
+                    ? "bg-selected text-on-selected"
+                    : "bg-surface-2 text-attention hover:text-text",
+                )}
+              >
+                <Star aria-hidden="true" className="h-3.5 w-3.5" fill="currentColor" />
+                {favorites} {favorites === 1 ? "favorito" : "favoritos"}
+              </Link>
+            )}
             <nav aria-label="Vista" className="bg-surface-2 flex rounded-full p-1">
               {(["tarjetas", "tabla"] as const).map((v) => (
                 <Link
@@ -280,7 +307,11 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
       {list.length === 0 ? (
         <Tile>
           <EmptyState>
-            {filters.onlyUnseen && unread === 0 ? "Ya has leído todos los pisos." : "Ningún piso con estos filtros."}
+            {filters.onlyUnseen && unread === 0
+              ? "Ya has leído todos los pisos."
+              : filters.onlyFavorites && favorites === 0
+                ? "Aún no tienes favoritos: toca la estrella de un piso."
+                : "Ningún piso con estos filtros."}
           </EmptyState>
         </Tile>
       ) : table ? (
@@ -330,9 +361,6 @@ function Badges({ l }: { l: EvaluatedListing }) {
       )}
       {l.listingState === "retirado" && (
         <span className="bg-surface-2 text-muted rounded-full px-2.5 py-0.5">Retirado</span>
-      )}
-      {l.status !== "nuevo" && (
-        <span className="bg-surface-2 text-muted rounded-full px-2.5 py-0.5">{STATUS_LABELS[l.status]}</span>
       )}
       {l.confidence === "baja" && (
         <span className="bg-surface-2 text-attention rounded-full px-2.5 py-0.5">Confianza baja</span>
@@ -384,76 +412,89 @@ function ListingCard({
     },
   ];
   return (
-    <Link
-      href={`${PAGE}/${l.id}`}
+    <article
       className={clsx(
-        "rounded-tile bg-surface focus-visible:outline-content flex h-full min-w-0 flex-col gap-3 border p-(--pad) transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:hover:translate-y-0 sm:gap-4",
+        "rounded-tile bg-surface flex h-full min-w-0 flex-col border transition-transform duration-200 hover:-translate-y-1 motion-reduce:hover:translate-y-0",
         unreadCard(unseen),
         (l.status === "descartado" || l.listingState === "retirado") && "opacity-60",
       )}
     >
-      <div className="flex items-start gap-3 sm:gap-4">
-        <div className="bg-surface-2 rounded-inner relative flex h-12 w-12 shrink-0 flex-col items-center justify-center sm:h-14 sm:w-14">
-          {unseen && (
-            <span
-              aria-hidden
-              className="bg-content ring-surface absolute -top-1 -right-1 h-3 w-3 rounded-full ring-2"
-            />
-          )}
-          <span className="font-display text-lg leading-none font-extrabold tabular-nums sm:text-xl">
-            {l.ev.score.total}
-          </span>
-          <span className="text-muted text-[10px]">#{rank}</span>
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className={clsx("truncate", unreadTitle(unseen))}>{placeOf(l)}</p>
-          <p className="text-muted truncate text-sm">
-            {[l.sqm && `${num(l.sqm)} m²`, l.rooms != null && `${l.rooms} hab.`, l.source].filter(Boolean).join(" · ")}
-          </p>
-        </div>
-        <div className="shrink-0 text-right">
-          <p className="font-display text-lg font-extrabold whitespace-nowrap tabular-nums sm:text-xl">
-            {eur(l.price)}
-          </p>
-          {target && <p className="text-muted text-xs tabular-nums">objetivo {eur(target)}</p>}
-          {l.sqm && <p className="text-muted text-xs tabular-nums">{eur(l.price / l.sqm)}/m²</p>}
-        </div>
-      </div>
-      <Badges l={l} />
-      <dl className="grid grid-cols-4 gap-1.5 sm:gap-2">
-        {stats.map((s) => (
-          <div key={s.label} className="bg-surface-2 rounded-inner min-w-0 px-2 py-1.5 sm:px-3 sm:py-2">
-            <dt className="text-muted truncate text-[11px] sm:text-xs">
-              <span className="sm:hidden">{s.short}</span>
-              <span className="hidden sm:inline">{s.label}</span>
-            </dt>
-            <dd
-              className={clsx(
-                "mt-0.5 truncate text-[13px] font-semibold whitespace-nowrap tabular-nums sm:text-sm",
-                s.className,
-              )}
-            >
-              {s.value}
-            </dd>
+      <Link
+        href={`${PAGE}/${l.id}`}
+        className="rounded-tile focus-visible:outline-content flex flex-1 flex-col gap-3 p-(--pad) pb-2 focus-visible:outline-2 focus-visible:outline-offset-2 sm:gap-4 sm:pb-3"
+      >
+        <div className="flex items-start gap-3 sm:gap-4">
+          <div className="bg-surface-2 rounded-inner relative flex h-12 w-12 shrink-0 flex-col items-center justify-center sm:h-14 sm:w-14">
+            {unseen && (
+              <span
+                aria-hidden
+                className="bg-content ring-surface absolute -top-1 -right-1 h-3 w-3 rounded-full ring-2"
+              />
+            )}
+            <span className="font-display text-lg leading-none font-extrabold tabular-nums sm:text-xl">
+              {l.ev.score.total}
+            </span>
+            <span className="text-muted text-[10px]">#{rank}</span>
           </div>
-        ))}
-      </dl>
-      {l.ev.discountNeeded != null && l.ev.discountNeeded > 0 && l.ev.maxPrice && (
-        <p className="text-muted text-xs tabular-nums">
-          Precio máximo {eur(l.ev.maxPrice.max)}: falta una rebaja de {eur(l.ev.discountNeeded)} (
-          {pct(l.ev.discountNeeded / l.price, 0)}).
+          <div className="min-w-0 flex-1">
+            <p className={clsx("truncate", unreadTitle(unseen))}>{placeOf(l)}</p>
+            <p className="text-muted truncate text-sm">
+              {[l.sqm && `${num(l.sqm)} m²`, l.rooms != null && `${l.rooms} hab.`, l.source]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          </div>
+          <div className="shrink-0 text-right">
+            <p className="font-display text-lg font-extrabold whitespace-nowrap tabular-nums sm:text-xl">
+              {eur(l.price)}
+            </p>
+            {target && <p className="text-muted text-xs tabular-nums">objetivo {eur(target)}</p>}
+            {l.sqm && <p className="text-muted text-xs tabular-nums">{eur(l.price / l.sqm)}/m²</p>}
+          </div>
+        </div>
+        <Badges l={l} />
+        <dl className="grid grid-cols-4 gap-1.5 sm:gap-2">
+          {stats.map((s) => (
+            <div key={s.label} className="bg-surface-2 rounded-inner min-w-0 px-2 py-1.5 sm:px-3 sm:py-2">
+              <dt className="text-muted truncate text-[11px] sm:text-xs">
+                <span className="sm:hidden">{s.short}</span>
+                <span className="hidden sm:inline">{s.label}</span>
+              </dt>
+              <dd
+                className={clsx(
+                  "mt-0.5 truncate text-[13px] font-semibold whitespace-nowrap tabular-nums sm:text-sm",
+                  s.className,
+                )}
+              >
+                {s.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        {l.ev.discountNeeded != null && l.ev.discountNeeded > 0 && l.ev.maxPrice && (
+          <p className="text-muted text-xs tabular-nums">
+            Precio máximo {eur(l.ev.maxPrice.max)}: falta una rebaja de {eur(l.ev.discountNeeded)} (
+            {pct(l.ev.discountNeeded / l.price, 0)}).
+          </p>
+        )}
+        <p className="text-muted mt-auto text-xs">
+          <span className="sm:hidden">
+            Renta cons.{b ? ` ${eur(b.rent)}/mes` : " —"} · caja {eur(b?.equity)} · desde el {date(l.firstSeenAt)}
+          </span>
+          <span className="hidden sm:inline">
+            Renta conservadora{b ? ` ${eur(b.rent)}/mes` : ""} · caja total {eur(b?.equity)} · visto por primera vez el{" "}
+            {date(l.firstSeenAt)}
+          </span>
         </p>
-      )}
-      <p className="text-muted mt-auto text-xs">
-        <span className="sm:hidden">
-          Renta cons.{b ? ` ${eur(b.rent)}/mes` : " —"} · caja {eur(b?.equity)} · desde el {date(l.firstSeenAt)}
+      </Link>
+      <div className="border-border mx-(--pad) flex items-center justify-between gap-2 border-t py-1.5">
+        <span className="text-muted truncate text-xs">
+          {l.status === "nuevo" ? "Sin decidir" : STATUS_LABELS[l.status]}
+          {l.status === "descartado" && l.discardReason ? ` · ${l.discardReason}` : ""}
         </span>
-        <span className="hidden sm:inline">
-          Renta conservadora{b ? ` ${eur(b.rent)}/mes` : ""} · caja total {eur(b?.equity)} · visto por primera vez el{" "}
-          {date(l.firstSeenAt)}
-        </span>
-      </p>
-    </Link>
+        <QuickActions id={l.id} status={l.status} favorite={l.favorite} />
+      </div>
+    </article>
   );
 }
 
@@ -470,6 +511,7 @@ function ListingTable({
   const head: [string, SortKey | null][] = [
     ["#", null],
     ["Zona", "zona"],
+    ["Acciones", null],
     ["Precio", "precio"],
     ["Objetivo", "objetivo"],
     ["Rebaja necesaria", "rebaja"],
@@ -503,7 +545,7 @@ function ListingTable({
             return (
               <Th
                 key={h}
-                align={i > 1 ? "right" : "left"}
+                align={i > 2 ? "right" : "left"}
                 sort={
                   key
                     ? {
@@ -543,6 +585,9 @@ function ListingTable({
                   <a href={l.url} target="_blank" rel="noreferrer" className="text-muted text-xs hover:underline">
                     {l.source || "anuncio"} ↗
                   </a>
+                </Td>
+                <Td className="py-1">
+                  <QuickActions id={l.id} status={l.status} favorite={l.favorite} />
                 </Td>
                 <Td align="right" className="font-semibold">
                   {eur(l.price)}

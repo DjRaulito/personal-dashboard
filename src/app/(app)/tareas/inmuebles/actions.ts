@@ -26,6 +26,23 @@ export async function setStatus(listingId: string, status: string) {
   revalidatePath(PAGE, "layout");
 }
 
+/** Favorito (estrella), desde la lista o la ficha. */
+export async function setListingFavorite(listingId: string, favorite: boolean) {
+  const supabase = await session();
+  await supabase.from("property_listings").update({ favorite }).eq("id", id.parse(listingId));
+  revalidatePath(PAGE, "layout");
+}
+
+/** Motivo del descarte (se guarda al elegirlo, sin botón). */
+export async function setDiscardReason(listingId: string, reason: string) {
+  const supabase = await session();
+  await supabase
+    .from("property_listings")
+    .update({ discard_reason: z.string().trim().max(300).parse(reason) })
+    .eq("id", id.parse(listingId));
+  revalidatePath(`${PAGE}/${listingId}`);
+}
+
 /** Abrir la ficha marca el anuncio como visto (no cambia su estado de decisión). */
 export async function markListingSeen(listingId: string) {
   const supabase = await session();
@@ -52,7 +69,6 @@ export async function setListingSeen(listingId: string, seen: boolean) {
 const notesSchema = z.object({
   id: z.uuid(),
   user_notes: z.string().trim().max(4000, "Máximo 4.000 caracteres").default(""),
-  discard_reason: z.string().trim().max(300, "Máximo 300 caracteres").default(""),
 });
 
 export async function saveNotes(_: FormState, formData: FormData): Promise<FormState> {
