@@ -6,8 +6,12 @@ import { Disclosure } from "@/components/kit/disclosure";
 
 const KEY = "prices-refreshed-at";
 
-/** Actualiza precios y tipos de cambio: sola si están desfasados (como mucho cada 6 h) o con el botón. */
-export function PriceRefresher({ stale }: { stale: boolean }) {
+/**
+ * Actualiza precios y tipos de cambio al abrir la página (como mucho cada 30 min; cada 6 h si
+ * no está desfasado nada y el mercado ya cerró) o con el botón. Así el precio de hoy no se
+ * queda en el de la primera visita del día.
+ */
+export function PriceRefresher({ stale, auto = true }: { stale: boolean; auto?: boolean }) {
   const router = useRouter();
   const [state, setState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [errors, setErrors] = useState<string[]>([]);
@@ -31,16 +35,23 @@ export function PriceRefresher({ stale }: { stale: boolean }) {
   }, [router]);
 
   useEffect(() => {
-    if (!stale || started.current) return;
+    if (!auto || started.current) return;
     started.current = true;
+    const hour = Number(
+      new Intl.DateTimeFormat("es-ES", { hour: "numeric", hourCycle: "h23", timeZone: "Europe/Madrid" }).format(
+        new Date(),
+      ),
+    );
+    // Entre las 9 y las 23 (bolsas europeas y de EE. UU. abiertas) se refresca a menudo
+    const minutes = stale || (hour >= 9 && hour < 23) ? 30 : 360;
     let recent = false;
     try {
-      recent = Date.now() - Number(localStorage.getItem(KEY) ?? 0) < 6 * 3600 * 1000;
+      recent = Date.now() - Number(localStorage.getItem(KEY) ?? 0) < minutes * 60 * 1000;
     } catch {
       // sin almacenamiento: actualizar igualmente
     }
     if (!recent) run();
-  }, [stale, run]);
+  }, [stale, auto, run]);
 
   return (
     <div role="status" className="text-muted flex flex-col gap-1 text-xs">
