@@ -24,6 +24,22 @@ export interface RefreshResult {
   errors: string[];
 }
 
+/** Código de Morningstar de un fondo que cotiza en Yahoo como «0P0001T8V7.F». */
+export function morningstarIdOf(a: { kind?: string | null; price_symbol: string | null }): string | null {
+  if (a.kind !== "fund" || !a.price_symbol) return null;
+  return /^(0P[0-9A-Z]{8})\.F$/.exec(a.price_symbol)?.[1] ?? null;
+}
+
+/** ¿Son la misma serie? Al menos 3 días en común y todos a menos de un 1 % (la misma clase del fondo). */
+export function sameSeries(
+  stored: { price_date: string; close: number | string }[],
+  fresh: { date: string; value: number }[],
+): boolean {
+  const byDate = new Map(fresh.map((p) => [p.date, p.value]));
+  const ratios = stored.filter((s) => byDate.has(s.price_date)).map((s) => Number(s.close) / byDate.get(s.price_date)!);
+  return ratios.length >= 3 && ratios.every((r) => Math.abs(r - 1) < 0.01);
+}
+
 /** Días que se vuelven a pedir antes del último precio guardado. */
 export const REFETCH_DAYS = 7;
 
@@ -132,7 +148,7 @@ export async function refreshMarketData(supabase: Supabase): Promise<RefreshResu
   const result: RefreshResult = { resolved: 0, prices: 0, fx: 0, rescaled: [], errors: [] };
 
   const [{ data: assets }, { data: ops }] = await Promise.all([
-    supabase.from("assets").select("id, name, isin, symbol, market, currency, price_source, price_symbol"),
+    supabase.from("assets").select("id, name, isin, symbol, market, kind, currency, price_source, price_symbol"),
     supabase
       .from("investment_operations")
       .select("asset_id, trade_date, type, quantity, price, is_split")
@@ -197,6 +213,39 @@ export async function refreshMarketData(supabase: Supabase): Promise<RefreshResu
         result.resolved++;
       } catch (e) {
         result.errors.push(`${a.name}: ${e instanceof Error ? e.message : "error"}`);
+      }
+    },
+  );
+
+  // 1b. Fondos con símbolo de Yahoo «0P….F»: ese código es el de Morningstar, que publica el
+  // valor liquidativo antes y sin huecos. Se cambia solo si los valores coinciden con los guardados.
+  await inBatches(
+    byPriority(assets.filter((a) => a.price_source === "yahoo" && held(a.id) && morningstarIdOf(a))),
+    4,
+    async (a) => {
+      if (late()) return;
+      try {
+        const id = morningstarIdOf(a)!;
+        const [{ points }, { data: stored }] = await Promise.all([
+          morningstarDailyCloses(id, addDays(today, -30), today),
+          supabase
+            .from("asset_prices")
+            .select("price_date, close")
+            .eq("asset_id", a.id)
+            .eq("source", "yahoo")
+            .gte("price_date", addDays(today, -30)),
+        ]);
+        if (!sameSeries(stored ?? [], points)) return;
+        await supabase
+          .from("assets")
+          .update({ price_symbol: `${MS_PREFIX}${id}` })
+          .eq("id", a.id);
+        // Se vuelve a descargar todo desde Morningstar en el paso 3
+        await supabase.from("asset_prices").delete().eq("asset_id", a.id).eq("source", "yahoo");
+        a.price_symbol = `${MS_PREFIX}${id}`;
+        result.resolved++;
+      } catch {
+        // Morningstar no responde: se sigue con Yahoo
       }
     },
   );
