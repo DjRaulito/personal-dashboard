@@ -19,7 +19,33 @@ export interface RefreshResult {
   resolved: number;
   prices: number;
   fx: number;
+  /** Activos cuyo histórico se ha vuelto a descargar porque Yahoo lo reajustó (splits) */
+  rescaled: string[];
   errors: string[];
+}
+
+/** Días que se vuelven a pedir antes del último precio guardado. */
+export const REFETCH_DAYS = 7;
+
+/**
+ * ¿Ha cambiado de escala el histórico? Compara los cierres guardados con los nuevos en los días
+ * que coinciden (sin el último guardado, que puede ser de media sesión). Un split o contrasplit
+ * hace que Yahoo reajuste todo el pasado: la mediana de las razones se aleja mucho de 1.
+ */
+export function historyRescaled(
+  stored: { price_date: string; close: number | string }[],
+  fresh: { price_date: string; close: number }[],
+  lastStored: string,
+): boolean {
+  const byDate = new Map(fresh.map((r) => [r.price_date, r.close]));
+  const ratios = stored
+    .filter((s) => s.price_date < lastStored && byDate.has(s.price_date))
+    .map((s) => Number(s.close) / byDate.get(s.price_date)!)
+    .filter((x) => Number.isFinite(x) && x > 0)
+    .sort((x, y) => x - y);
+  if (ratios.length === 0) return false;
+  const median = ratios[Math.floor(ratios.length / 2)];
+  return median > 1.4 || median < 1 / 1.4;
 }
 
 const fxCurrency = (c: string) => (c === "GBX" ? "GBP" : c);
@@ -103,7 +129,7 @@ export async function refreshMarketData(supabase: Supabase): Promise<RefreshResu
   // Margen antes del límite de 60 s de Vercel: lo que no dé tiempo se hace en la siguiente actualización
   const deadline = Date.now() + 45_000;
   const late = () => Date.now() > deadline;
-  const result: RefreshResult = { resolved: 0, prices: 0, fx: 0, errors: [] };
+  const result: RefreshResult = { resolved: 0, prices: 0, fx: 0, rescaled: [], errors: [] };
 
   const [{ data: assets }, { data: ops }] = await Promise.all([
     supabase.from("assets").select("id, name, isin, symbol, market, currency, price_source, price_symbol"),
@@ -223,28 +249,52 @@ export async function refreshMarketData(supabase: Supabase): Promise<RefreshResu
         .order("price_date", { ascending: false })
         .limit(1)
         .maybeSingle();
-      const from = last ? addDays(last.price_date, 1) : addDays(r.from, -7);
-      if (from > r.to) return;
+      // Posición cerrada con todos sus precios: nada que hacer
+      if (last && r.to < today && last.price_date >= r.to) return;
+      // Se vuelven a pedir los últimos días: el precio de hoy guardado a media sesión se corrige
+      // con el cierre, y así se ve si Yahoo ha reajustado el histórico (split o contrasplit)
+      const from = last ? addDays(last.price_date, -REFETCH_DAYS) : addDays(r.from, -7);
       try {
-        const { currency, points } = await dailyCloses(a.price_symbol!, from, r.to);
-        if (points.length === 0) return;
-        const factor = currencyFactor(currency, a.currency);
-        const rows = points.map((p) => {
-          let close = p.value * (factor ?? 1);
-          if (factor == null && currency) {
-            // Otra moneda: convertir con el cambio del día
-            const q = eurPer(currency, p.date);
-            const t = eurPer(a.currency, p.date);
-            close = q && t ? (p.value * q) / t : NaN;
+        const fetchRows = async (start: string) => {
+          const { currency, points } = await dailyCloses(a.price_symbol!, start, r.to);
+          const factor = currencyFactor(currency, a.currency);
+          return points
+            .map((p) => {
+              let close = p.value * (factor ?? 1);
+              if (factor == null && currency) {
+                // Otra moneda: convertir con el cambio del día
+                const q = eurPer(currency, p.date);
+                const t = eurPer(a.currency, p.date);
+                close = q && t ? (p.value * q) / t : NaN;
+              }
+              return { asset_id: a.id, price_date: p.date, close, source: "yahoo" };
+            })
+            .filter((row) => Number.isFinite(row.close) && row.close > 0);
+        };
+        let rows = await fetchRows(from);
+        if (rows.length === 0) return;
+        if (last) {
+          const { data: stored } = await supabase
+            .from("asset_prices")
+            .select("price_date, close")
+            .eq("asset_id", a.id)
+            .eq("source", "yahoo")
+            .gte("price_date", from);
+          if (historyRescaled(stored ?? [], rows, last.price_date)) {
+            // El histórico guardado está en otra escala: se descarga entero de nuevo
+            const full = await fetchRows(addDays(r.from, -7));
+            if (full.length) {
+              await supabase.from("asset_prices").delete().eq("asset_id", a.id).eq("source", "yahoo");
+              rows = full;
+              result.rescaled.push(a.name);
+            }
           }
-          return { asset_id: a.id, price_date: p.date, close, source: "yahoo" };
-        });
-        const valid = rows.filter((row) => Number.isFinite(row.close) && row.close > 0);
-        for (let i = 0; i < valid.length; i += 1000) {
-          const { error } = await supabase.from("asset_prices").upsert(valid.slice(i, i + 1000));
+        }
+        for (let i = 0; i < rows.length; i += 1000) {
+          const { error } = await supabase.from("asset_prices").upsert(rows.slice(i, i + 1000));
           if (error) throw error;
         }
-        result.prices += valid.length;
+        result.prices += rows.length;
       } catch (e) {
         result.errors.push(`${a.name}: ${e instanceof Error ? e.message : "error"}`);
       }

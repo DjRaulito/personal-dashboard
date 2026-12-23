@@ -104,7 +104,7 @@ export default async function NetWorthPage({ searchParams }: { searchParams: Pro
           {pf.operations.length > 0 && prices.stale && (
             <div className="flex flex-wrap items-center gap-3 text-sm">
               <span className="min-w-0 flex-1">Precios de las inversiones: {prices.label}.</span>
-              <PriceRefresher stale={false} />
+              <PriceRefresher stale={false} auto={false} />
             </div>
           )}
           {staleAccounts.map(({ a, f }) => (
