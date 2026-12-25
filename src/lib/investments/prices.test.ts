@@ -42,6 +42,37 @@ describe("respuesta de Yahoo", () => {
     });
   });
 
+  it("la última sesión sin cierre toma el precio de meta.regularMarketPrice", () => {
+    // 22, 23 y 24 de diciembre de 2026 a las 08:00 UTC; el 24 llega con el cierre vacío
+    const json = {
+      chart: {
+        result: [
+          {
+            meta: { currency: "EUR", regularMarketPrice: 3.98, regularMarketTime: 1798113600 },
+            timestamp: [1797926400, 1798012800, 1798099200],
+            indicators: { quote: [{ close: [4.0195, 4.01, null] }] },
+          },
+        ],
+      },
+    };
+    expect(parseChart(json).points.at(-1)).toEqual({ date: "2026-12-24", value: 3.98 });
+  });
+
+  it("no añade el precio en vivo si su sesión está fuera del rango pedido", () => {
+    const json = {
+      chart: {
+        result: [
+          {
+            meta: { currency: "EUR", regularMarketPrice: 3.98, regularMarketTime: 1798113600 },
+            timestamp: [1762329600, 1762416000],
+            indicators: { quote: [{ close: [10.5, 11] }] },
+          },
+        ],
+      },
+    };
+    expect(parseChart(json).points.map((p) => p.date)).toEqual(["2025-11-05", "2025-11-06"]);
+  });
+
   it("sin datos", () => {
     expect(parseChart({ chart: { result: null } }).points).toEqual([]);
   });
