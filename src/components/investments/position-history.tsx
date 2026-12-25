@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { clsx } from "clsx";
 import { HISTORY_RANGES, type HistoryRange, type HistoryResult } from "@/lib/investments/history";
 import { Segmented } from "@/components/kit/segmented";
+import { useChartScrub } from "@/components/kit/chart-scrub";
 
 const LABELS: Record<HistoryRange, string> = {
   "1D": "1D",
@@ -113,7 +114,7 @@ const num = (v: number) => v.toLocaleString("es-ES", { maximumFractionDigits: 4 
 
 /**
  * Línea del precio. Al tocarla o pasar el ratón muestra el precio de ese día (arriba, en la cabecera);
- * con el teclado, las flechas recorren los días.
+ * con el dedo se queda marcado al soltar. Con el teclado, las flechas recorren los días.
  */
 function Line({
   points,
@@ -128,7 +129,7 @@ function Line({
   active: number | null;
   onScrub: (index: number | null) => void;
 }) {
-  const box = useRef<HTMLDivElement>(null);
+  const { bind } = useChartScrub({ count: points.length, onChange: onScrub });
   if (points.length < 2) return <div className="h-32" aria-hidden="true" />;
   // Se dibujan como mucho ~250 puntos, pero al tocar se elige entre todos los días
   const step = Math.ceil(points.length / 250);
@@ -148,49 +149,14 @@ function Line({
   const last = points[n];
   const color = up ? "var(--finance)" : "var(--expense)";
 
-  const pick = (clientX: number) => {
-    const r = box.current?.getBoundingClientRect();
-    if (!r || r.width === 0) return;
-    const t = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
-    onScrub(Math.round(t * n));
-  };
-  const onKey = (e: React.KeyboardEvent) => {
-    const jump = e.shiftKey ? Math.max(1, Math.round(n / 20)) : 1;
-    const from = active ?? n;
-    if (e.key === "ArrowLeft") onScrub(Math.max(0, from - jump));
-    else if (e.key === "ArrowRight") onScrub(Math.min(n, from + jump));
-    else if (e.key === "Home") onScrub(0);
-    else if (e.key === "End") onScrub(n);
-    else if (e.key === "Escape") onScrub(null);
-    else return;
-    e.preventDefault();
-  };
-
   return (
     <figure>
       <div
-        ref={box}
-        role="slider"
-        tabIndex={0}
+        {...bind}
         aria-label="Precio por día"
-        aria-valuemin={0}
-        aria-valuemax={n}
         aria-valuenow={active ?? n}
         aria-valuetext={`${fmtDate(points[active ?? n].date)}: ${num(points[active ?? n].value)} ${currency}`}
         className="focus-visible:outline-finance relative h-32 w-full cursor-crosshair touch-pan-y rounded outline-offset-4 select-none"
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture?.(e.pointerId);
-          pick(e.clientX);
-        }}
-        onPointerMove={(e) => {
-          // Ratón: basta con pasar por encima; dedo o lápiz: mientras se arrastra
-          if (e.pointerType === "mouse" || e.buttons) pick(e.clientX);
-        }}
-        onPointerUp={(e) => e.pointerType !== "mouse" && onScrub(null)}
-        onPointerCancel={() => onScrub(null)}
-        onPointerLeave={(e) => e.pointerType === "mouse" && onScrub(null)}
-        onKeyDown={onKey}
-        onBlur={() => onScrub(null)}
       >
         <svg
           viewBox="0 0 100 100"

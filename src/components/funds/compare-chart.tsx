@@ -1,6 +1,7 @@
 import { niceScale, toPercent } from "@/lib/finance/chart-scale";
 import { formatCentsCompact } from "@/lib/finance/money";
 import { day, eur, month } from "./format";
+import { ChartScrub } from "@/components/kit/chart-scrub";
 
 export interface ComparePoint {
   date: string;
@@ -107,21 +108,18 @@ export function CompareChart({ points, showInvested }: { points: ComparePoint[];
             className="bg-finance border-surface absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2"
             style={{ left: "100%", top: `${y(last.value)}%` }}
           />
-          <ul className="absolute inset-0 flex">
-            {hover.map((p, i) => (
-              <li
-                key={p.date}
-                tabIndex={0}
-                aria-label={`${day(p.date)}: tu cartera ${eur(p.value)}${p.bench != null ? `, MSCI World ${eur(p.bench)}` : ""}${showInvested ? `, aportado ${eur(p.invested)}` : ""}`}
-                className="group relative flex-1 outline-none"
-              >
-                <span
-                  aria-hidden="true"
-                  className="bg-border-strong absolute inset-y-0 left-1/2 hidden w-px group-hover:block group-focus-visible:block"
-                />
-                <div
-                  className={`bg-surface-solid border-border-strong rounded-inner pointer-events-none absolute bottom-full z-10 mb-2 hidden min-w-44 border px-3 py-2 text-xs whitespace-nowrap shadow-lg group-hover:block group-focus-visible:block ${i < hover.length / 2 ? "left-0" : "right-0"}`}
-                >
+          <ChartScrub
+            count={hover.length}
+            label="Tu cartera frente al MSCI World por día"
+            valueText={(i) => {
+              const p = hover[i];
+              return `${day(p.date)}: tu cartera ${eur(p.value)}${p.bench != null ? `, MSCI World ${eur(p.bench)}` : ""}${showInvested ? `, aportado ${eur(p.invested)}` : ""}`;
+            }}
+          >
+            {(i) => {
+              const p = hover[i];
+              return (
+                <>
                   <p className="font-semibold">{day(p.date)}</p>
                   <p className="mt-1 flex justify-between gap-3">
                     <span>Tu cartera</span>
@@ -139,10 +137,10 @@ export function CompareChart({ points, showInvested }: { points: ComparePoint[];
                       <span className="tabular-nums">{eur(p.invested)}</span>
                     </p>
                   )}
-                </div>
-              </li>
-            ))}
-          </ul>
+                </>
+              );
+            }}
+          </ChartScrub>
         </div>
       </div>
       <div aria-hidden="true" className="text-muted mt-2 ml-14 flex justify-between text-[11px]">

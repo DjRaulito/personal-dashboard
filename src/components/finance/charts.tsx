@@ -5,6 +5,7 @@ import { niceScale, toPercent } from "@/lib/finance/chart-scale";
 import { formatCents, formatCentsCompact } from "@/lib/finance/money";
 import { APP_LOCALE } from "@/lib/datetime";
 import { Disclosure } from "@/components/kit/disclosure";
+import { ChartScrub } from "@/components/kit/chart-scrub";
 
 const monthShort = (iso: string) =>
   new Intl.DateTimeFormat(APP_LOCALE, { month: "short", timeZone: "UTC" }).format(new Date(`${iso}T00:00:00Z`));
@@ -20,17 +21,6 @@ const monthLong = (iso: string) =>
   new Intl.DateTimeFormat(APP_LOCALE, { month: "long", year: "numeric", timeZone: "UTC" }).format(
     new Date(`${iso}T00:00:00Z`),
   );
-
-function Tooltip({ children, align }: { children: React.ReactNode; align: "left" | "right" }) {
-  return (
-    <div
-      role="presentation"
-      className={`bg-surface-2 border-border-strong rounded-inner pointer-events-none absolute bottom-full z-10 mb-2 hidden min-w-44 border px-3 py-2 text-xs whitespace-nowrap shadow-lg group-hover:block group-focus-visible:block ${align === "left" ? "left-0" : "right-0"}`}
-    >
-      {children}
-    </div>
-  );
-}
 
 function Swatch({ className }: { className: string }) {
   return <span aria-hidden="true" className={`inline-block h-2.5 w-2.5 rounded-[3px] ${className}`} />;
@@ -113,13 +103,11 @@ export function CashflowChart({
               style={{ bottom: `${toPercent(t, 0, scale.max)}%` }}
             />
           ))}
-          <ul className="absolute inset-0 flex">
-            {data.map((d, i) => (
+          <ul aria-hidden="true" className="absolute inset-0 flex">
+            {data.map((d) => (
               <li
                 key={d.month}
-                tabIndex={0}
-                aria-label={`${monthLong(d.month)}: ingresos ${formatCents(d.income, currency)}, gastos ${formatCents(d.expense, currency)}`}
-                className="group hover:bg-surface-2/60 focus-visible:bg-surface-2/60 relative flex min-w-0 flex-1 items-end justify-center gap-px rounded-md px-[3px] outline-none sm:gap-[2px] sm:px-1"
+                className="relative flex min-w-0 flex-1 items-end justify-center gap-px px-[3px] sm:gap-[2px] sm:px-1"
               >
                 <span
                   className="bg-finance block w-full max-w-3 rounded-t-[4px]"
@@ -129,7 +117,21 @@ export function CashflowChart({
                   className="bg-expense block w-full max-w-3 rounded-t-[4px]"
                   style={{ height: `${toPercent(d.expense, 0, scale.max)}%` }}
                 />
-                <Tooltip align={i < data.length / 2 ? "left" : "right"}>
+              </li>
+            ))}
+          </ul>
+          <ChartScrub
+            count={data.length}
+            label="Ingresos y gastos por mes"
+            valueText={(i) => {
+              const d = data[i];
+              return `${monthLong(d.month)}: ingresos ${formatCents(d.income, currency)}, gastos ${formatCents(d.expense, currency)}`;
+            }}
+          >
+            {(i) => {
+              const d = data[i];
+              return (
+                <>
                   <p className="font-semibold first-letter:uppercase">{monthLong(d.month)}</p>
                   <p className="mt-1 flex items-center justify-between gap-3">
                     <span className="flex items-center gap-1.5">
@@ -149,10 +151,10 @@ export function CashflowChart({
                       {formatCents(d.income - d.expense, currency, { signed: true })}
                     </span>
                   </p>
-                </Tooltip>
-              </li>
-            ))}
-          </ul>
+                </>
+              );
+            }}
+          </ChartScrub>
         </div>
       </div>
       {/* En móvil no caben 13 meses: se rotula uno de cada dos, contando desde el último */}
@@ -246,25 +248,24 @@ export function NetWorthChart({
             className="bg-finance border-surface absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2"
             style={{ left: `${x(data.length - 1)}%`, top: `${y(last.cents)}%` }}
           />
-          <ul className="absolute inset-0 flex">
-            {data.map((d, i) => (
-              <li
-                key={d.month}
-                tabIndex={0}
-                aria-label={`${long(d.month)}: ${formatCents(d.cents, currency)}`}
-                className="group relative flex-1 outline-none"
-              >
-                <span
-                  aria-hidden="true"
-                  className="bg-border-strong absolute inset-y-0 left-1/2 hidden w-px group-hover:block group-focus-visible:block"
-                />
-                <Tooltip align={i < data.length / 2 ? "left" : "right"}>
+          <ChartScrub
+            count={data.length}
+            label="Patrimonio por fecha"
+            valueText={(i) => {
+              const d = data[i];
+              return `${long(d.month)}: ${formatCents(d.cents, currency)}`;
+            }}
+          >
+            {(i) => {
+              const d = data[i];
+              return (
+                <>
                   <p className="font-semibold first-letter:uppercase">{long(d.month)}</p>
                   <p className="mt-1 tabular-nums">{formatCents(d.cents, currency)}</p>
-                </Tooltip>
-              </li>
-            ))}
-          </ul>
+                </>
+              );
+            }}
+          </ChartScrub>
         </div>
       </div>
       <div aria-hidden="true" className="text-muted mt-2 ml-16 flex justify-between text-[11px]">

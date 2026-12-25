@@ -1,6 +1,7 @@
 import { niceScale, toPercent } from "@/lib/finance/chart-scale";
 import { formatCents, formatCentsCompact } from "@/lib/finance/money";
 import { APP_LOCALE } from "@/lib/datetime";
+import { ChartScrub } from "@/components/kit/chart-scrub";
 
 const fmtDate = (iso: string, opts: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat(APP_LOCALE, { timeZone: "UTC", ...opts }).format(new Date(`${iso}T00:00:00Z`));
@@ -88,21 +89,18 @@ export function ValueChart({ points }: { points: { date: string; value: number; 
             className="bg-finance border-surface absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2"
             style={{ left: "100%", top: `${y(last.value)}%` }}
           />
-          <ul className="absolute inset-0 flex">
-            {hover.map((p, i) => (
-              <li
-                key={p.date}
-                tabIndex={0}
-                aria-label={`${fmtDate(p.date, { dateStyle: "long" })}: valor ${eur(p.value)}, aportado ${eur(p.invested)}`}
-                className="group relative flex-1 outline-none"
-              >
-                <span
-                  aria-hidden="true"
-                  className="bg-border-strong absolute inset-y-0 left-1/2 hidden w-px group-hover:block group-focus-visible:block"
-                />
-                <div
-                  className={`bg-surface-2 border-border-strong rounded-inner pointer-events-none absolute bottom-full z-10 mb-2 hidden min-w-44 border px-3 py-2 text-xs whitespace-nowrap shadow-lg group-hover:block group-focus-visible:block ${i < hover.length / 2 ? "left-0" : "right-0"}`}
-                >
+          <ChartScrub
+            count={hover.length}
+            label="Valor de la cartera por día"
+            valueText={(i) => {
+              const p = hover[i];
+              return `${fmtDate(p.date, { dateStyle: "long" })}: valor ${eur(p.value)}, aportado ${eur(p.invested)}`;
+            }}
+          >
+            {(i) => {
+              const p = hover[i];
+              return (
+                <>
                   <p className="font-semibold">{fmtDate(p.date, { dateStyle: "long" })}</p>
                   <p className="mt-1 flex justify-between gap-3">
                     <span>Valor</span>
@@ -118,10 +116,10 @@ export function ValueChart({ points }: { points: { date: string; value: number; 
                       {formatCents(Math.round((p.value - p.invested) * 100), "EUR", { signed: true })}
                     </span>
                   </p>
-                </div>
-              </li>
-            ))}
-          </ul>
+                </>
+              );
+            }}
+          </ChartScrub>
         </div>
       </div>
       <div aria-hidden="true" className="text-muted mt-2 ml-16 flex justify-between text-[11px]">
@@ -155,38 +153,43 @@ export function DailyPnlChart({ points }: { points: { date: string; pnl: number 
             </span>
           ))}
         </div>
-        <ul className="relative flex h-40 flex-1 gap-[2px]">
-          <span
-            aria-hidden="true"
-            className="bg-border-strong absolute inset-x-0 h-px"
-            style={{ bottom: `${zero}%` }}
-          />
-          {points.map((p, i) => {
-            const h = (Math.abs(p.pnl) / (scale.max - scale.min)) * 100;
-            const up = p.pnl >= 0;
-            return (
-              <li
-                key={p.date}
-                tabIndex={0}
-                aria-label={`${fmtDate(p.date, { dateStyle: "long" })}: ${formatCents(Math.round(p.pnl * 100), "EUR", { signed: true })}`}
-                className="group hover:bg-surface-2/60 focus-visible:bg-surface-2/60 relative flex-1 rounded-sm outline-none"
-              >
-                <span
-                  className={`absolute inset-x-0 mx-auto block max-w-3 ${up ? "bg-finance rounded-t-[3px]" : "bg-expense rounded-b-[3px]"}`}
-                  style={up ? { bottom: `${zero}%`, height: `${h}%` } : { top: `${100 - zero}%`, height: `${h}%` }}
-                />
-                <div
-                  className={`bg-surface-2 border-border-strong rounded-inner pointer-events-none absolute bottom-full z-10 mb-2 hidden border px-3 py-2 text-xs whitespace-nowrap shadow-lg group-hover:block group-focus-visible:block ${i < points.length / 2 ? "left-0" : "right-0"}`}
-                >
-                  <p className="font-semibold">
-                    {fmtDate(p.date, { weekday: "short", day: "numeric", month: "short" })}
-                  </p>
-                  <p className="tabular-nums">{formatCents(Math.round(p.pnl * 100), "EUR", { signed: true })}</p>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="relative h-40 flex-1">
+          <ul aria-hidden="true" className="absolute inset-0 flex gap-[2px]">
+            <span
+              aria-hidden="true"
+              className="bg-border-strong absolute inset-x-0 h-px"
+              style={{ bottom: `${zero}%` }}
+            />
+            {points.map((p) => {
+              const h = (Math.abs(p.pnl) / (scale.max - scale.min)) * 100;
+              const up = p.pnl >= 0;
+              return (
+                <li key={p.date} className="relative flex-1">
+                  <span
+                    className={`absolute inset-x-0 mx-auto block max-w-3 ${up ? "bg-finance rounded-t-[3px]" : "bg-expense rounded-b-[3px]"}`}
+                    style={up ? { bottom: `${zero}%`, height: `${h}%` } : { top: `${100 - zero}%`, height: `${h}%` }}
+                  />
+                </li>
+              );
+            })}
+          </ul>
+          <ChartScrub
+            count={points.length}
+            label="Ganancia o pérdida por día"
+            valueText={(i) =>
+              `${fmtDate(points[i].date, { dateStyle: "long" })}: ${formatCents(Math.round(points[i].pnl * 100), "EUR", { signed: true })}`
+            }
+          >
+            {(i) => (
+              <>
+                <p className="font-semibold">
+                  {fmtDate(points[i].date, { weekday: "short", day: "numeric", month: "short" })}
+                </p>
+                <p className="tabular-nums">{formatCents(Math.round(points[i].pnl * 100), "EUR", { signed: true })}</p>
+              </>
+            )}
+          </ChartScrub>
+        </div>
       </div>
       <div aria-hidden="true" className="text-muted mt-2 ml-16 flex justify-between text-[11px]">
         <span>{fmtDate(points[0].date, { day: "numeric", month: "short" })}</span>
