@@ -1,6 +1,7 @@
 import { clsx } from "clsx";
 import { niceScale, toPercent } from "@/lib/finance/chart-scale";
 import { formatPrice } from "@/lib/tasks/fund";
+import { ChartScrub } from "@/components/kit/chart-scrub";
 
 export interface PriceLevel {
   label: string;
@@ -107,30 +108,24 @@ export function PriceChart({
             className="bg-finance border-surface absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2"
             style={{ left: "100%", top: `${y(last.value)}%` }}
           />
-          <ul className="absolute inset-0 flex">
-            {hover.map((p, i) => (
-              <li
-                key={p.date}
-                tabIndex={0}
-                aria-label={`${fmtDate(p.date, { dateStyle: "long" })}: ${fmt(p.value)}`}
-                className="group relative flex-1 outline-none"
-              >
-                <span
-                  aria-hidden="true"
-                  className="bg-border-strong absolute inset-y-0 left-1/2 hidden w-px group-hover:block group-focus-visible:block"
-                />
-                <div
-                  className={clsx(
-                    "bg-surface-2 border-border-strong rounded-inner pointer-events-none absolute bottom-full z-10 mb-2 hidden border px-3 py-2 text-xs whitespace-nowrap shadow-lg group-hover:block group-focus-visible:block",
-                    i < hover.length / 2 ? "left-0" : "right-0",
-                  )}
-                >
+          <ChartScrub
+            count={hover.length}
+            label="Precio por día"
+            valueText={(i) => {
+              const p = hover[i];
+              return `${fmtDate(p.date, { dateStyle: "long" })}: ${fmt(p.value)}`;
+            }}
+          >
+            {(i) => {
+              const p = hover[i];
+              return (
+                <>
                   <p className="font-semibold">{fmtDate(p.date, { dateStyle: "long" })}</p>
                   <p className="mt-1 tabular-nums">{fmt(p.value)}</p>
-                </div>
-              </li>
-            ))}
-          </ul>
+                </>
+              );
+            }}
+          </ChartScrub>
         </div>
       </div>
       <div aria-hidden="true" className="text-muted mt-2 ml-16 flex justify-between text-[11px]">

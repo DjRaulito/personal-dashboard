@@ -67,7 +67,7 @@ Radios: bloques `26px`, elementos internos `16px`, botones y pestañas en cápsu
   - `Segmented`: elegir una opción entre pocas (periodos, vistas, modos); variante `track` (barra) o `pills`. No usar `role="tablist"` hecho a mano.
   - `Slider`: deslizador. No usar `type="range"`.
   - `settle(acción, "Borrado")`: tras una confirmación con `ask()`, ejecuta la acción y avisa con un toast; si falla, aviso de error sin romper la página.
-- **Gráficas:** línea de 3 px con extremo redondeado y punto en el último valor; barras ≤ 24 px; rejilla de 1 px recesiva; leyenda si hay ≥ 2 series; textos en tokens de texto (nunca del color de la serie); tooltip y tabla de datos accesible. Ingresos = `--finance`, gastos = `--expense`. Validar las parejas nuevas con la skill `dataviz`.
+- **Gráficas:** línea de 3 px con extremo redondeado y punto en el último valor; barras ≤ 24 px; rejilla de 1 px recesiva; leyenda si hay ≥ 2 series; textos en tokens de texto (nunca del color de la serie); tooltip y tabla de datos accesible. **El punto marcado siempre con `kit/chart-scrub.tsx`** (`ChartScrub` encima del gráfico o `useChartScrub` si el valor va en otro sitio): dedo (tocar o arrastrar; se queda al soltar y se quita tocando fuera), ratón (al pasar) y flechas del teclado. Lleva `data-base-ui-swipe-ignore`, así que arrastrar por un gráfico dentro de una hoja no la mueve. No hacer más tooltips solo con `hover`. Ingresos = `--finance`, gastos = `--expense`. Validar las parejas nuevas con la skill `dataviz`.
 
 ## Prohibido (señales de "hecho con IA")
 

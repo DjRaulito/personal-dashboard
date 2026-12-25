@@ -1,23 +1,9 @@
-import { clsx } from "clsx";
 import { APP_LOCALE } from "@/lib/datetime";
 import { niceScale, toPercent } from "@/lib/finance/chart-scale";
+import { ChartScrub } from "@/components/kit/chart-scrub";
 
 const fmtDay = (iso: string, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" }) =>
   new Intl.DateTimeFormat(APP_LOCALE, { timeZone: "UTC", ...opts }).format(new Date(`${iso}T00:00:00Z`));
-
-function Tooltip({ children, align }: { children: React.ReactNode; align: "left" | "right" }) {
-  return (
-    <div
-      role="presentation"
-      className={clsx(
-        "bg-surface-2 border-border-strong rounded-inner pointer-events-none absolute bottom-full z-10 mb-2 hidden min-w-36 border px-3 py-2 text-xs whitespace-nowrap shadow-lg group-hover:block group-focus-visible:block",
-        align === "left" ? "left-0" : "right-0",
-      )}
-    >
-      {children}
-    </div>
-  );
-}
 
 /** Evolución de un valor (1RM estimado, peso corporal…): línea con puntos. */
 export function TrendChart({
@@ -113,19 +99,18 @@ export function TrendChart({
             className={`${color.bg} border-surface absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2`}
             style={{ left: "100%", top: `${y(last.value)}%` }}
           />
-          <ul className="absolute inset-0 flex">
-            {data.map((p, i) => (
-              <li
-                key={`${p.date}-${i}`}
-                tabIndex={0}
-                aria-label={`${fmtDay(p.date, { dateStyle: "long" })}: ${fmt(p.value)}`}
-                className="group relative flex-1 outline-none"
-              >
-                <span
-                  aria-hidden="true"
-                  className="bg-border-strong absolute inset-y-0 left-1/2 hidden w-px group-hover:block group-focus-visible:block"
-                />
-                <Tooltip align={i < data.length / 2 ? "left" : "right"}>
+          <ChartScrub
+            count={data.length}
+            label="Evolución por día"
+            valueText={(i) => {
+              const p = data[i];
+              return `${fmtDay(p.date, { dateStyle: "long" })}: ${fmt(p.value)}`;
+            }}
+          >
+            {(i) => {
+              const p = data[i];
+              return (
+                <>
                   <p className="font-semibold">{fmtDay(p.date, { dateStyle: "medium" })}</p>
                   <p className="mt-1 tabular-nums">
                     {label}: {fmt(p.value)}
@@ -135,10 +120,10 @@ export function TrendChart({
                       {secondary}: {fmt(p.secondary)}
                     </p>
                   )}
-                </Tooltip>
-              </li>
-            ))}
-          </ul>
+                </>
+              );
+            }}
+          </ChartScrub>
         </div>
       </div>
       <div aria-hidden="true" className="text-muted mt-2 ml-14 flex justify-between text-[11px]">
