@@ -67,7 +67,11 @@ const chartSchema = z.object({
     result: z
       .array(
         z.object({
-          meta: z.object({ currency: z.string().nullable().optional() }),
+          meta: z.object({
+            currency: z.string().nullable().optional(),
+            regularMarketPrice: z.number().nullable().optional(),
+            regularMarketTime: z.number().nullable().optional(),
+          }),
           timestamp: z.array(z.number()).optional(),
           indicators: z.object({
             quote: z.array(z.object({ close: z.array(z.number().nullable()).optional() })),
@@ -98,6 +102,15 @@ export function parseChart(json: unknown, adjusted = false): DailyCloses {
     const v = closes[i];
     if (v != null && Number.isFinite(v) && v > 0) byDate.set(new Date(t * 1000).toISOString().slice(0, 10), v);
   });
+  // La sesión en curso (o la última, si aún no está consolidada) suele venir con el cierre vacío:
+  // su precio solo está en meta.regularMarketPrice. Se usa si esa sesión está en el rango pedido.
+  const { regularMarketPrice: live, regularMarketTime: liveTime } = result.meta;
+  if (live && live > 0 && liveTime) {
+    const liveDate = new Date(liveTime * 1000).toISOString().slice(0, 10);
+    const inRange = result.timestamp.some((t) => new Date(t * 1000).toISOString().slice(0, 10) === liveDate);
+    const last = [...byDate.keys()].sort().at(-1);
+    if (inRange && (!last || liveDate >= last)) byDate.set(liveDate, live);
+  }
   return {
     currency: result.meta.currency ?? null,
     points: [...byDate.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([date, value]) => ({ date, value })),
