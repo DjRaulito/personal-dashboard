@@ -90,36 +90,30 @@ export function ValueChart({ points }: { points: { date: string; value: number; 
             style={{ left: "100%", top: `${y(last.value)}%` }}
           />
           <ChartScrub
-            count={hover.length}
             label="Valor de la cartera por día"
-            valueText={(i) => {
-              const p = hover[i];
-              return `${fmtDate(p.date, { dateStyle: "long" })}: valor ${eur(p.value)}, aportado ${eur(p.invested)}`;
-            }}
-          >
-            {(i) => {
-              const p = hover[i];
-              return (
-                <>
-                  <p className="font-semibold">{fmtDate(p.date, { dateStyle: "long" })}</p>
-                  <p className="mt-1 flex justify-between gap-3">
-                    <span>Valor</span>
-                    <span className="tabular-nums">{eur(p.value)}</span>
-                  </p>
-                  <p className="flex justify-between gap-3">
-                    <span>Aportado</span>
-                    <span className="tabular-nums">{eur(p.invested)}</span>
-                  </p>
-                  <p className="text-muted flex justify-between gap-3">
-                    <span>Ganancia</span>
-                    <span className="tabular-nums">
-                      {formatCents(Math.round((p.value - p.invested) * 100), "EUR", { signed: true })}
-                    </span>
-                  </p>
-                </>
-              );
-            }}
-          </ChartScrub>
+            texts={hover.map(
+              (p) => `${fmtDate(p.date, { dateStyle: "long" })}: valor ${eur(p.value)}, aportado ${eur(p.invested)}`,
+            )}
+            tips={hover.map((p) => (
+              <>
+                <p className="font-semibold">{fmtDate(p.date, { dateStyle: "long" })}</p>
+                <p className="mt-1 flex justify-between gap-3">
+                  <span>Valor</span>
+                  <span className="tabular-nums">{eur(p.value)}</span>
+                </p>
+                <p className="flex justify-between gap-3">
+                  <span>Aportado</span>
+                  <span className="tabular-nums">{eur(p.invested)}</span>
+                </p>
+                <p className="text-muted flex justify-between gap-3">
+                  <span>Ganancia</span>
+                  <span className="tabular-nums">
+                    {formatCents(Math.round((p.value - p.invested) * 100), "EUR", { signed: true })}
+                  </span>
+                </p>
+              </>
+            ))}
+          />
         </div>
       </div>
       <div aria-hidden="true" className="text-muted mt-2 ml-16 flex justify-between text-[11px]">
@@ -174,21 +168,18 @@ export function DailyPnlChart({ points }: { points: { date: string; pnl: number 
             })}
           </ul>
           <ChartScrub
-            count={points.length}
             label="Ganancia o pérdida por día"
-            valueText={(i) =>
-              `${fmtDate(points[i].date, { dateStyle: "long" })}: ${formatCents(Math.round(points[i].pnl * 100), "EUR", { signed: true })}`
-            }
-          >
-            {(i) => (
-              <>
-                <p className="font-semibold">
-                  {fmtDate(points[i].date, { weekday: "short", day: "numeric", month: "short" })}
-                </p>
-                <p className="tabular-nums">{formatCents(Math.round(points[i].pnl * 100), "EUR", { signed: true })}</p>
-              </>
+            texts={points.map(
+              (p) =>
+                `${fmtDate(p.date, { dateStyle: "long" })}: ${formatCents(Math.round(p.pnl * 100), "EUR", { signed: true })}`,
             )}
-          </ChartScrub>
+            tips={points.map((p) => (
+              <>
+                <p className="font-semibold">{fmtDate(p.date, { weekday: "short", day: "numeric", month: "short" })}</p>
+                <p className="tabular-nums">{formatCents(Math.round(p.pnl * 100), "EUR", { signed: true })}</p>
+              </>
+            ))}
+          />
         </div>
       </div>
       <div aria-hidden="true" className="text-muted mt-2 ml-16 flex justify-between text-[11px]">

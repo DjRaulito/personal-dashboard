@@ -121,40 +121,33 @@ export function CashflowChart({
             ))}
           </ul>
           <ChartScrub
-            count={data.length}
             label="Ingresos y gastos por mes"
-            valueText={(i) => {
-              const d = data[i];
-              return `${monthLong(d.month)}: ingresos ${formatCents(d.income, currency)}, gastos ${formatCents(d.expense, currency)}`;
-            }}
-          >
-            {(i) => {
-              const d = data[i];
-              return (
-                <>
-                  <p className="font-semibold first-letter:uppercase">{monthLong(d.month)}</p>
-                  <p className="mt-1 flex items-center justify-between gap-3">
-                    <span className="flex items-center gap-1.5">
-                      <Swatch className="bg-finance" /> Ingresos
-                    </span>
-                    <span className="tabular-nums">{formatCents(d.income, currency)}</span>
-                  </p>
-                  <p className="flex items-center justify-between gap-3">
-                    <span className="flex items-center gap-1.5">
-                      <Swatch className="bg-expense" /> Gastos
-                    </span>
-                    <span className="tabular-nums">{formatCents(d.expense, currency)}</span>
-                  </p>
-                  <p className="text-muted mt-1 flex justify-between gap-3">
-                    <span>Balance</span>
-                    <span className="tabular-nums">
-                      {formatCents(d.income - d.expense, currency, { signed: true })}
-                    </span>
-                  </p>
-                </>
-              );
-            }}
-          </ChartScrub>
+            texts={data.map(
+              (d) =>
+                `${monthLong(d.month)}: ingresos ${formatCents(d.income, currency)}, gastos ${formatCents(d.expense, currency)}`,
+            )}
+            tips={data.map((d) => (
+              <>
+                <p className="font-semibold first-letter:uppercase">{monthLong(d.month)}</p>
+                <p className="mt-1 flex items-center justify-between gap-3">
+                  <span className="flex items-center gap-1.5">
+                    <Swatch className="bg-finance" /> Ingresos
+                  </span>
+                  <span className="tabular-nums">{formatCents(d.income, currency)}</span>
+                </p>
+                <p className="flex items-center justify-between gap-3">
+                  <span className="flex items-center gap-1.5">
+                    <Swatch className="bg-expense" /> Gastos
+                  </span>
+                  <span className="tabular-nums">{formatCents(d.expense, currency)}</span>
+                </p>
+                <p className="text-muted mt-1 flex justify-between gap-3">
+                  <span>Balance</span>
+                  <span className="tabular-nums">{formatCents(d.income - d.expense, currency, { signed: true })}</span>
+                </p>
+              </>
+            ))}
+          />
         </div>
       </div>
       {/* En móvil no caben 13 meses: se rotula uno de cada dos, contando desde el último */}
@@ -249,23 +242,15 @@ export function NetWorthChart({
             style={{ left: `${x(data.length - 1)}%`, top: `${y(last.cents)}%` }}
           />
           <ChartScrub
-            count={data.length}
             label="Patrimonio por fecha"
-            valueText={(i) => {
-              const d = data[i];
-              return `${long(d.month)}: ${formatCents(d.cents, currency)}`;
-            }}
-          >
-            {(i) => {
-              const d = data[i];
-              return (
-                <>
-                  <p className="font-semibold first-letter:uppercase">{long(d.month)}</p>
-                  <p className="mt-1 tabular-nums">{formatCents(d.cents, currency)}</p>
-                </>
-              );
-            }}
-          </ChartScrub>
+            texts={data.map((d) => `${long(d.month)}: ${formatCents(d.cents, currency)}`)}
+            tips={data.map((d) => (
+              <>
+                <p className="font-semibold first-letter:uppercase">{long(d.month)}</p>
+                <p className="mt-1 tabular-nums">{formatCents(d.cents, currency)}</p>
+              </>
+            ))}
+          />
         </div>
       </div>
       <div aria-hidden="true" className="text-muted mt-2 ml-16 flex justify-between text-[11px]">

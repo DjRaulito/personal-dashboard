@@ -109,38 +109,33 @@ export function CompareChart({ points, showInvested }: { points: ComparePoint[];
             style={{ left: "100%", top: `${y(last.value)}%` }}
           />
           <ChartScrub
-            count={hover.length}
             label="Tu cartera frente al MSCI World por día"
-            valueText={(i) => {
-              const p = hover[i];
-              return `${day(p.date)}: tu cartera ${eur(p.value)}${p.bench != null ? `, MSCI World ${eur(p.bench)}` : ""}${showInvested ? `, aportado ${eur(p.invested)}` : ""}`;
-            }}
-          >
-            {(i) => {
-              const p = hover[i];
-              return (
-                <>
-                  <p className="font-semibold">{day(p.date)}</p>
-                  <p className="mt-1 flex justify-between gap-3">
-                    <span>Tu cartera</span>
-                    <span className="tabular-nums">{eur(p.value)}</span>
+            texts={hover.map(
+              (p) =>
+                `${day(p.date)}: tu cartera ${eur(p.value)}${p.bench != null ? `, MSCI World ${eur(p.bench)}` : ""}${showInvested ? `, aportado ${eur(p.invested)}` : ""}`,
+            )}
+            tips={hover.map((p) => (
+              <>
+                <p className="font-semibold">{day(p.date)}</p>
+                <p className="mt-1 flex justify-between gap-3">
+                  <span>Tu cartera</span>
+                  <span className="tabular-nums">{eur(p.value)}</span>
+                </p>
+                {p.bench != null && (
+                  <p className="flex justify-between gap-3">
+                    <span>MSCI World</span>
+                    <span className="tabular-nums">{eur(p.bench)}</span>
                   </p>
-                  {p.bench != null && (
-                    <p className="flex justify-between gap-3">
-                      <span>MSCI World</span>
-                      <span className="tabular-nums">{eur(p.bench)}</span>
-                    </p>
-                  )}
-                  {showInvested && (
-                    <p className="text-muted flex justify-between gap-3">
-                      <span>Aportado</span>
-                      <span className="tabular-nums">{eur(p.invested)}</span>
-                    </p>
-                  )}
-                </>
-              );
-            }}
-          </ChartScrub>
+                )}
+                {showInvested && (
+                  <p className="text-muted flex justify-between gap-3">
+                    <span>Aportado</span>
+                    <span className="tabular-nums">{eur(p.invested)}</span>
+                  </p>
+                )}
+              </>
+            ))}
+          />
         </div>
       </div>
       <div aria-hidden="true" className="text-muted mt-2 ml-14 flex justify-between text-[11px]">
