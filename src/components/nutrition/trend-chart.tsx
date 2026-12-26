@@ -100,30 +100,22 @@ export function TrendChart({
             style={{ left: "100%", top: `${y(last.value)}%` }}
           />
           <ChartScrub
-            count={data.length}
             label="Evolución por día"
-            valueText={(i) => {
-              const p = data[i];
-              return `${fmtDay(p.date, { dateStyle: "long" })}: ${fmt(p.value)}`;
-            }}
-          >
-            {(i) => {
-              const p = data[i];
-              return (
-                <>
-                  <p className="font-semibold">{fmtDay(p.date, { dateStyle: "medium" })}</p>
-                  <p className="mt-1 tabular-nums">
-                    {label}: {fmt(p.value)}
+            texts={data.map((p) => `${fmtDay(p.date, { dateStyle: "long" })}: ${fmt(p.value)}`)}
+            tips={data.map((p) => (
+              <>
+                <p className="font-semibold">{fmtDay(p.date, { dateStyle: "medium" })}</p>
+                <p className="mt-1 tabular-nums">
+                  {label}: {fmt(p.value)}
+                </p>
+                {secondary && p.secondary !== undefined && (
+                  <p className="text-muted tabular-nums">
+                    {secondary}: {fmt(p.secondary)}
                   </p>
-                  {secondary && p.secondary !== undefined && (
-                    <p className="text-muted tabular-nums">
-                      {secondary}: {fmt(p.secondary)}
-                    </p>
-                  )}
-                </>
-              );
-            }}
-          </ChartScrub>
+                )}
+              </>
+            ))}
+          />
         </div>
       </div>
       <div aria-hidden="true" className="text-muted mt-2 ml-14 flex justify-between text-[11px]">

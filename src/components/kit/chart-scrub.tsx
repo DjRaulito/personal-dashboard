@@ -78,28 +78,29 @@ export function useChartScrub({ count, onChange }: { count: number; onChange?: (
 }
 
 /**
- * Capa que va encima de un gráfico (posición absoluta, ocupa todo) y lo divide en `count` columnas
- * iguales. Al marcar una, dibuja una línea vertical y la ficha con lo que devuelva `children`.
+ * Capa que va encima de un gráfico (posición absoluta, ocupa todo) y lo divide en tantas columnas
+ * iguales como puntos. Al marcar una, dibuja una línea vertical y la ficha de ese punto.
+ *
+ * Recibe textos y fichas ya hechos (no funciones) para poder usarse desde componentes de servidor.
  */
 export function ChartScrub({
-  count,
   label,
-  valueText,
-  children,
+  texts,
+  tips,
   className,
   line = true,
 }: {
-  count: number;
   /** Nombre accesible del gráfico, p. ej. «Valor de la cartera por día» */
   label: string;
-  /** Texto para lectores de pantalla del punto marcado */
-  valueText: (index: number) => string;
-  /** Contenido de la ficha del punto marcado */
-  children: (index: number) => ReactNode;
+  /** Texto para lectores de pantalla de cada punto */
+  texts: string[];
+  /** Contenido de la ficha de cada punto (mismo orden que `texts`) */
+  tips: ReactNode[];
   className?: string;
   /** Línea vertical en el punto marcado (en barras no hace falta) */
   line?: boolean;
 }) {
+  const count = texts.length;
   const { active, bind } = useChartScrub({ count });
   if (count === 0) return null;
   const center = (i: number) => ((i + 0.5) / count) * 100;
@@ -107,7 +108,7 @@ export function ChartScrub({
     <div
       {...bind}
       aria-label={label}
-      aria-valuetext={valueText(active ?? count - 1)}
+      aria-valuetext={texts[active ?? count - 1]}
       className={cn(
         "focus-visible:outline-finance absolute inset-0 z-10 cursor-crosshair touch-pan-y outline-offset-4 select-none",
         className,
@@ -130,7 +131,7 @@ export function ChartScrub({
             )}
             style={{ left: `${center(active)}%` }}
           >
-            {children(active)}
+            {tips[active]}
           </div>
         </>
       )}

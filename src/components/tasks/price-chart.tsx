@@ -109,23 +109,15 @@ export function PriceChart({
             style={{ left: "100%", top: `${y(last.value)}%` }}
           />
           <ChartScrub
-            count={hover.length}
             label="Precio por día"
-            valueText={(i) => {
-              const p = hover[i];
-              return `${fmtDate(p.date, { dateStyle: "long" })}: ${fmt(p.value)}`;
-            }}
-          >
-            {(i) => {
-              const p = hover[i];
-              return (
-                <>
-                  <p className="font-semibold">{fmtDate(p.date, { dateStyle: "long" })}</p>
-                  <p className="mt-1 tabular-nums">{fmt(p.value)}</p>
-                </>
-              );
-            }}
-          </ChartScrub>
+            texts={hover.map((p) => `${fmtDate(p.date, { dateStyle: "long" })}: ${fmt(p.value)}`)}
+            tips={hover.map((p) => (
+              <>
+                <p className="font-semibold">{fmtDate(p.date, { dateStyle: "long" })}</p>
+                <p className="mt-1 tabular-nums">{fmt(p.value)}</p>
+              </>
+            ))}
+          />
         </div>
       </div>
       <div aria-hidden="true" className="text-muted mt-2 ml-16 flex justify-between text-[11px]">
