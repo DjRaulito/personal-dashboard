@@ -158,7 +158,7 @@ function ConfirmHost() {
       <AlertDialog.Portal>
         <AlertDialog.Backdrop className="fixed inset-0 min-h-dvh bg-black/55 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 supports-[-webkit-touch-callout:none]:absolute motion-reduce:transition-none" />
         <AlertDialog.Viewport className="fixed inset-0 z-50 grid place-items-end p-3 sm:place-items-center">
-          <AlertDialog.Popup className="bg-surface-solid text-text border-border rounded-tile flex w-full max-w-sm flex-col gap-5 border p-6 shadow-2xl backdrop-blur-[28px] transition-[scale,opacity,translate] duration-200 ease-out outline-none data-ending-style:translate-y-2 data-ending-style:opacity-0 data-starting-style:translate-y-2 data-starting-style:opacity-0 motion-reduce:transition-none sm:data-ending-style:translate-y-0 sm:data-ending-style:scale-[0.97] sm:data-starting-style:translate-y-0 sm:data-starting-style:scale-[0.97]">
+          <AlertDialog.Popup className="bg-surface-solid text-text border-border rounded-tile flex w-full max-w-sm flex-col gap-5 border p-6 shadow-2xl [backdrop-filter:var(--glass-blur)] transition-[scale,opacity,translate] duration-200 ease-out outline-none data-ending-style:translate-y-2 data-ending-style:opacity-0 data-starting-style:translate-y-2 data-starting-style:opacity-0 motion-reduce:transition-none sm:data-ending-style:translate-y-0 sm:data-ending-style:scale-[0.97] sm:data-starting-style:translate-y-0 sm:data-starting-style:scale-[0.97]">
             <div className="flex gap-3">
               {state.danger && (
                 <span

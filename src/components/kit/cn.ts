@@ -12,7 +12,7 @@ export function cn(...inputs: ClassValue[]) {
 
 /** Panel flotante (menús, desplegables, avisos): cristal denso con desenfoque. */
 export const popupClass =
-  "bg-surface-solid text-text border-border-strong rounded-inner border shadow-[0_18px_50px_-12px_rgb(0_0_0/0.65)] backdrop-blur-[28px] backdrop-saturate-150 outline-none";
+  "bg-surface-solid text-text border-border-strong rounded-inner border shadow-[0_18px_50px_-12px_rgb(0_0_0/0.65)] [backdrop-filter:var(--glass-blur)] outline-none";
 
 /** Animación de entrada y salida de los paneles flotantes (respeta «reducir movimiento»). */
 export const popupMotion =

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { profileSchema } from "@/lib/profile";
 import { confirmWord, MODULE_TABLES, type DataModule } from "@/lib/settings/data";
+import { appearanceSchema, isDefaultAppearance } from "@/lib/appearance/theme";
 import { normalizeNav } from "@/lib/navigation";
 import { createClient } from "@/lib/supabase/server";
 
@@ -81,4 +82,20 @@ export async function saveNav(input: unknown): Promise<{ ok: boolean; message: s
   if (error) return { ok: false, message: "No se ha podido guardar el menú." };
   revalidatePath("/", "layout");
   return { ok: true, message: nav ? "Menú guardado" : "Menú restablecido" };
+}
+
+/** Guarda la apariencia (Ajustes → Apariencia). La de siempre se guarda como `null`. */
+export async function saveAppearance(input: unknown): Promise<{ ok: boolean }> {
+  const parsed = appearanceSchema.safeParse(input);
+  if (!parsed.success) return { ok: false };
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login");
+  const appearance = isDefaultAppearance(parsed.data) ? null : parsed.data;
+  const { error } = await supabase.from("profiles").update({ appearance }).eq("user_id", user.id);
+  if (error) return { ok: false };
+  revalidatePath("/", "layout");
+  return { ok: true };
 }

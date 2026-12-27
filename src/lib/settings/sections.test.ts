@@ -5,6 +5,7 @@ describe("ajustes", () => {
   it("tiene las secciones del plan, en orden", () => {
     expect(SETTINGS_SECTIONS.map((s) => s.title)).toEqual([
       "Cuenta",
+      "Apariencia",
       "Menú",
       "Conexiones",
       "Finanzas",

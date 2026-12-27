@@ -60,7 +60,7 @@ export function CommandPalette() {
         <Dialog.Viewport className="fixed inset-0 z-50 flex items-start justify-center px-3 pt-[12dvh]">
           <Dialog.Popup
             aria-label="Buscar en la app"
-            className="bg-surface-solid text-text border-border-strong rounded-tile flex max-h-[min(34rem,76dvh)] w-full max-w-lg flex-col overflow-hidden border shadow-2xl backdrop-blur-[28px] transition-[scale,opacity] duration-150 ease-out outline-none data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0 motion-reduce:transition-none"
+            className="bg-surface-solid text-text border-border-strong rounded-tile flex max-h-[min(34rem,76dvh)] w-full max-w-lg flex-col overflow-hidden border shadow-2xl [backdrop-filter:var(--glass-blur)] transition-[scale,opacity] duration-150 ease-out outline-none data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0 motion-reduce:transition-none"
           >
             <Autocomplete.Root
               open

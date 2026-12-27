@@ -86,7 +86,7 @@ export function Sheet({
               ref={popupRef}
               data-sheet=""
               className={cn(
-                "bg-surface-solid text-text border-border rounded-tile flex max-h-[90dvh] w-[min(32rem,calc(100vw-1.5rem))] flex-col overflow-y-auto overscroll-contain border shadow-2xl backdrop-blur-[28px] outline-none",
+                "bg-surface-solid text-text border-border rounded-tile flex max-h-[90dvh] w-[min(32rem,calc(100vw-1.5rem))] flex-col overflow-y-auto overscroll-contain border shadow-2xl [backdrop-filter:var(--glass-blur)] outline-none",
                 "transition-[scale,opacity] duration-200 ease-out data-ending-style:scale-[0.97] data-ending-style:opacity-0 data-starting-style:scale-[0.97] data-starting-style:opacity-0 motion-reduce:transition-none",
               )}
             >
@@ -117,7 +117,7 @@ export function Sheet({
             ref={popupRef}
             data-sheet=""
             className={cn(
-              "bg-surface-solid text-text border-border flex flex-col overflow-y-auto overscroll-contain border shadow-2xl backdrop-blur-[28px] outline-none",
+              "bg-surface-solid text-text border-border flex flex-col overflow-y-auto overscroll-contain border shadow-2xl [backdrop-filter:var(--glass-blur)] outline-none",
               "transition-transform duration-[400ms] ease-[cubic-bezier(0.32,0.72,0,1)] data-swiping:duration-0 data-swiping:select-none motion-reduce:transition-none",
               desktop
                 ? "rounded-l-tile h-dvh w-[32rem] max-w-[calc(100vw-2rem)] [transform:translateX(var(--drawer-swipe-movement-x))] border-r-0 data-ending-style:[transform:translateX(100%)] data-starting-style:[transform:translateX(100%)]"
