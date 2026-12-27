@@ -41,7 +41,9 @@ export function Segmented<T extends string>({
         if (next !== undefined && next !== value) onChange(next);
       }}
       className={cn(
-        variant === "track" ? "bg-surface-2 rounded-inner flex w-max max-w-full p-1" : "flex flex-wrap gap-1.5",
+        variant === "track"
+          ? "bg-surface-2 rounded-inner flex w-max max-w-full [scrollbar-width:none] overflow-x-auto p-1"
+          : "flex flex-wrap gap-1.5",
         className,
       )}
     >
@@ -53,7 +55,7 @@ export function Segmented<T extends string>({
           disabled={o.disabled}
           className={cn(
             "disabled:pointer-events-none disabled:opacity-40",
-            "focus-visible:outline-content font-medium whitespace-nowrap transition-[background-color,color,transform] duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 active:scale-95 motion-reduce:active:scale-100",
+            "focus-visible:outline-content inline-flex items-center justify-center font-medium whitespace-nowrap transition-[background-color,color,transform] duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 active:scale-95 motion-reduce:active:scale-100 pointer-coarse:min-h-10",
             size === "sm" ? "px-3 py-1 text-xs" : "px-3.5 py-1.5 text-sm",
             variant === "pills" ? "rounded-full" : "rounded-[9px]",
             variant === "pills" && "border-border border data-pressed:border-transparent",

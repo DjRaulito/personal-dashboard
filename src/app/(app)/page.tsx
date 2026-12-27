@@ -17,7 +17,7 @@ import { getWeave } from "@/lib/today/server";
 import { trendClass } from "@/lib/trend";
 
 const pct = (v: number | null) =>
-  v == null ? "—" : `${v >= 0 ? "+" : ""}${(v * 100).toLocaleString("es-ES", { maximumFractionDigits: 1 })} %`;
+  v == null ? "—" : `${v >= 0 ? "+" : ""}${(v * 100).toLocaleString("es-ES", { maximumFractionDigits: 1 })}\u00a0%`;
 
 const STALE_MS = 3 * 86_400_000;
 

@@ -27,7 +27,7 @@ export function Disclosure({
     <Collapsible.Root defaultOpen={defaultOpen} className={className}>
       <Collapsible.Trigger
         className={cn(
-          "group focus-visible:outline-content flex w-full cursor-pointer items-center gap-2 rounded-lg text-left select-none focus-visible:outline-2 focus-visible:outline-offset-2",
+          "tap group focus-visible:outline-content flex w-full cursor-pointer items-center gap-2 rounded-lg text-left select-none focus-visible:outline-2 focus-visible:outline-offset-2",
           summaryClassName,
         )}
       >

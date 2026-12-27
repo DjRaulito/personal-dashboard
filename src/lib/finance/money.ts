@@ -7,8 +7,8 @@ export function formatCents(cents: number, currency = "EUR", opts: { signed?: bo
     currency,
     signDisplay: opts.signed ? "exceptZero" : "auto",
   }).format(cents / 100);
-  // Intl usa el signo menos tipográfico; lo dejamos así salvo espacios raros
-  return formatted.replace(/ /g, " ");
+  // Espacio duro: la cifra y su moneda nunca se separan al pasar de línea
+  return formatted.replace(/\s/g, "\u00a0");
 }
 
 /** Versión compacta para ejes y tarjetas: 12 300 € -> "12,3 mil €". */
@@ -20,7 +20,7 @@ export function formatCentsCompact(cents: number, currency = "EUR"): string {
     maximumFractionDigits: 1,
   })
     .format(cents / 100)
-    .replace(/ /g, " ");
+    .replace(/\s/g, "\u00a0");
 }
 
 /** Euros a céntimos, redondeando la mitad lejos de cero (evita 12.345 * 100 = 1234.4999…). */

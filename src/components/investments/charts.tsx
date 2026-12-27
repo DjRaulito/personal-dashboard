@@ -190,7 +190,7 @@ export function DailyPnlChart({ points }: { points: { date: string; pnl: number 
   );
 }
 
-const pct = (share: number) => `${Math.round(share * 100)} %`;
+const pct = (share: number) => `${Math.round(share * 100)}\u00a0%`;
 
 /** Reparto en una barra segmentada (como mucho 4 partes + leyenda). */
 export function AllocationBar({ parts }: { parts: { label: string; value: number; className: string }[] }) {

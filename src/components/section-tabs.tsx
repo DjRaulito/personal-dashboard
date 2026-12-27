@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { clsx } from "clsx";
@@ -27,10 +28,21 @@ export function tabIsActive(tab: SectionTab, pathname: string): boolean {
 /** Control segmentado con las subsecciones de una pantalla (Resumen · Posiciones · Rentabilidad…). */
 export function SectionTabs({ label, tabs }: { label: string; tabs: SectionTab[] }) {
   const pathname = usePathname();
+  const ref = useRef<HTMLElement>(null);
+  // En el móvil no caben todas: la activa se centra para que siempre se vea
+  useEffect(() => {
+    const nav = ref.current;
+    const active = nav?.querySelector<HTMLElement>("[aria-current=page]");
+    if (!nav || !active) return;
+    const a = active.getBoundingClientRect();
+    const n = nav.getBoundingClientRect();
+    nav.scrollLeft += a.left + a.width / 2 - (n.left + n.width / 2);
+  }, [pathname]);
   return (
     <nav
+      ref={ref}
       aria-label={label}
-      className="relative -mx-4 max-w-[calc(100%+2rem)] overflow-x-auto px-4 sm:mx-0 sm:max-w-full sm:px-0"
+      className="relative -mx-4 max-w-[calc(100%+2rem)] [scrollbar-width:none] overflow-x-auto px-4 sm:mx-0 sm:max-w-full sm:px-0"
     >
       <ul className="bg-surface-2 rounded-inner flex w-max gap-1 p-1">
         {tabs.map((tab) => {
@@ -41,7 +53,7 @@ export function SectionTabs({ label, tabs }: { label: string; tabs: SectionTab[]
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={clsx(
-                  "relative flex items-center gap-1.5 rounded-[9px] px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-[background-color,color,transform] duration-150 active:scale-95 motion-reduce:active:scale-100",
+                  "relative flex items-center gap-1.5 rounded-[9px] px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-[background-color,color,transform] duration-150 active:scale-95 motion-reduce:active:scale-100 pointer-coarse:min-h-10",
                   active ? "bg-selected text-on-selected" : "text-muted hover:text-text",
                 )}
               >

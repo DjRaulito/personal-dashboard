@@ -66,14 +66,14 @@ export default async function TransactionsPage({
           <span className="text-muted text-sm">{total.toLocaleString("es-ES")} en total</span>
         </div>
 
-        <form autoComplete="off" method="get" action={BASE} className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-6">
+        <form autoComplete="off" method="get" action={BASE} className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-6">
           <input
             name="q"
             type="search"
             defaultValue={filters.q}
             placeholder="Buscar concepto…"
             aria-label="Buscar concepto"
-            className={`${inputClass} lg:col-span-2`}
+            className={`${inputClass} col-span-2`}
           />
           <Select name="cuenta" defaultValue={filters.cuenta ?? ""} aria-label="Cuenta" className={inputClass}>
             <option value="">Todas las cuentas</option>
@@ -94,7 +94,7 @@ export default async function TransactionsPage({
             <option value="gastos">Solo gastos</option>
             <option value="ingresos">Solo ingresos</option>
           </Select>
-          <div className="flex gap-2 sm:col-span-2 lg:col-span-6">
+          <div className="col-span-2 flex gap-2 lg:col-span-6">
             <button type="submit" className={buttonClass.secondary}>
               Filtrar
             </button>

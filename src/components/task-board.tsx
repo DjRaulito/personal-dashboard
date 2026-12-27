@@ -154,7 +154,8 @@ export function TaskBoard({ task }: { task: TaskDetail }) {
           </p>
           {task.lastRun && (
             <p className="text-muted mt-1.5 text-sm">
-              {task.lastRun.found} en la última, {task.lastRun.removed} retirados
+              {task.lastRun.found} en la última, {task.lastRun.removed}{" "}
+              {task.lastRun.removed === 1 ? "retirado" : "retirados"}
             </p>
           )}
           {task.lastRun && !task.lastRun.ok && <p className="text-attention mt-2 text-sm font-semibold">✕ Falló</p>}
@@ -197,7 +198,8 @@ export function TaskBoard({ task }: { task: TaskDetail }) {
                   <span className="font-semibold">{r.ok ? "✓ Fue bien" : "✕ Falló"}</span>
                   <span className="text-muted">
                     {" "}
-                    · {when(r.ranAt)} · {r.found} nuevos, {r.removed} retirados
+                    · {when(r.ranAt)} · {r.found} {r.found === 1 ? "nuevo" : "nuevos"}, {r.removed}{" "}
+                    {r.removed === 1 ? "retirado" : "retirados"}
                   </span>
                   {r.summary && <p className="text-muted mt-0.5">{r.summary}</p>}
                 </li>

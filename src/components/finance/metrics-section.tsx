@@ -48,7 +48,7 @@ export async function MetricsSection() {
           <Stat label="Gasto medio mensual" value={formatCents(Math.round(avgExpense))} />
           <Stat
             label="Tasa de ahorro media"
-            value={savingRate == null ? "—" : `${Math.round(savingRate * 100)} %`}
+            value={savingRate == null ? "—" : `${Math.round(savingRate * 100)}\u00a0%`}
             hint={`${complete.length} meses con datos`}
           />
         </div>

@@ -35,7 +35,7 @@ export function SaleTags({ row, now }: { row: LaptopRow; now: number }) {
       <ItemBadge item={row.item} now={now} />
       {row.onSale && (
         <span className="bg-finance text-ink rounded-full px-2 py-0.5 text-xs font-bold">
-          Oferta{off != null ? ` −${Math.round(off)} %` : ""}
+          Oferta{off != null ? ` −${Math.round(off)}\u00a0%` : ""}
         </span>
       )}
       {row.l.discovery && (

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Row, Rows, Scoreboard } from "@/components/scoreboard";
 import { clsx } from "clsx";
+import { MobileFilters } from "@/components/properties/mobile-filters";
 import { date, dateTime, eur, num, pct, tone, VERDICT_TONE } from "@/components/properties/format";
 import { QuickActions, SortSelect } from "@/components/properties/listing-controls";
 import { Star } from "lucide-react";
@@ -90,6 +91,9 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
 
   const best = summary.best;
   const viewHref = (vista: "tarjetas" | "tabla") => pageHref(sp, { vista: vista === "tabla" ? "tabla" : undefined });
+  const activeFilters =
+    [filters.municipality, filters.onlyMeeting, filters.onlyUnseen, filters.onlyFavorites].filter(Boolean).length +
+    (filters.status !== "activos" ? 1 : 0);
   const flipDir = sort.dir === "asc" ? "desc" : "asc";
 
   return (
@@ -130,7 +134,7 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
           />
           <Row
             label="Opciones"
-            hint={`ROI ≥ ${num(data.settings.criteria.roi_option_pct, 1)} %`}
+            hint={`ROI ≥ ${num(data.settings.criteria.roi_option_pct, 1)}\u00a0%`}
             value={summary.options}
             note={`${summary.priceDrops} con rebaja`}
           />
@@ -142,7 +146,7 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
                 : "La tarea aún no ha enviado ningún resumen"
             }
             value={summary.lastRun ? dateTime(summary.lastRun.ran_at) : "—"}
-            note={`${summary.newToday} nuevos hoy`}
+            note={`${summary.newToday} ${summary.newToday === 1 ? "nuevo" : "nuevos"} hoy`}
           />
         </Rows>
       </section>
@@ -178,85 +182,87 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
 
       <Tile>
         <div className="flex min-w-0 flex-wrap items-end gap-3">
-          <form
-            key={JSON.stringify(sp)}
-            method="get"
-            className="grid w-full grid-cols-2 items-end gap-3 sm:flex sm:w-auto sm:flex-wrap"
-          >
-            {table && <input type="hidden" name="vista" value="tabla" />}
-            <input type="hidden" name="dir" defaultValue={sp.dir ?? ""} />
-            <div className="col-span-2 flex flex-col gap-1.5 text-sm">
-              <label htmlFor="orden" className="text-muted">
-                Ordenar por
-              </label>
-              <div className="flex gap-1.5">
-                <SortSelect id="orden" value={sort.key} options={sortOptions} className={inputClass} />
-                <Link
-                  href={pageHref(sp, { orden: sort.key, dir: flipDir })}
-                  aria-label={
-                    sort.dir === "asc"
-                      ? "De menor a mayor. Cambiar a de mayor a menor"
-                      : "De mayor a menor. Cambiar a de menor a mayor"
-                  }
-                  title={sort.dir === "asc" ? "De menor a mayor" : "De mayor a menor"}
-                  className={clsx(buttonClass.secondary, "shrink-0 px-3 tabular-nums")}
-                >
-                  {sort.dir === "asc" ? "↑" : "↓"}
-                </Link>
+          <MobileFilters active={activeFilters}>
+            <form
+              key={JSON.stringify(sp)}
+              method="get"
+              className="grid w-full grid-cols-2 items-end gap-3 sm:flex sm:w-auto sm:flex-wrap"
+            >
+              {table && <input type="hidden" name="vista" value="tabla" />}
+              <input type="hidden" name="dir" defaultValue={sp.dir ?? ""} />
+              <div className="col-span-2 flex flex-col gap-1.5 text-sm">
+                <label htmlFor="orden" className="text-muted">
+                  Ordenar por
+                </label>
+                <div className="flex gap-1.5">
+                  <SortSelect id="orden" value={sort.key} options={sortOptions} className={inputClass} />
+                  <Link
+                    href={pageHref(sp, { orden: sort.key, dir: flipDir })}
+                    aria-label={
+                      sort.dir === "asc"
+                        ? "De menor a mayor. Cambiar a de mayor a menor"
+                        : "De mayor a menor. Cambiar a de menor a mayor"
+                    }
+                    title={sort.dir === "asc" ? "De menor a mayor" : "De mayor a menor"}
+                    className={clsx(buttonClass.secondary, "shrink-0 px-3 tabular-nums")}
+                  >
+                    {sort.dir === "asc" ? "↑" : "↓"}
+                  </Link>
+                </div>
               </div>
-            </div>
-            <label className="flex min-w-0 flex-col gap-1.5 text-sm">
-              <span className="text-muted">Estado</span>
-              <Select name="estado" defaultValue={filters.status} className={inputClass}>
-                <option value="activos">En juego</option>
-                {STATUSES.map((s) => (
-                  <option key={s} value={s}>
-                    {STATUS_LABELS[s]}
-                  </option>
-                ))}
-                <option value="todos">Todos</option>
-              </Select>
-            </label>
-            <label className="flex min-w-0 flex-col gap-1.5 text-sm">
-              <span className="text-muted">Municipio</span>
-              <Select name="municipio" defaultValue={filters.municipality} className={inputClass}>
-                <option value="">Todos</option>
-                {municipalities(all).map((m) => (
-                  <option key={m}>{m}</option>
-                ))}
-              </Select>
-            </label>
-            <label className="flex items-center gap-2 py-1 text-sm sm:py-2.5">
-              <Checkbox
-                name="cumple"
-                value="1"
-                defaultChecked={filters.onlyMeeting}
-                className="accent-finance h-4 w-4"
-              />
-              Solo los que cumplen todo
-            </label>
-            <label className="flex items-center gap-2 py-1 text-sm sm:py-2.5">
-              <Checkbox
-                name="sinver"
-                value="1"
-                defaultChecked={filters.onlyUnseen}
-                className="accent-finance h-4 w-4"
-              />
-              Solo sin leer
-            </label>
-            <label className="flex items-center gap-2 py-1 text-sm sm:py-2.5">
-              <Checkbox
-                name="favoritos"
-                value="1"
-                defaultChecked={filters.onlyFavorites}
-                className="accent-finance h-4 w-4"
-              />
-              Solo favoritos
-            </label>
-            <button type="submit" className={clsx(buttonClass.secondary, "col-span-2 sm:col-auto")}>
-              Filtrar
-            </button>
-          </form>
+              <label className="flex min-w-0 flex-col gap-1.5 text-sm">
+                <span className="text-muted">Estado</span>
+                <Select name="estado" defaultValue={filters.status} className={inputClass}>
+                  <option value="activos">En juego</option>
+                  {STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {STATUS_LABELS[s]}
+                    </option>
+                  ))}
+                  <option value="todos">Todos</option>
+                </Select>
+              </label>
+              <label className="flex min-w-0 flex-col gap-1.5 text-sm">
+                <span className="text-muted">Municipio</span>
+                <Select name="municipio" defaultValue={filters.municipality} className={inputClass}>
+                  <option value="">Todos</option>
+                  {municipalities(all).map((m) => (
+                    <option key={m}>{m}</option>
+                  ))}
+                </Select>
+              </label>
+              <label className="flex items-center gap-2 py-1 text-sm sm:py-2.5">
+                <Checkbox
+                  name="cumple"
+                  value="1"
+                  defaultChecked={filters.onlyMeeting}
+                  className="accent-finance h-4 w-4"
+                />
+                Solo los que cumplen todo
+              </label>
+              <label className="flex items-center gap-2 py-1 text-sm sm:py-2.5">
+                <Checkbox
+                  name="sinver"
+                  value="1"
+                  defaultChecked={filters.onlyUnseen}
+                  className="accent-finance h-4 w-4"
+                />
+                Solo sin leer
+              </label>
+              <label className="flex items-center gap-2 py-1 text-sm sm:py-2.5">
+                <Checkbox
+                  name="favoritos"
+                  value="1"
+                  defaultChecked={filters.onlyFavorites}
+                  className="accent-finance h-4 w-4"
+                />
+                Solo favoritos
+              </label>
+              <button type="submit" className={clsx(buttonClass.secondary, "col-span-2 sm:col-auto")}>
+                Filtrar
+              </button>
+            </form>
+          </MobileFilters>
           <div className="flex flex-wrap gap-2 sm:ml-auto">
             <UnreadFilter
               count={unread}
@@ -285,7 +291,7 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
                   href={viewHref(v)}
                   aria-current={(v === "tabla") === table ? "page" : undefined}
                   className={clsx(
-                    "rounded-[9px] px-3 py-1 text-xs font-medium capitalize transition-colors duration-150",
+                    "inline-flex items-center rounded-[9px] px-3 py-1 text-xs font-medium capitalize transition-colors duration-150 pointer-coarse:min-h-10",
                     (v === "tabla") === table ? "bg-selected text-on-selected" : "text-muted hover:text-text",
                   )}
                 >
@@ -543,6 +549,7 @@ function ListingTable({
               <Th
                 key={h}
                 align={i > 2 ? "right" : "left"}
+                hideBelow={h === "Acciones" ? "sm" : undefined}
                 sort={
                   key
                     ? {
@@ -556,6 +563,8 @@ function ListingTable({
               </Th>
             );
           })}
+          {/* En el móvil las acciones van al final: primero se ven los números */}
+          <Th className="sm:hidden">Acciones</Th>
         </THead>
         <tbody>
           {list.map((l, i) => {
@@ -571,7 +580,7 @@ function ListingTable({
                     {i + 1}
                   </span>
                 </Td>
-                <Td rowHeader className="max-w-56 font-normal">
+                <Td rowHeader className="max-w-40 font-normal sm:max-w-56">
                   <Link
                     href={`${PAGE}/${l.id}`}
                     className={clsx("block truncate hover:underline", unseen ? "font-bold" : "font-medium")}
@@ -583,7 +592,7 @@ function ListingTable({
                     {l.source || "anuncio"} ↗
                   </a>
                 </Td>
-                <Td className="py-1">
+                <Td hideBelow="sm" className="py-1">
                   <QuickActions id={l.id} status={l.status} favorite={l.favorite} />
                 </Td>
                 <Td align="right" className="font-semibold">
@@ -625,6 +634,9 @@ function ListingTable({
                 </Td>
                 <Td align="right" className={VERDICT_TONE[l.ev.verdict].text}>
                   {VERDICT_LABELS[l.ev.verdict]}
+                </Td>
+                <Td className="py-1 sm:hidden">
+                  <QuickActions id={l.id} status={l.status} favorite={l.favorite} />
                 </Td>
               </Tr>
             );

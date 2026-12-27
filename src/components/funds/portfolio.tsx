@@ -364,7 +364,10 @@ export function PortfolioTable({
       <div className="flex flex-wrap items-center gap-2">
         {sumBp !== FULL && (
           <span className="text-attention mr-1 text-sm">
-            ! {sumBp < FULL ? `Faltan ${num((FULL - sumBp) / 100, 1)} %` : `Sobran ${num((sumBp - FULL) / 100, 1)} %`}
+            !{" "}
+            {sumBp < FULL
+              ? `Faltan ${num((FULL - sumBp) / 100, 1)}\u00a0%`
+              : `Sobran ${num((sumBp - FULL) / 100, 1)}\u00a0%`}
           </span>
         )}
         <button type="button" className={buttonClass.secondary} onClick={() => setWeights(equalSplit(items.length))}>

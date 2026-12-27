@@ -9,7 +9,7 @@ import { filtersHref, type TransactionFilters as Filters } from "@/lib/finance/f
 import { CategoryOptions } from "./category-select";
 import { Select } from "@/components/kit/select";
 
-const selectClass = `${inputClass} w-auto min-w-0 py-2`;
+const selectClass = `${inputClass} min-w-0 py-2 sm:w-auto`;
 
 /**
  * Filtros de la tabla de movimientos. Se aplican al cambiarlos (la búsqueda con un respiro)
@@ -50,7 +50,10 @@ export function TransactionFilters({
       role="search"
       aria-label="Filtrar movimientos"
       aria-busy={pending}
-      className={clsx("flex flex-wrap items-center gap-2 transition-opacity", pending && "opacity-70")}
+      className={clsx(
+        "grid grid-cols-2 items-center gap-2 transition-opacity sm:flex sm:flex-wrap",
+        pending && "opacity-70",
+      )}
     >
       <input
         type="search"
@@ -59,7 +62,7 @@ export function TransactionFilters({
         placeholder="Buscar concepto…"
         aria-label="Buscar concepto"
         autoComplete="off"
-        className={`${inputClass} min-w-40 flex-1 py-2`}
+        className={`${inputClass} col-span-2 min-w-40 flex-1 py-2`}
       />
       <Select
         aria-label="Categoría"
@@ -103,7 +106,7 @@ export function TransactionFilters({
             setQ("");
             apply({ q: undefined, categoria: undefined, cuenta: undefined, tipo: undefined });
           }}
-          className="text-muted hover:text-text px-2 text-sm underline-offset-2 hover:underline"
+          className="tap text-muted hover:text-text px-2 text-sm underline-offset-2 hover:underline"
         >
           Quitar filtros
         </button>

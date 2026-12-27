@@ -85,7 +85,7 @@ export default async function ReviewsPage() {
           <p className="text-muted text-sm">Comidas según el plan</p>
           <p className="font-display mt-2 text-2xl font-extrabold tabular-nums">
             {currentChecks.length
-              ? `${Math.round((currentChecks.filter((c) => c.status === "done").length / currentChecks.length) * 100)} %`
+              ? `${Math.round((currentChecks.filter((c) => c.status === "done").length / currentChecks.length) * 100)}\u00a0%`
               : "—"}
           </p>
           <p className="text-muted mt-1 text-xs">de {currentChecks.length} marcadas desde la última revisión</p>

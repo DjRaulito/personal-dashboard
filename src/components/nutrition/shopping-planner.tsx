@@ -137,20 +137,16 @@ export function ShoppingPlanner({
         </p>
       )}
 
-      <Tile className="p-0 sm:p-0">
-        <div className="px-4 pt-5 sm:px-6 sm:pt-6">
-          <TileTitle dot="bg-nutrition">Lo que gastas en una semana</TileTitle>
-        </div>
+      <Tile>
+        <TileTitle dot="bg-nutrition">Lo que gastas en una semana</TileTitle>
         {summary.lines.length === 0 ? (
-          <div className="px-6">
-            <EmptyState>Elige abajo qué sueles comer y aparecerá aquí.</EmptyState>
-          </div>
+          <EmptyState>Elige abajo qué sueles comer y aparecerá aquí.</EmptyState>
         ) : (
           <ul className="mt-3">
             {summary.lines.map((line) => (
               <li
                 key={line.food.id}
-                className="border-border grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-t px-4 py-3 sm:grid-cols-[minmax(0,1fr)_7rem_8.5rem_5rem] sm:px-6"
+                className="border-border grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-t py-3 sm:grid-cols-[minmax(0,1fr)_7rem_8.5rem_5rem]"
               >
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium">{line.food.name}</p>
@@ -174,7 +170,7 @@ export function ShoppingPlanner({
             ))}
           </ul>
         )}
-        <p className="text-muted border-border border-t px-4 py-3 text-xs sm:px-6">
+        <p className="text-muted border-border border-t pt-3 text-xs">
           Cantidades en crudo, tal y como se compran. Los precios en cursiva son estimados por la IA.
         </p>
       </Tile>

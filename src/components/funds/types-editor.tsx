@@ -188,7 +188,7 @@ function Row({
         <span className="text-muted ml-2 text-xs font-normal">
           {fundCount} {fundCount === 1 ? "fondo" : "fondos"}
           {type.expectedReturn != null &&
-            ` · espera ${(type.expectedReturn * 100).toLocaleString("es-ES", { maximumFractionDigits: 2 })} %`}
+            ` · espera ${(type.expectedReturn * 100).toLocaleString("es-ES", { maximumFractionDigits: 2 })}\u00a0%`}
         </span>
       </span>
       <button type="button" className={buttonClass.secondary} onClick={() => setEditing(true)}>

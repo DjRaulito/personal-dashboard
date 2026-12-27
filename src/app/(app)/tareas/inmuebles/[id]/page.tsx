@@ -230,9 +230,15 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
             {ev.maxPrice && (
               <>
                 <Row label={`Máximo por aportación ≤ ${eur(maxContribution)}`} value={eur(ev.maxPrice.byEquity)} />
-                <Row label={`Máximo por ROI ≥ ${num(c.roi_opportunity_pct, 1)} %`} value={eur(ev.maxPrice.byRoi)} />
+                <Row
+                  label={`Máximo por ROI ≥ ${num(c.roi_opportunity_pct, 1)}\u00a0%`}
+                  value={eur(ev.maxPrice.byRoi)}
+                />
                 <Row label="Precio máximo (el menor)" value={eur(ev.maxPrice.max)} strong />
-                <Row label={`Informativo: bruta ≥ ${num(c.gross_min_pct, 1)} %`} value={eur(ev.maxPrice.byYield)} />
+                <Row
+                  label={`Informativo: bruta ≥ ${num(c.gross_min_pct, 1)}\u00a0%`}
+                  value={eur(ev.maxPrice.byYield)}
+                />
                 <Row label="Informativo: sin cash flow negativo" value={eur(ev.maxPrice.byCashflow)} />
               </>
             )}

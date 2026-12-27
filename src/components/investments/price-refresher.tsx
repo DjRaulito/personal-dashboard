@@ -55,12 +55,12 @@ export function PriceRefresher({ stale, auto = true }: { stale: boolean; auto?: 
 
   return (
     <div role="status" className="text-muted flex flex-col gap-1 text-xs">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3 whitespace-nowrap">
         <button
           type="button"
           onClick={run}
           disabled={state === "loading"}
-          className="hover:text-text underline-offset-2 hover:underline disabled:opacity-60"
+          className="tap hover:text-text underline-offset-2 hover:underline disabled:opacity-60"
         >
           {state === "loading" ? "Actualizando precios…" : "Actualizar precios"}
         </button>

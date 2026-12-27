@@ -8,10 +8,10 @@ import { buttonClass } from "@/components/ui";
 
 export type MealStatus = "done" | "less" | "more" | "skipped" | "cheat";
 
-const STATUS_OPTIONS: { value: MealStatus; label: string; className: string }[] = [
+const STATUS_OPTIONS: { value: MealStatus; label: string; short?: string; className: string }[] = [
   { value: "done", label: "Hecha", className: "bg-selected text-on-selected" },
-  { value: "less", label: "Comí menos", className: "bg-attention text-ink" },
-  { value: "more", label: "Comí más", className: "bg-attention text-ink" },
+  { value: "less", label: "Comí menos", short: "Menos", className: "bg-attention text-ink" },
+  { value: "more", label: "Comí más", short: "Más", className: "bg-attention text-ink" },
   { value: "skipped", label: "Saltada", className: "bg-expense text-ink" },
   { value: "cheat", label: "Cheat", className: "bg-extra text-ink" },
 ];
@@ -50,7 +50,11 @@ export function DayChecklist({
         {meals.map((meal) => (
           <li key={meal.id} className="border-border flex flex-wrap items-center gap-x-4 gap-y-2 border-t py-3">
             <span className="w-32 shrink-0 text-sm font-medium">{meal.name}</span>
-            <div role="group" aria-label={`Estado de ${meal.name}`} className="flex flex-wrap gap-1.5">
+            <div
+              role="group"
+              aria-label={`Estado de ${meal.name}`}
+              className="grid w-full grid-cols-5 gap-1.5 sm:flex sm:w-auto sm:flex-wrap"
+            >
               {STATUS_OPTIONS.map((s) => {
                 const active = checks[meal.id] === s.value;
                 return (
@@ -58,8 +62,9 @@ export function DayChecklist({
                     key={s.value}
                     type="button"
                     aria-pressed={active}
+                    aria-label={s.label}
                     className={clsx(
-                      "rounded-full px-3 py-1.5 text-xs font-medium transition-[background-color,transform] duration-150 active:scale-95 motion-reduce:active:scale-100",
+                      "rounded-full px-1 py-1.5 text-xs font-medium transition-[background-color,transform] duration-150 active:scale-95 motion-reduce:active:scale-100 sm:px-3 pointer-coarse:min-h-10",
                       active ? s.className : "bg-surface-2 text-muted hover:text-text",
                     )}
                     onClick={() =>
@@ -68,7 +73,14 @@ export function DayChecklist({
                       )
                     }
                   >
-                    {s.label}
+                    {s.short ? (
+                      <>
+                        <span className="sm:hidden">{s.short}</span>
+                        <span className="hidden sm:inline">{s.label}</span>
+                      </>
+                    ) : (
+                      s.label
+                    )}
                   </button>
                 );
               })}

@@ -10,7 +10,7 @@ import { Segmented } from "@/components/kit/segmented";
 const pct = (v: number | null | undefined, signed = true) =>
   v == null
     ? "—"
-    : `${signed && v > 0 ? "+" : ""}${(v * 100).toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} %`;
+    : `${signed && v > 0 ? "+" : ""}${(v * 100).toLocaleString("es-ES", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}\u00a0%`;
 const monthFmt = new Intl.DateTimeFormat("es-ES", { month: "short", year: "2-digit", timeZone: "UTC" });
 const month = (d: string | null) => (d ? monthFmt.format(new Date(`${d}T00:00:00Z`)) : "");
 
@@ -45,7 +45,6 @@ export function FundsRiskTable({ rows }: { rows: RiskRow[] }) {
         rowId={(r) => r.id}
         pinned={(r) => Boolean(r.reference)}
         initialSort={{ id: "return", desc: true }}
-        minWidth={560}
         caption="Rentabilidad y riesgo de tus fondos"
         columns={[
           {
@@ -54,7 +53,7 @@ export function FundsRiskTable({ rows }: { rows: RiskRow[] }) {
             rowHeader: true,
             value: (r) => r.name,
             cell: (r) => (
-              <span className={clsx("block max-w-[280px] truncate", r.reference && "text-muted")} title={r.name}>
+              <span className={clsx("line-clamp-2 min-w-24 sm:max-w-none", r.reference && "text-muted")} title={r.name}>
                 {r.name}
               </span>
             ),
@@ -62,6 +61,7 @@ export function FundsRiskTable({ rows }: { rows: RiskRow[] }) {
           {
             id: "return",
             header: "Rentabilidad anual",
+            short: "Rent.",
             align: "right",
             descFirst: true,
             value: (r) => r.metrics[period]?.annualReturn,
@@ -74,6 +74,7 @@ export function FundsRiskTable({ rows }: { rows: RiskRow[] }) {
           {
             id: "vol",
             header: "Volatilidad",
+            short: "Volat.",
             align: "right",
             value: (r) => r.metrics[period]?.volatility,
             cell: (r) => pct(r.metrics[period]?.volatility, false),
@@ -81,6 +82,7 @@ export function FundsRiskTable({ rows }: { rows: RiskRow[] }) {
           {
             id: "dd",
             header: "Máxima caída",
+            short: "Caída",
             align: "right",
             descFirst: true,
             value: (r) => r.metrics[period]?.maxDrawdown,

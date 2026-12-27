@@ -91,7 +91,7 @@ export default async function NutritionPlanPage({ searchParams }: { searchParams
             <nav aria-label="Día" className="bg-surface-2 rounded-inner ml-auto flex items-center gap-1 p-1">
               <Link
                 href={`/nutricion?dia=${shift(day, -1)}`}
-                className="text-muted hover:text-text rounded-full px-3 py-1 text-sm"
+                className="tap text-muted hover:text-text rounded-full px-3 py-1 text-sm"
                 aria-label="Día anterior"
               >
                 ←
@@ -100,7 +100,7 @@ export default async function NutritionPlanPage({ searchParams }: { searchParams
               {day < today ? (
                 <Link
                   href={day === shift(today, -1) ? "/nutricion" : `/nutricion?dia=${shift(day, 1)}`}
-                  className="text-muted hover:text-text rounded-full px-3 py-1 text-sm"
+                  className="tap text-muted hover:text-text rounded-full px-3 py-1 text-sm"
                   aria-label="Día siguiente"
                 >
                   →

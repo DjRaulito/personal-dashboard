@@ -8,7 +8,7 @@ export function pct(value: number | null | undefined, signed = true, digits = 1)
   return `${signed && v > 0 ? "+" : ""}${(v * 100).toLocaleString("es-ES", {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
-  })} %`;
+  })}\u00a0%`;
 }
 
 export const num = (v: number | null | undefined, digits = 2) =>

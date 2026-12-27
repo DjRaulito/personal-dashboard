@@ -63,7 +63,7 @@ export default async function TasksPage() {
                     <>
                       {t.lastRun.ok ? "✓ Fue bien" : "✕ Falló"} · {when(t.lastRun.ranAt)}
                       {t.lastRun.found > 0 || t.lastRun.removed > 0
-                        ? ` · ${t.lastRun.found} nuevos, ${t.lastRun.removed} retirados`
+                        ? ` · ${t.lastRun.found} ${t.lastRun.found === 1 ? "nuevo" : "nuevos"}, ${t.lastRun.removed} ${t.lastRun.removed === 1 ? "retirado" : "retirados"}`
                         : ""}
                     </>
                   ) : (
