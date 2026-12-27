@@ -48,12 +48,12 @@ export default async function LaptopPage({ params }: Params) {
   ].filter((r): r is [string, string] => Boolean(r[1]));
 
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="gap-board flex flex-col">
       <MarkSeen id={item.id} status={item.status} />
       <BackLink href={row.onSale ? `${LAPTOP_BASE}/oferta` : LAPTOP_BASE}>
         {row.onSale ? "En oferta" : "Posibilidades"}
       </BackLink>
-      <div className="grid items-start gap-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div className="gap-board grid items-start lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Tile className="overflow-hidden p-0 sm:p-0">
           <RemoteImage src={l.image} alt={l.model} className="aspect-[4/3] w-full" />
         </Tile>
@@ -93,7 +93,7 @@ export default async function LaptopPage({ params }: Params) {
                 href={l.link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="bg-selected text-on-selected inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold"
+                className="bg-selected text-on-selected rounded-inner inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold"
               >
                 Ver en la tienda <ExternalLink aria-hidden="true" className="h-4 w-4" />
               </a>

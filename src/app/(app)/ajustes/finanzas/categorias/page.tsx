@@ -49,8 +49,8 @@ export default async function CategoriesPage({
   return (
     <>
       <BackLink href="/ajustes/finanzas">Finanzas</BackLink>
-      <div className="grid gap-3.5 lg:grid-cols-2">
-        <div className="flex flex-col gap-3.5">
+      <div className="gap-board grid lg:grid-cols-2">
+        <div className="gap-board flex flex-col">
           <Tile>
             <span id="nueva-regla" />
             <TileTitle dot="bg-attention">Nueva regla</TileTitle>
@@ -89,7 +89,7 @@ export default async function CategoriesPage({
           </Tile>
         </div>
 
-        <div className="flex flex-col gap-3.5">
+        <div className="gap-board flex flex-col">
           <Tile>
             <TileTitle>Nueva categoría</TileTitle>
             <div className="mt-4">

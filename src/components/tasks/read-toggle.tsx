@@ -13,7 +13,7 @@ export function ReadToggle({ read, pending, onToggle }: { read: boolean; pending
       type="button"
       disabled={pending}
       onClick={onToggle}
-      className="bg-surface-2 border-border hover:bg-surface inline-flex items-center gap-2 rounded-full border px-3.5 py-2 text-sm font-medium transition-colors disabled:opacity-50"
+      className="bg-surface-2 border-border hover:bg-surface rounded-inner inline-flex items-center gap-2 border px-3.5 py-2 text-sm font-medium transition-colors disabled:opacity-50"
     >
       <Icon aria-hidden="true" className="h-4 w-4" />
       {read ? "Marcar como no leído" : "Marcar como leído"}

@@ -13,7 +13,7 @@ export default async function SettingsLayout({ children }: { children: React.Rea
       />
       <div className="grid gap-5 md:grid-cols-[15rem_minmax(0,1fr)] md:items-start">
         <SettingsNav admin={Boolean(admin)} />
-        <div className="flex min-w-0 flex-col gap-3.5">{children}</div>
+        <div className="gap-board flex min-w-0 flex-col">{children}</div>
       </div>
     </PageShell>
   );

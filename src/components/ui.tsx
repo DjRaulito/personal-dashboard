@@ -8,11 +8,11 @@ export const inputClass =
 
 export const buttonClass = {
   primary:
-    "bg-selected text-on-selected focus-visible:outline-text inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-[transform,filter] duration-150 hover:scale-[1.02] hover:brightness-105 active:scale-[0.96] active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 disabled:hover:scale-100 motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100",
+    "bg-selected text-on-selected focus-visible:outline-text inline-flex items-center justify-center gap-2 rounded-inner px-5 py-2.5 text-sm font-semibold transition-[transform,filter] duration-150 hover:scale-[1.02] hover:brightness-105 active:scale-[0.96] active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 disabled:hover:scale-100 motion-reduce:transition-none motion-reduce:hover:scale-100 motion-reduce:active:scale-100",
   secondary:
-    "bg-surface-2 border-border hover:border-border-strong hover:bg-white/15 active:bg-white/20 focus-visible:outline-content inline-flex items-center justify-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-[background-color,transform] duration-150 active:scale-[0.96] focus-visible:outline-2 disabled:opacity-50 motion-reduce:active:scale-100",
+    "bg-surface-2 border-border hover:border-border-strong hover:bg-white/15 active:bg-white/20 focus-visible:outline-content inline-flex items-center justify-center gap-2 rounded-inner border px-4 py-2 text-sm font-medium transition-[background-color,transform] duration-150 active:scale-[0.96] focus-visible:outline-2 disabled:opacity-50 motion-reduce:active:scale-100",
   danger:
-    "text-expense hover:bg-surface-2 active:bg-border focus-visible:outline-content inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium transition-[background-color,transform] duration-150 active:scale-[0.96] focus-visible:outline-2 disabled:opacity-50 motion-reduce:active:scale-100",
+    "text-expense hover:bg-surface-2 active:bg-border focus-visible:outline-content inline-flex items-center justify-center gap-2 rounded-inner px-4 py-2 text-sm font-medium transition-[background-color,transform] duration-150 active:scale-[0.96] focus-visible:outline-2 disabled:opacity-50 motion-reduce:active:scale-100",
 };
 
 export function Field({
@@ -35,8 +35,12 @@ export function Field({
   );
 }
 
-/** Bloque de cristal. Su relleno es `--pad` (más justo en el móvil): úsalo en cualquier bloque hecho a mano. */
-export const tileClass = "rounded-tile border-border bg-surface min-w-0 border p-(--pad)";
+/** Sección de una pantalla: sin caja en «Mate», panel en «Cristal» (ver `.tile` en globals.css). */
+export const tileClass = "tile min-w-0";
+
+/** Tarjeta que se toca entera (un piso, una tarea). Para lo demás, `Tile`. */
+export const cardLinkClass =
+  "card min-w-0 p-(--pad) hover:border-border-strong focus-visible:outline-content transition-[border-color,transform] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.98] motion-reduce:active:scale-100";
 
 export function Tile({ children, className }: { children: React.ReactNode; className?: string }) {
   // min-w-0: una tabla ancha nunca ensancha la rejilla de la página (se desplaza dentro)

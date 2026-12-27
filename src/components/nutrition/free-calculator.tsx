@@ -80,7 +80,7 @@ function Scoreboard({
   return (
     <section
       aria-label="Lo que te falta"
-      className="rounded-tile border-border-strong bg-surface-solid sticky top-2 z-10 flex flex-col gap-3 border p-(--pad) [backdrop-filter:var(--glass-blur)] md:top-24"
+      className="card border-border-strong bg-surface-solid sticky top-2 z-10 flex flex-col gap-3 border p-(--pad) [backdrop-filter:var(--glass-blur)] md:top-20"
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-sm font-semibold">Te falta para cerrar esta comida</h2>

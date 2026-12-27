@@ -10,11 +10,11 @@ import { LinkPending } from "./link-pending";
 import { CommandPalette, openCommandPalette } from "./kit/command-palette";
 import { Menu } from "./kit/menu";
 
-/** Barra superior flotante en escritorio: marca, secciones en el centro y Ajustes a la derecha. */
+/** Barra superior en escritorio: marca, secciones en el centro y Ajustes a la derecha. */
 function TopBar({ pathname, items }: { pathname: string; items: NavItem[] }) {
   const settingsOn = isActive(SETTINGS_ITEM.href, pathname);
   return (
-    <div className="glass mx-auto flex max-w-6xl items-center gap-4 rounded-full py-2 pr-2 pl-6">
+    <div className="mx-auto flex max-w-6xl items-center gap-4 px-7 py-2.5">
       <Link href="/" className="text-lg font-bold tracking-tight whitespace-nowrap">
         Personal<span className="text-finance">·</span>Dashboard
       </Link>
@@ -27,7 +27,7 @@ function TopBar({ pathname, items }: { pathname: string; items: NavItem[] }) {
                 href={item.href}
                 aria-current={on ? "page" : undefined}
                 className={clsx(
-                  "focus-visible:outline-text relative block rounded-full px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-[background-color,color,transform] duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 active:scale-95 motion-reduce:active:scale-100",
+                  "focus-visible:outline-text rounded-inner relative block px-3.5 py-2 text-sm font-medium whitespace-nowrap transition-[background-color,color,transform] duration-150 focus-visible:outline-2 focus-visible:-outline-offset-2 active:scale-95 motion-reduce:active:scale-100",
                   on ? "bg-selected text-on-selected font-semibold" : "text-muted hover:text-text hover:bg-white/8",
                 )}
               >
@@ -42,7 +42,7 @@ function TopBar({ pathname, items }: { pathname: string; items: NavItem[] }) {
         type="button"
         onClick={openCommandPalette}
         aria-label="Buscar (⌘K)"
-        className="text-muted hover:text-text focus-visible:outline-text flex h-10 shrink-0 items-center gap-2 rounded-full bg-white/8 px-3.5 text-sm transition-colors duration-150 hover:bg-white/15 focus-visible:outline-2"
+        className="text-muted hover:text-text focus-visible:outline-text rounded-inner flex h-10 shrink-0 items-center gap-2 bg-white/8 px-3.5 text-sm transition-colors duration-150 hover:bg-white/15 focus-visible:outline-2"
       >
         <Search aria-hidden="true" className="h-4 w-4" strokeWidth={2} />
         <kbd className="hidden font-sans text-xs lg:inline">⌘K</kbd>
@@ -52,7 +52,7 @@ function TopBar({ pathname, items }: { pathname: string; items: NavItem[] }) {
         aria-label="Ajustes"
         aria-current={settingsOn ? "page" : undefined}
         className={clsx(
-          "focus-visible:outline-text grid h-10 w-10 shrink-0 place-items-center rounded-full transition-colors duration-150 focus-visible:outline-2",
+          "focus-visible:outline-text rounded-inner grid h-10 w-10 shrink-0 place-items-center transition-colors duration-150 focus-visible:outline-2",
           settingsOn ? "bg-selected text-on-selected" : "text-muted hover:text-text bg-white/8 hover:bg-white/15",
         )}
       >
@@ -64,8 +64,8 @@ function TopBar({ pathname, items }: { pathname: string; items: NavItem[] }) {
 
 const tabClass = (active: boolean) =>
   clsx(
-    "focus-visible:outline-text relative my-1.5 flex flex-col items-center gap-0.5 rounded-full px-1 py-1.5 text-[11px] font-medium transition-colors duration-200 focus-visible:outline-2 focus-visible:-outline-offset-2 active:scale-95 motion-reduce:active:scale-100",
-    active ? "text-text bg-white/15" : "text-muted",
+    "focus-visible:outline-text rounded-inner relative my-1 flex min-h-13 flex-col items-center justify-center gap-0.5 px-0.5 py-1 text-xs font-stretch-[84%] transition-colors duration-200 focus-visible:outline-2 focus-visible:-outline-offset-2 active:scale-95 motion-reduce:active:scale-100",
+    active ? "text-text font-bold" : "text-muted font-medium",
   );
 
 function TabLink({ item, pathname }: { item: NavItem; pathname: string }) {
@@ -75,8 +75,7 @@ function TabLink({ item, pathname }: { item: NavItem; pathname: string }) {
     <li>
       <Link href={item.href} aria-current={active ? "page" : undefined} className={tabClass(active)}>
         <Icon aria-hidden="true" className="h-5 w-5" strokeWidth={active ? 2.25 : 1.75} />
-        {/* Solo cabe el nombre de la sección activa */}
-        <span className={active ? "max-w-full truncate" : "sr-only"}>{item.label}</span>
+        <span className="max-w-full truncate">{item.label}</span>
         <LinkPending className="absolute top-1.5 right-1/4" />
       </Link>
     </li>
@@ -94,10 +93,10 @@ function MoreMenu({ items, pathname }: { items: NavItem[]; pathname: string }) {
         trigger={
           <>
             <MoreHorizontal aria-hidden="true" className="h-5 w-5" strokeWidth={active ? 2.25 : 1.75} />
-            <span className={active ? "whitespace-nowrap" : "sr-only"}>Más</span>
+            <span>Más</span>
           </>
         }
-        triggerClassName={clsx(tabClass(active), "w-full data-popup-open:bg-white/15 data-popup-open:text-text")}
+        triggerClassName={clsx(tabClass(active), "w-full data-popup-open:text-text")}
         items={[
           { label: "Buscar…", icon: <Search className="h-5 w-5" strokeWidth={1.75} />, onSelect: openCommandPalette },
           { kind: "separator" },
@@ -130,14 +129,11 @@ export function AppNav({ nav }: { nav?: unknown }) {
   return (
     <nav aria-label="Principal">
       <CommandPalette />
-      <div className="sticky top-0 z-20 hidden px-4 pt-4 sm:px-7 md:block">
+      <div className="glass sticky top-0 z-20 hidden border-x-0 border-t-0 md:block">
         <TopBar pathname={pathname} items={desktop} />
       </div>
-      <div className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 md:hidden">
-        <ul
-          className="glass grid rounded-full px-1"
-          style={{ gridTemplateColumns: `repeat(${bar.length + 1}, minmax(0, 1fr))` }}
-        >
+      <div className="glass fixed inset-x-0 bottom-0 z-20 border-x-0 border-b-0 pb-[env(safe-area-inset-bottom)] md:hidden">
+        <ul className="grid px-1" style={{ gridTemplateColumns: `repeat(${bar.length + 1}, minmax(0, 1fr))` }}>
           {bar.map((item) => (
             <TabLink key={item.href} item={item} pathname={pathname} />
           ))}

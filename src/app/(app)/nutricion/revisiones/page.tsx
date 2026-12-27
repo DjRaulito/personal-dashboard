@@ -71,7 +71,7 @@ export default async function ReviewsPage() {
 
   return (
     <>
-      <section aria-label="Periodo actual" className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
+      <section aria-label="Periodo actual" className="gap-board grid grid-cols-2 lg:grid-cols-4">
         <Tile>
           <p className="text-muted text-sm">Última revisión</p>
           <p className="font-display mt-2 text-2xl font-extrabold">{last ? date(last) : "—"}</p>

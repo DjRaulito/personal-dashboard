@@ -46,7 +46,7 @@ export function NavEditor({ initial }: { initial: unknown }) {
         <p className="text-muted mb-2 text-sm">Barra del móvil</p>
         <ul
           aria-label="Vista previa de la barra"
-          className="glass grid max-w-sm rounded-full px-1"
+          className="glass rounded-inner grid max-w-sm px-1"
           style={{ gridTemplateColumns: `repeat(${bar.length + 1}, minmax(0, 1fr))` }}
         >
           {bar.map((p) => {

@@ -105,7 +105,7 @@ function GroupCalculator({
   };
 
   return (
-    <section className="rounded-tile border-border bg-surface flex flex-col gap-4 border p-(--pad)">
+    <section className="tile flex min-w-0 flex-col gap-4">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <TileTitle dot="bg-nutrition">{group.name}</TileTitle>
         {macro && target > 0 && (

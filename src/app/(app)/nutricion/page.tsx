@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DayChecklist, type MealStatus } from "@/components/nutrition/day-checklist";
+import { Board, Row, Rows, Scoreboard } from "@/components/scoreboard";
 import { CreatePlanForm, LoadCatalogButton } from "@/components/nutrition/setup";
 import { buttonClass, Tile, TileTitle } from "@/components/ui";
 import { APP_LOCALE, dayKey } from "@/lib/datetime";
@@ -60,35 +61,34 @@ export default async function NutritionPlanPage({ searchParams }: { searchParams
 
   return (
     <>
-      <section aria-label="Kcal y macros del plan" className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-        <Tile>
-          <p className="text-muted text-sm">Kcal al día</p>
-          <p className="font-display mt-2 text-2xl font-extrabold tabular-nums sm:text-3xl">{round(planned.kcal)}</p>
-          <p className="text-muted mt-1 text-xs">{plan.name}</p>
-        </Tile>
-        {macros.map((m) => (
-          <Tile key={m.label}>
-            <p className="text-muted text-sm">{m.label}</p>
-            <p className="font-display mt-2 text-2xl font-extrabold tabular-nums sm:text-3xl">{round(m.grams)} g</p>
-            <p className="text-muted mt-1 text-xs">
-              {macroKcal > 0 ? `${Math.round(m.share * 100)} % de las kcal` : "—"}
+      <Board
+        aside={
+          <Scoreboard
+            label="Kcal al día"
+            value={round(planned.kcal)}
+            note={<span className="text-muted">{plan.name}</span>}
+          >
+            <Rows className="border-border mt-3 border-t" label="Macros del plan">
+              {macros.map((m) => (
+                <Row
+                  key={m.label}
+                  label={m.label}
+                  value={`${round(m.grams)} g`}
+                  note={macroKcal > 0 ? `${Math.round(m.share * 100)} % de las kcal` : undefined}
+                />
+              ))}
+            </Rows>
+            <p className="text-muted text-sm">
+              Valores aproximados: una ración de cada grupo de cada comida (la opción intermedia de cada grupo).
             </p>
-          </Tile>
-        ))}
-      </section>
-      <p className="text-muted -mt-2 text-xs">
-        Valores aproximados: una ración de cada grupo de cada comida (la opción intermedia de cada grupo).
-      </p>
-
-      {/* Lo de hoy delante; las notas del plan al lado en escritorio */}
-      <div className="grid items-start gap-3.5 lg:grid-cols-5">
-        <Tile className="lg:col-span-3">
+          </Scoreboard>
+        }
+      >
+        {/* Lo de hoy delante; debajo, las notas del plan */}
+        <Tile>
           <div className="flex flex-wrap items-center gap-3">
             <TileTitle dot="bg-nutrition">¿Cómo ha ido?</TileTitle>
-            <nav
-              aria-label="Día"
-              className="bg-surface-2 border-border ml-auto flex items-center gap-1 rounded-full border p-1"
-            >
+            <nav aria-label="Día" className="bg-surface-2 rounded-inner ml-auto flex items-center gap-1 p-1">
               <Link
                 href={`/nutricion?dia=${shift(day, -1)}`}
                 className="text-muted hover:text-text rounded-full px-3 py-1 text-sm"
@@ -121,7 +121,7 @@ export default async function NutritionPlanPage({ searchParams }: { searchParams
             />
           </div>
         </Tile>
-        <Tile className="lg:col-span-2">
+        <Tile>
           <div className="flex flex-wrap items-center gap-3">
             <TileTitle dot="bg-nutrition">Notas del plan</TileTitle>
             <Link href="/nutricion/plan" className={`${buttonClass.secondary} ml-auto`}>
@@ -134,7 +134,7 @@ export default async function NutritionPlanPage({ searchParams }: { searchParams
             <p className="text-muted mt-3 text-sm">Sin notas. Puedes añadirlas al editar el plan.</p>
           )}
         </Tile>
-      </div>
+      </Board>
     </>
   );
 }

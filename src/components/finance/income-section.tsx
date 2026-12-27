@@ -43,7 +43,7 @@ export async function IncomeSection() {
   const lastMonths = bettingByPeriod(income.betting, "month").slice(0, 6);
 
   return (
-    <div className="grid gap-3.5 lg:grid-cols-5">
+    <div className="gap-board grid lg:grid-cols-5">
       <Tile className="lg:col-span-3">
         <div className="flex flex-wrap items-baseline gap-x-3">
           <TileTitle>Salario frente a gastos</TileTitle>

@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { contrast, hexToOklch, hexToRgb, linearToOklab, oklchToHex } from "./color";
 import { MODULE_COLORS, PALETTES } from "./palettes";
@@ -36,6 +37,13 @@ function distance(a: string, b: string, m: number[]) {
 }
 
 describe("apariencia", () => {
+  it("globals.css lleva los mismos valores que la apariencia por defecto", () => {
+    const css = readFileSync("src/app/globals.css", "utf8");
+    const root = css.slice(css.indexOf(":root {"), css.indexOf("}", css.indexOf(":root {")));
+    for (const [name, value] of Object.entries(appearanceVars(DEFAULT_APPEARANCE)))
+      expect(root, name).toContain(`${name}: ${value};`);
+  });
+
   it("tiene 12 paletas distintas", () => {
     expect(PALETTES).toHaveLength(12);
     expect(new Set(PALETTES.map((p) => p.bg)).size).toBe(12);
@@ -82,7 +90,7 @@ describe("apariencia", () => {
     }
   });
 
-  it("la apariencia de siempre no añade estilos y lo desconocido vuelve a ella", () => {
+  it("la apariencia por defecto no añade estilos y lo desconocido vuelve a ella", () => {
     expect(appearanceCss(DEFAULT_APPEARANCE)).toBe("");
     expect(parseAppearance(null)).toEqual(DEFAULT_APPEARANCE);
     expect(parseAppearance({ palette: "}</style>", style: "pastel", finish: "matte" })).toEqual(DEFAULT_APPEARANCE);

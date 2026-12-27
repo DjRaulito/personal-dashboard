@@ -381,7 +381,7 @@ export function ItemDetail({
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            className="bg-selected text-on-selected inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold"
+            className="bg-selected text-on-selected rounded-inner inline-flex items-center gap-2 px-5 py-2.5 text-sm font-semibold"
           >
             Abrir <ExternalLink aria-hidden="true" className="h-4 w-4" />
           </a>

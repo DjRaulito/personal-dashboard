@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { clsx } from "clsx";
+import { Board, Row, Rows, Scoreboard } from "@/components/scoreboard";
 import { CategoryBars } from "@/components/finance/charts";
 import { SyncStatementsButton } from "@/components/finance/sync-statements";
 import { TransactionForm } from "@/components/finance/transaction-form";
@@ -67,7 +67,7 @@ export default async function ExpensesPage({
   return (
     <>
       <div className="flex flex-wrap items-center gap-3">
-        <nav aria-label="Mes" className="bg-surface border-border flex items-center gap-1 rounded-full border p-1">
+        <nav aria-label="Mes" className="bg-surface-2 rounded-inner flex items-center gap-1 p-1">
           <Link
             href={filtersHref(base, filters, { mes: shiftMonth(month, -1) })}
             className="text-muted hover:text-text rounded-full px-3 py-1.5 text-sm"
@@ -98,64 +98,62 @@ export default async function ExpensesPage({
         </div>
       </div>
 
-      <section aria-label="Salario frente a gastos" className="grid gap-3.5 sm:grid-cols-3">
-        <Tile className="flex flex-col items-center justify-center p-5 text-center">
-          <p className="text-muted text-sm">Salario del mes</p>
-          <p className="font-display mt-1 text-3xl font-extrabold tabular-nums">
-            {salary.source === "none" ? "—" : formatCents(salary.cents)}
-          </p>
-          <p className="text-muted mt-1 text-xs">
-            {salary.source === "detected"
-              ? "Nóminas de los extractos"
-              : salary.source === "fallback"
-                ? "Aún sin nómina: tu salario de Ajustes"
-                : "Sin nómina este mes"}
-          </p>
-        </Tile>
-        <Tile className="flex flex-col items-center justify-center p-5 text-center">
-          <p className="text-muted text-sm">Gastado</p>
-          <p className="font-display text-expense mt-1 text-3xl font-extrabold tabular-nums">{formatCents(expense)}</p>
-          <p className="text-muted mt-1 text-xs tabular-nums">
-            {salary.cents > 0 ? `${Math.round((expense / salary.cents) * 100)} % del salario` : "—"}
-          </p>
-        </Tile>
-        <Tile className="flex flex-col items-center justify-center p-5 text-center">
-          <p className="text-muted text-sm">Te queda</p>
-          <p
-            className={clsx(
-              "font-display mt-1 text-3xl font-extrabold tabular-nums",
-              salary.cents > 0 && (left >= 0 ? "text-finance" : "text-expense"),
-            )}
-          >
-            {salary.cents > 0 ? formatCents(left, "EUR", { signed: true }) : "—"}
-          </p>
-          <p className="text-muted mt-1 text-xs tabular-nums">
-            Ingresos totales {formatCents(income)} · ahorro{" "}
-            {income > 0 ? `${Math.round((saving / income) * 100)} %` : "—"}
-          </p>
-        </Tile>
-      </section>
-
-      <div className="grid gap-3.5 lg:grid-cols-5">
-        <Tile className="lg:col-span-2">
-          <TileTitle dot="bg-expense">Por categoría</TileTitle>
-          <div className="mt-4">
-            {spending.data?.length ? (
-              <CategoryBars
-                currency="EUR"
-                items={spending.data.slice(0, 10).map((s) => ({
-                  id: s.category_id ?? "sin",
-                  label: s.category_id ? (labels.get(s.category_id) ?? "—") : "Sin categoría",
-                  cents: s.spent_cents,
-                  href: `/finanzas/gastos?mes=${month}&tipo=gastos&categoria=${s.category_id ?? "sin"}`,
-                }))}
-              />
-            ) : (
-              <EmptyState>Sin gastos este mes.</EmptyState>
-            )}
-          </div>
-        </Tile>
-        <Tile className="lg:col-span-3">
+      <Board
+        aside={
+          <>
+            <Scoreboard
+              label={salary.cents > 0 ? "Te queda este mes" : "Gastado este mes"}
+              value={salary.cents > 0 ? formatCents(left, "EUR", { signed: left < 0 }) : formatCents(expense)}
+              tone={salary.cents > 0 && left < 0 ? "text-expense" : undefined}
+              note={salary.cents > 0 && left < 0 ? "Has gastado más que tu salario." : undefined}
+            >
+              <Rows className="border-border mt-3 border-t" label="Salario frente a gastos">
+                <Row
+                  label="Salario"
+                  hint={
+                    salary.source === "detected"
+                      ? "Nóminas de los extractos"
+                      : salary.source === "fallback"
+                        ? "Aún sin nómina: el de Ajustes"
+                        : "Sin nómina este mes"
+                  }
+                  value={salary.source === "none" ? "—" : formatCents(salary.cents)}
+                />
+                <Row
+                  label="Gastado"
+                  value={formatCents(expense)}
+                  tone="text-expense"
+                  note={salary.cents > 0 ? `${Math.round((expense / salary.cents) * 100)} % del salario` : undefined}
+                />
+                <Row
+                  label="Ingresos totales"
+                  value={formatCents(income)}
+                  note={income > 0 ? `Ahorro ${Math.round((saving / income) * 100)} %` : undefined}
+                />
+              </Rows>
+            </Scoreboard>
+            <Tile>
+              <TileTitle dot="bg-expense">Por categoría</TileTitle>
+              <div className="mt-4">
+                {spending.data?.length ? (
+                  <CategoryBars
+                    currency="EUR"
+                    items={spending.data.slice(0, 10).map((s) => ({
+                      id: s.category_id ?? "sin",
+                      label: s.category_id ? (labels.get(s.category_id) ?? "—") : "Sin categoría",
+                      cents: s.spent_cents,
+                      href: `/finanzas/gastos?mes=${month}&tipo=gastos&categoria=${s.category_id ?? "sin"}`,
+                    }))}
+                  />
+                ) : (
+                  <EmptyState>Sin gastos este mes.</EmptyState>
+                )}
+              </div>
+            </Tile>
+          </>
+        }
+      >
+        <Tile>
           {activeAccounts.length > 0 && (
             <Disclosure
               summaryClassName="cursor-pointer font-semibold select-none"
@@ -219,7 +217,7 @@ export default async function ExpensesPage({
             </nav>
           )}
         </Tile>
-      </div>
+      </Board>
     </>
   );
 }

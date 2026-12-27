@@ -72,7 +72,7 @@ export function TableScroll({
     <div className={cn("relative -mx-(--pad) overflow-x-auto overscroll-x-contain px-(--pad)", className)}>
       <table
         {...tableProps}
-        className={cn("w-full text-sm tabular-nums", tableClassName)}
+        className={cn("narrow w-full text-[15px] tabular-nums", tableClassName)}
         style={minWidth ? { minWidth } : undefined}
       >
         {caption && <caption className="sr-only">{caption}</caption>}
@@ -85,7 +85,7 @@ export function TableScroll({
 export function THead({ children, className }: { children: ReactNode; className?: string }) {
   return (
     <thead className={className}>
-      <tr className="text-muted text-xs">{children}</tr>
+      <tr className="text-muted text-[13px]">{children}</tr>
     </thead>
   );
 }

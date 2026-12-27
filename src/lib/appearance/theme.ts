@@ -19,8 +19,8 @@ export const STYLES = [
 ] as const;
 
 export const FINISHES = [
-  { value: "glass", label: "Cristal", description: "Bloques translúcidos con luces de color detrás." },
-  { value: "matte", label: "Mate", description: "Colores lisos, sin luces ni desenfoque." },
+  { value: "matte", label: "Mate", description: "Colores lisos y secciones sin caja, separadas por una línea." },
+  { value: "glass", label: "Cristal", description: "Paneles translúcidos con luces de color detrás." },
 ] as const;
 
 export type StyleId = (typeof STYLES)[number]["value"];
@@ -34,9 +34,9 @@ export const appearanceSchema = z.object({
 });
 export type Appearance = { palette: PaletteId; style: StyleId; finish: FinishId };
 
-export const DEFAULT_APPEARANCE: Appearance = { palette: "medianoche", style: "original", finish: "glass" };
+export const DEFAULT_APPEARANCE: Appearance = { palette: "hollin", style: "original", finish: "matte" };
 
-/** Lo guardado en `profiles.appearance`; si falta o no se reconoce, la apariencia de siempre. */
+/** Lo guardado en `profiles.appearance`; si falta o no se reconoce, la apariencia por defecto. */
 export function parseAppearance(value: unknown): Appearance {
   const parsed = appearanceSchema.safeParse(value);
   return parsed.success ? parsed.data : DEFAULT_APPEARANCE;
@@ -182,6 +182,14 @@ export function appearanceVars(a: Appearance): Record<string, string> {
     "--lights": glass ? lights(lightColors, LIGHT_STRENGTH[a.style]) : "none",
     "--glass-blur": glass ? "blur(28px) saturate(160%)" : "none",
     "--tile-shadow": glass ? "inset 0 1px 0 rgb(255 255 255 / 0.14), 0 12px 40px rgb(0 0 0 / 0.22)" : "none",
+    // Secciones (.tile): panel en «Cristal»; en «Mate», una línea arriba y sin caja
+    "--tile-bg": glass ? withAlpha(text, 0.08) : "transparent",
+    "--tile-side": glass ? "1px" : "0px",
+    "--tile-radius": glass ? "var(--radius-tile)" : "0px",
+    "--tile-pad": glass ? "var(--pad)" : "0px",
+    "--tile-pad-top": glass ? "var(--pad)" : "1rem",
+    "--tile-pad-bottom": glass ? "var(--pad)" : "0px",
+    "--board-gap": glass ? "0.875rem" : "1.75rem 2.5rem",
   };
 }
 
@@ -190,7 +198,7 @@ export function themeColor(a: Appearance): string {
   return appearanceVars(a)["--bg"]!;
 }
 
-/** Hoja de estilos que pinta el servidor; vacía con la apariencia de siempre. */
+/** Hoja de estilos que pinta el servidor; vacía con la apariencia por defecto. */
 export function appearanceCss(a: Appearance): string {
   if (isDefaultAppearance(a)) return "";
   const body = Object.entries(appearanceVars(a))

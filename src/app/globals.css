@@ -2,55 +2,52 @@
 
 /*
  * Personal Dashboard — tokens de diseño (ver DESIGN.md)
- * Dirección «Cristal tipo visionOS»: fondo con luces de color difuminadas y paneles de cristal
- * esmerilado encima. Los colores de módulo son de la paleta Okabe-Ito (distinguibles con
- * daltonismo) y nunca informan solos: siempre van con texto, signo o ▲▼.
- * Estos son los valores de siempre; Ajustes → Apariencia los cambia (src/lib/appearance/theme.ts).
+ * Dirección «Vapor»: fondo mate, la cifra importante sin caja y secciones separadas por una línea.
+ * Los colores de módulo son de la paleta Okabe-Ito (distinguibles con daltonismo) y nunca informan
+ * solos: siempre van con texto, signo o ▲▼.
+ * Estos valores son la apariencia por defecto (Hollín, Original, Mate) y tienen que coincidir con
+ * `appearanceVars(DEFAULT_APPEARANCE)`; Ajustes → Apariencia los cambia (src/lib/appearance/theme.ts).
  */
 :root {
-  --bg: #0a0e1a;
-  /* Cristal: blanco translúcido sobre el fondo de luces */
-  --surface: rgb(255 255 255 / 0.08);
-  --surface-2: rgb(255 255 255 / 0.1);
-  /* Para menús y diálogos: cristal más denso, para leer bien encima de cualquier cosa */
-  --surface-solid: rgb(22 27 40 / 0.86);
-  --border: rgb(255 255 255 / 0.14);
-  --border-strong: rgb(255 255 255 / 0.24);
-  --text: #ffffff;
-  --text-muted: #c9d1db;
+  --bg: #1f1d1a;
+  --surface: #2a2724;
+  --surface-2: rgb(239 233 222 / 0.08);
+  --surface-solid: #36322e;
+  --glass-surface: #36322e;
+  --border: rgb(239 233 222 / 0.14);
+  --border-strong: rgb(239 233 222 / 0.24);
+  --text: #efe9de;
+  --text-muted: #c9c1b3;
+  --selected: #efe9de;
+  --on-selected: #1f1d1a;
+  --finance: #56b4e9;
+  --nutrition: #009e73;
+  --wardrobe: #cc79a7;
+  --content: #e8eef3;
+  --attention: #f0e442;
+  --expense: #e69f00;
+  --extra: #d55e00;
+  --up: #56b4e9;
+  --down: #e69f00;
+  --lights: none;
+  --glass-blur: none;
+  --tile-shadow: none;
+  --tile-bg: transparent;
+  --tile-side: 0px;
+  --tile-radius: 0px;
+  --tile-pad: 0px;
+  --tile-pad-top: 1rem;
+  --tile-pad-bottom: 0px;
+  --board-gap: 1.75rem 2.5rem;
   --ink-on-color: #0b1116;
-  /* Lo seleccionado: cápsula blanca con texto oscuro (botón principal, pestaña activa) */
-  --selected: #ffffff;
-  --on-selected: #0a0e1a;
 
-  /* Colores de módulo (Okabe-Ito) */
-  --finance: #56b4e9; /* celeste: Finanzas y acento principal */
-  --nutrition: #009e73; /* verde azulado */
-  --wardrobe: #cc79a7; /* púrpura rojizo */
-  --content: #e8eef3; /* hueso: Cerebro, Tareas y agenda */
-  --attention: #f0e442; /* amarillo: algo espera tu acción */
-  --expense: #e69f00; /* naranja: gastos y lo que baja */
-  --extra: #d55e00; /* bermellón: series y categorías extra */
-
-  /* Subidas y bajadas: siempre con ▲▼ y signo (clases .trend-up / .trend-down) */
-  --up: var(--finance);
-  --down: var(--expense);
-
-  /* Relleno de bloques (Tile, Sheet): más justo en el móvil para aprovechar el ancho.
+  /* Relleno de tarjetas y hojas: más justo en el móvil para aprovechar el ancho.
      Las tablas salen hasta el borde con margen negativo de este mismo valor. */
   --pad: 1rem;
+  --card-pad: var(--pad);
 
-  --radius-tile: 26px;
-  --radius-inner: 16px;
-  --glass-blur: blur(28px) saturate(160%);
-  /* Barra de navegación y cristal suelto (.glass) */
-  --glass-surface: var(--surface);
-  --tile-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 12px 40px rgb(0 0 0 / 0.22);
-  /* Luces de color detrás del cristal */
-  --lights:
-    radial-gradient(55% 50% at 12% 12%, rgb(86 180 233 / 0.42), transparent 70%),
-    radial-gradient(45% 45% at 88% 18%, rgb(204 121 167 / 0.34), transparent 70%),
-    radial-gradient(55% 50% at 62% 100%, rgb(0 158 115 / 0.34), transparent 70%);
+  --radius-tile: 20px; /* hojas, menús y paneles */
+  --radius-inner: 12px; /* tarjetas, botones y campos */
 }
 
 @media (width >= 40rem) {
@@ -82,8 +79,8 @@
   --color-down: var(--down);
   --radius-tile: var(--radius-tile);
   --radius-inner: var(--radius-inner);
-  --font-sans: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Inter Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Archivo Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Archivo Variable", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 html {
@@ -104,18 +101,16 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family:
-    "Inter Variable",
+    "Archivo Variable",
     system-ui,
     -apple-system,
     "Segoe UI",
     sans-serif;
-  font-feature-settings:
-    "tnum" 1,
-    "cv11" 1;
-  letter-spacing: -0.006em;
+  font-weight: 450;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Luces de color detrás del cristal (fijas: no se mueven al hacer scroll) */
+/* Luces de color detrás del cristal (solo con acabado «Cristal»; fijas: no se mueven al hacer scroll) */
 body::before {
   content: "";
   position: fixed;
@@ -126,21 +121,71 @@ body::before {
   background-image: var(--lights);
 }
 
-/* Cristal esmerilado: bloques, menús y diálogos. Los elementos de dentro (bg-surface-2) solo
-   son translúcidos, sin desenfoque propio, para no recargar el móvil. */
+/* Con acabado «Cristal», bloques, menús y diálogos llevan desenfoque; con «Mate», nada.
+   Los elementos de dentro (bg-surface-2) solo son translúcidos. */
 .bg-surface,
 .bg-surface-solid,
+.tile,
+.card,
 .glass {
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
 }
-.glass {
-  background: var(--glass-surface);
-  border: 1px solid var(--border);
-}
 .bg-surface,
+.tile,
+.card,
 .glass {
   box-shadow: var(--tile-shadow);
+}
+@layer components {
+  /* Sección de una pantalla. En «Mate» no tiene caja: una línea arriba y el contenido sobre el
+     fondo. En «Cristal» es un panel. `--pad` vale lo que tenga a los lados. */
+  .tile {
+    --pad: var(--tile-pad);
+    padding: var(--tile-pad-top) var(--tile-pad) var(--tile-pad-bottom);
+    background: var(--tile-bg);
+    border: var(--tile-side) solid var(--border);
+    border-top-width: 1px;
+    border-radius: var(--tile-radius);
+  }
+  /* Objeto que se toca o se coge entero (un piso, una tarea, un outfit): siempre con caja */
+  .card {
+    --pad: var(--card-pad);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-inner);
+  }
+  /* Barra de navegación */
+  .glass {
+    background: var(--glass-surface);
+    border: 1px solid var(--border);
+  }
+}
+/* Separación entre secciones: más aire cuando no hay cajas */
+@utility gap-board {
+  gap: var(--board-gap);
+}
+/* Cifra principal de una pantalla: ancha y pesada. Se encoge sola si no cabe (`--chars`). */
+.figure-box {
+  container-type: inline-size;
+}
+.figure {
+  font-size: clamp(2rem, calc(100cqi / (var(--chars, 8) * 0.64)), 3.5rem);
+  line-height: 1;
+  font-weight: 800;
+  font-stretch: 112%;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+@media (width >= 40rem) {
+  .figure {
+    font-size: clamp(2rem, calc(100cqi / (var(--chars, 8) * 0.64)), 4.5rem);
+  }
+}
+/* Tablas y listas de datos: letra estrecha para que quepa más por fila */
+.narrow {
+  font-stretch: 84%;
+  word-spacing: 0.06em;
 }
 dialog::backdrop {
   -webkit-backdrop-filter: blur(6px);
@@ -149,7 +194,7 @@ dialog::backdrop {
 h1,
 h2,
 .font-display {
-  letter-spacing: -0.022em;
+  letter-spacing: -0.012em;
 }
 
 /* Subidas y bajadas: la flecha dice el sentido, el color solo lo refuerza */

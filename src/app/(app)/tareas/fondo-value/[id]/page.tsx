@@ -100,7 +100,7 @@ export default async function FundPositionPage({ params }: Params) {
   const notes = diary(item);
 
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="gap-board flex flex-col">
       <MarkSeen id={item.id} status={item.status} />
       <BackLink href={inPortfolio ? FUND_BASE : `${FUND_BASE}/vigilancia`}>
         {inPortfolio ? "Cartera" : "Vigilancia"}
@@ -161,7 +161,7 @@ export default async function FundPositionPage({ params }: Params) {
         </dl>
       </Tile>
 
-      <div className="grid items-start gap-3.5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="gap-board grid items-start lg:grid-cols-[minmax(0,1fr)_22rem]">
         <Tile>
           <TileTitle>Precio</TileTitle>
           <div className="mt-4">
@@ -210,7 +210,7 @@ export default async function FundPositionPage({ params }: Params) {
         </Tile>
       </div>
 
-      <div className="grid items-start gap-3.5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="gap-board grid items-start lg:grid-cols-[minmax(0,1fr)_22rem]">
         <Tile>
           <TileTitle>Por qué entra</TileTitle>
           <div className="mt-4 flex flex-col gap-4">

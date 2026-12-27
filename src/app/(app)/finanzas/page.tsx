@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { trendClass } from "@/lib/trend";
+import { Board, Row, Rows, Scoreboard } from "@/components/scoreboard";
 import { NetWorthChart } from "@/components/finance/charts";
 import { ManualBalanceForm } from "@/components/finance/manual-balance-form";
 import { AllocationBar } from "@/components/investments/charts";
@@ -98,7 +100,7 @@ export default async function NetWorthPage({ searchParams }: { searchParams: Pro
       {((pf.operations.length > 0 && prices.stale) || staleAccounts.length > 0) && (
         <section
           aria-label="Datos viejos"
-          className="border-attention rounded-tile flex flex-col gap-2 border p-(--pad)"
+          className="border-attention rounded-inner flex flex-col gap-2 border p-(--pad)"
         >
           <p className="text-attention text-sm font-semibold">! Hay cifras con datos de hace más de 3 días</p>
           {pf.operations.length > 0 && prices.stale && (
@@ -125,45 +127,50 @@ export default async function NetWorthPage({ searchParams }: { searchParams: Pro
           ))}
         </section>
       )}
-      <section aria-label="Patrimonio" className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-tile bg-surface border-border border p-(--pad) sm:col-span-2">
-          <p className="text-sm font-semibold">Patrimonio total</p>
-          <p className="font-display mt-3 text-5xl leading-none font-extrabold">{formatCents(total)}</p>
-          {prevMonth != null && (
-            <p className="mt-3 text-sm font-medium">
-              {formatCents(total - prevMonth, "EUR", { signed: true })} desde el cierre del mes pasado
-            </p>
-          )}
-        </div>
-        <Link
-          href="/inversiones"
-          className="rounded-tile border-border bg-surface hover:border-border-strong border p-(--pad) transition-[border-color,transform] duration-150 active:scale-[0.98] motion-reduce:active:scale-100"
-        >
-          <span className="text-muted block text-sm">Inversiones</span>
-          <span className="font-display mt-3 block text-3xl font-extrabold">{formatCents(invested)}</span>
-          <span className="text-muted mt-1 block text-sm">{rows.length} posiciones</span>
-          <span className={clsx("mt-1 block text-xs", prices.stale ? "text-attention" : "text-muted")}>
-            {prices.stale ? "! " : ""}Precios {prices.label}
-          </span>
-        </Link>
-        <Link
-          href="/ajustes/finanzas/cuentas"
-          className="rounded-tile border-border bg-surface hover:border-border-strong border p-(--pad) transition-[border-color,transform] duration-150 active:scale-[0.98] motion-reduce:active:scale-100"
-        >
-          <span className="text-muted block text-sm">Liquidez</span>
-          <span className="font-display mt-3 block text-3xl font-extrabold">{formatCents(cash)}</span>
-          <span className="text-muted mt-1 block text-sm">{activeAccounts.length} cuentas</span>
-          <span className={clsx("mt-1 block text-xs", staleAccounts.length ? "text-attention" : "text-muted")}>
-            {staleAccounts.length ? `! ${staleAccounts.length} sin movimientos recientes` : "Movimientos al día"}
-          </span>
-        </Link>
-      </section>
-
-      <div className="grid gap-3.5 lg:grid-cols-5">
-        <Tile className="lg:col-span-3">
+      <Board
+        aside={
+          <Scoreboard
+            label="Patrimonio total"
+            value={formatCents(total)}
+            note={
+              prevMonth != null && (
+                <span className={clsx("font-semibold", trendClass(total - prevMonth))}>
+                  {formatCents(total - prevMonth, "EUR", { signed: true })} desde el cierre del mes pasado
+                </span>
+              )
+            }
+          >
+            <Rows className="border-border mt-3 border-t" label="De qué se compone">
+              <Row
+                href="/inversiones"
+                label="Inversiones"
+                hint={`${rows.length} posiciones`}
+                value={formatCents(invested)}
+                note={
+                  <span className={clsx(prices.stale && "text-attention")}>
+                    {prices.stale ? "! " : ""}Precios {prices.label}
+                  </span>
+                }
+              />
+              <Row
+                href="/ajustes/finanzas/cuentas"
+                label="Liquidez"
+                hint={`${activeAccounts.length} cuentas`}
+                value={formatCents(cash)}
+                note={
+                  <span className={clsx(staleAccounts.length > 0 && "text-attention")}>
+                    {staleAccounts.length ? `! ${staleAccounts.length} sin movimientos` : "Al día"}
+                  </span>
+                }
+              />
+            </Rows>
+          </Scoreboard>
+        }
+      >
+        <Tile>
           <div className="flex flex-wrap items-center gap-3">
             <TileTitle>Evolución del patrimonio</TileTitle>
-            <nav aria-label="Vista" className="bg-surface-2 ml-auto flex rounded-full p-1">
+            <nav aria-label="Vista" className="bg-surface-2 rounded-inner ml-auto flex p-1">
               {[
                 ["Meses", "/finanzas", !daily],
                 ["Días", "/finanzas?vista=dias", daily],
@@ -174,7 +181,7 @@ export default async function NetWorthPage({ searchParams }: { searchParams: Pro
                   scroll={false}
                   aria-current={active ? "page" : undefined}
                   className={clsx(
-                    "rounded-full px-3 py-1 text-xs font-medium",
+                    "rounded-[9px] px-3 py-1 text-xs font-medium",
                     active ? "bg-selected text-on-selected" : "text-muted hover:text-text",
                   )}
                 >
@@ -197,7 +204,7 @@ export default async function NetWorthPage({ searchParams }: { searchParams: Pro
             )}
           </div>
         </Tile>
-        <Tile className="lg:col-span-2">
+        <Tile>
           <TileTitle>Reparto</TileTitle>
           <div className="mt-4">
             <AllocationBar
@@ -210,26 +217,23 @@ export default async function NetWorthPage({ searchParams }: { searchParams: Pro
               ]}
             />
           </div>
-          <ul className="mt-6 flex flex-col gap-2">
+          <Rows className="border-border mt-5 border-t" label="Cuentas">
             {activeAccounts.map((a) => (
-              <li
+              <Row
                 key={a.id}
-                className="bg-surface-2 rounded-inner flex items-center justify-between gap-3 px-4 py-3 text-sm"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate font-medium">{a.name}</span>
-                  <span className="text-muted block text-xs">
-                    {ACCOUNT_TYPE_LABELS[a.type]}
-                    {a.type === "betting" &&
-                      ` · saldo ${freshness(a.manual_balance_on ?? null, pf.today, 30).label.replace("sin datos", "sin apuntar")}`}
-                  </span>
-                </span>
-                <span className="font-semibold tabular-nums">{formatCents(a.balance_cents, a.currency)}</span>
-              </li>
+                label={a.name}
+                hint={
+                  ACCOUNT_TYPE_LABELS[a.type] +
+                  (a.type === "betting"
+                    ? ` · saldo ${freshness(a.manual_balance_on ?? null, pf.today, 30).label.replace("sin datos", "sin apuntar")}`
+                    : "")
+                }
+                value={formatCents(a.balance_cents, a.currency)}
+              />
             ))}
-          </ul>
+          </Rows>
         </Tile>
-      </div>
+      </Board>
     </>
   );
 }

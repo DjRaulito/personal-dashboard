@@ -9,12 +9,10 @@ export default function Loading() {
         Cargando…
       </span>
       <Skeleton className="h-12 w-64" />
-      <div className="grid gap-3.5 md:grid-cols-6">
-        <Skeleton className="rounded-tile h-56 md:col-span-4" />
-        <Skeleton className="rounded-tile h-56 md:col-span-2" />
-        <Skeleton className="rounded-tile h-36 md:col-span-2" />
-        <Skeleton className="rounded-tile h-36 md:col-span-2" />
-        <Skeleton className="rounded-tile h-36 md:col-span-2" />
+      <div className="gap-board grid md:grid-cols-6">
+        <Skeleton className="rounded-inner h-56 md:col-span-6" />
+        <Skeleton className="rounded-inner h-64 md:col-span-3" />
+        <Skeleton className="rounded-inner h-64 md:col-span-3" />
       </div>
     </PageShell>
   );

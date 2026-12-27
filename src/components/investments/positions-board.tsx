@@ -1,5 +1,6 @@
 "use client";
 
+import { Row, Rows, Scoreboard } from "@/components/scoreboard";
 import { useEffect, useState, useTransition } from "react";
 import { TableScroll, THead, Td, Th, Tr } from "@/components/kit/table";
 import { Fab } from "@/components/kit/fab";
@@ -121,24 +122,18 @@ export function PositionsBoard({
   });
 
   return (
-    <section aria-labelledby="posiciones" className="rounded-tile border-border bg-surface border p-(--pad)">
+    <section aria-labelledby="posiciones" className="min-w-0">
       <h2 id="posiciones" className="sr-only">
         Posiciones
       </h2>
-      <dl className="flex flex-col gap-1.5">
-        <div className="flex items-baseline justify-between gap-3">
-          <dt className="text-muted">Valor de mercado</dt>
-          <dd className="text-xl font-semibold tabular-nums sm:text-2xl">{eur(summary.valueEur)}</dd>
-        </div>
-        {lines.map(([label, v]) => (
-          <div key={label} className="flex items-baseline justify-between gap-3 text-sm">
-            <dt className="text-muted">{label}</dt>
-            <dd className={clsx("font-semibold tabular-nums", trendClass(v.eur))}>
-              {eur(v.eur, true)} <span className="font-normal">({pct(v.pct)})</span>
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <div className="grid items-end gap-x-10 gap-y-3 lg:grid-cols-2">
+        <Scoreboard label="Valor de mercado" value={eur(summary.valueEur)} />
+        <Rows className="border-border border-t" label="Beneficio o pérdida">
+          {lines.map(([label, v]) => (
+            <Row key={label} label={label} value={eur(v.eur, true)} tone={trendClass(v.eur)} note={pct(v.pct)} />
+          ))}
+        </Rows>
+      </div>
 
       <div className="border-border mt-4 flex flex-wrap items-center gap-3 border-t pt-4">
         <Segmented

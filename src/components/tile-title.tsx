@@ -11,7 +11,7 @@ const storageKey = (h: HTMLElement) => `tile:${window.location.pathname}:${(h.te
  * `section` con `data-collapsed` y el CSS oculta todo menos la fila del título (ver globals.css).
  * Se recuerda por página en este navegador.
  */
-export function TileTitle({ children, dot = "bg-finance" }: { children: React.ReactNode; dot?: string }) {
+export function TileTitle({ children, dot }: { children: React.ReactNode; dot?: string }) {
   const ref = useRef<HTMLHeadingElement>(null);
   const [collapsed, setCollapsed] = useState(false);
 
@@ -45,7 +45,7 @@ export function TileTitle({ children, dot = "bg-finance" }: { children: React.Re
   };
 
   return (
-    <h2 ref={ref} data-tile-title="" className="min-w-0 font-semibold">
+    <h2 ref={ref} data-tile-title="" className="min-w-0 text-xl leading-tight font-bold tracking-[-0.01em]">
       <button
         type="button"
         onClick={toggle}
@@ -53,7 +53,7 @@ export function TileTitle({ children, dot = "bg-finance" }: { children: React.Re
         title={collapsed ? "Desplegar" : "Plegar"}
         className="focus-visible:outline-content group -mx-1 flex max-w-full items-center gap-3 rounded-lg px-1 py-0.5 text-left focus-visible:outline-2"
       >
-        <span aria-hidden="true" className={clsx("h-2.5 w-2.5 shrink-0 rounded-full", dot)} />
+        {dot && <span aria-hidden="true" className={clsx("h-2.5 w-2.5 shrink-0 rounded-full", dot)} />}
         <span className="min-w-0">{children}</span>
         <ChevronDown
           size={16}

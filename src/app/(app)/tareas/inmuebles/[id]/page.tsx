@@ -139,7 +139,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
         </div>
       </Tile>
 
-      <section aria-label="Veredicto" className="grid gap-3.5 lg:grid-cols-3">
+      <section aria-label="Veredicto" className="gap-board grid lg:grid-cols-3">
         <div className={clsx("rounded-tile text-ink p-(--pad) lg:col-span-2", v.bg)}>
           <p className="text-sm font-semibold">Veredicto</p>
           <p className="font-display mt-2 text-3xl font-extrabold">{VERDICT_LABELS[ev.verdict]}</p>
@@ -206,7 +206,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
         </Tile>
       </section>
 
-      <div className="grid gap-3.5 lg:grid-cols-3">
+      <div className="gap-board grid lg:grid-cols-3">
         <Tile className="lg:col-span-2">
           <TileTitle>Tu decisión</TileTitle>
           <div className="mt-4 grid gap-5 md:grid-cols-[minmax(0,22rem)_1fr]">
@@ -320,7 +320,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
             {l.data.rent_cap_note && <p className="text-muted mt-1 text-xs">{l.data.rent_cap_note}</p>}
           </Tile>
 
-          <div className="grid gap-3.5 lg:grid-cols-2">
+          <div className="gap-board grid lg:grid-cols-2">
             <Tile>
               <TileTitle>Capital necesario</TileTitle>
               <dl className="mt-4 flex flex-col gap-2 text-sm">
@@ -386,7 +386,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
             </Tile>
           </div>
 
-          <div className="grid gap-3.5 lg:grid-cols-2">
+          <div className="gap-board grid lg:grid-cols-2">
             <Tile>
               <TileTitle>Gastos operativos al año (renta conservadora)</TileTitle>
               <dl className="mt-4 flex flex-col gap-2 text-sm">
@@ -473,7 +473,7 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
         </>
       )}
 
-      <div className="grid gap-3.5 lg:grid-cols-2">
+      <div className="gap-board grid lg:grid-cols-2">
         <Tile>
           <TileTitle dot="bg-content">Datos del anuncio</TileTitle>
           <dl className="mt-4 flex flex-col gap-2 text-sm">
@@ -514,12 +514,12 @@ export default async function PropertyPage({ params }: { params: Promise<{ id: s
         </Tile>
       </div>
 
-      <div className="grid gap-3.5 lg:grid-cols-2">
+      <div className="gap-board grid lg:grid-cols-2">
         <Comparables title="Comparables de alquiler" items={l.data.rent_comparables} monthly />
         <Comparables title="Comparables de venta" items={l.data.sale_comparables} />
       </div>
 
-      <div className="grid gap-3.5 lg:grid-cols-2">
+      <div className="gap-board grid lg:grid-cols-2">
         <Tile>
           <TileTitle dot="bg-attention">Documentos a pedir</TileTitle>
           <ul className="mt-3 list-disc pl-5 text-sm">
