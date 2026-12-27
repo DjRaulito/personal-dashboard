@@ -166,7 +166,7 @@ export async function PlanSection() {
             <ul className="mt-4 flex flex-col gap-4">
               {budgets.map((b) => (
                 <li key={b.id} className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 basis-full sm:basis-0">
                     <p className="flex items-baseline justify-between gap-3 text-sm">
                       <span className="truncate font-medium">{b.label}</span>
                       <span className="text-muted shrink-0 tabular-nums">

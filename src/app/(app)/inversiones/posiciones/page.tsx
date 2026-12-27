@@ -27,12 +27,12 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
   for (const a of board) if (a.open) byKind.set(a.kind, (byKind.get(a.kind) ?? 0) + a.valueEur);
 
   return (
-    <>
+    <PositionsBoard assets={board} today={pf.today} initialAssetId={params.activo ?? null}>
       <div className="flex flex-wrap items-start gap-2">
-        <div className="self-center">
+        <div className="grow self-center sm:grow-0">
           <PriceRefresher stale={!pf.lastPriceDate || pf.lastPriceDate < pf.today} />
         </div>
-        <div className="ml-auto max-w-sm">
+        <div className="order-last max-w-sm sm:order-none sm:ml-auto">
           <MailSync />
         </div>
         <ImportExportMenu />
@@ -52,8 +52,6 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
           </div>
         </Tile>
       )}
-
-      <PositionsBoard assets={board} today={pf.today} initialAssetId={params.activo ?? null} />
-    </>
+    </PositionsBoard>
   );
 }

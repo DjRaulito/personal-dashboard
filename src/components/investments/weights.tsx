@@ -1,6 +1,7 @@
 import { formatCents } from "@/lib/finance/money";
 
-const pctLabel = (w: number) => `${(w * 100).toLocaleString("es-ES", { maximumFractionDigits: w < 0.1 ? 1 : 0 })} %`;
+const pctLabel = (w: number) =>
+  `${(w * 100).toLocaleString("es-ES", { maximumFractionDigits: w < 0.1 ? 1 : 0 })}\u00a0%`;
 
 /** Peso de todas las posiciones abiertas (sin agrupar en «Otras»), en barras relativas a la mayor. */
 export function WeightsList({ rows }: { rows: { assetId: string; name: string; weight: number; valueEur: number }[] }) {

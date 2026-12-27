@@ -84,7 +84,7 @@ function Bars({ row, year, total }: { row: (MonthReturn | null)[]; year: string;
             <li
               key={i}
               className="relative flex flex-col items-center"
-              aria-label={m ? `${MONTH_NAMES[i]}: ${fmt(v)} %` : `${MONTH_NAMES[i]}: sin datos`}
+              aria-label={m ? `${MONTH_NAMES[i]}: ${fmt(v)}\u00a0%` : `${MONTH_NAMES[i]}: sin datos`}
             >
               <span aria-hidden="true" className="bg-border-strong absolute inset-x-0 top-1/2 h-px" />
               {m && (

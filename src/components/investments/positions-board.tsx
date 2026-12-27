@@ -1,7 +1,7 @@
 "use client";
 
 import { Row, Rows, Scoreboard } from "@/components/scoreboard";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { TableScroll, THead, Td, Th, Tr } from "@/components/kit/table";
 import { Fab } from "@/components/kit/fab";
 import { useRouter } from "next/navigation";
@@ -34,7 +34,7 @@ const eur = (v: number, signed = false) =>
 const pct = (v: number | null) =>
   v == null
     ? "—"
-    : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v * 100).toLocaleString("es-ES", { maximumFractionDigits: 2, minimumFractionDigits: 2 })} %`;
+    : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v * 100).toLocaleString("es-ES", { maximumFractionDigits: 2, minimumFractionDigits: 2 })}\u00a0%`;
 const num = (v: number | null | undefined, digits = 4) =>
   v == null ? "—" : v.toLocaleString("es-ES", { maximumFractionDigits: digits });
 const day = (d: string) =>
@@ -58,10 +58,13 @@ export function PositionsBoard({
   assets,
   today,
   initialAssetId,
+  children,
 }: {
   assets: BoardAsset[];
   today: string;
   initialAssetId: string | null;
+  /** Entre la cifra principal y la lista: acciones de la cartera y reparto. */
+  children?: ReactNode;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<"open" | "closed">("open");
@@ -134,6 +137,8 @@ export function PositionsBoard({
           ))}
         </Rows>
       </div>
+
+      {children && <div className="gap-board mt-6 flex flex-col">{children}</div>}
 
       <div className="border-border mt-4 flex flex-wrap items-center gap-3 border-t pt-4">
         <Segmented

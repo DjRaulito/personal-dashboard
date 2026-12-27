@@ -70,7 +70,7 @@ export default async function ExpensesPage({
         <nav aria-label="Mes" className="bg-surface-2 rounded-inner flex items-center gap-1 p-1">
           <Link
             href={filtersHref(base, filters, { mes: shiftMonth(month, -1) })}
-            className="text-muted hover:text-text rounded-full px-3 py-1.5 text-sm"
+            className="tap text-muted hover:text-text rounded-full px-3 py-1.5 text-sm"
             aria-label="Mes anterior"
           >
             ←
@@ -79,7 +79,7 @@ export default async function ExpensesPage({
           {month < current ? (
             <Link
               href={filtersHref(base, filters, { mes: shiftMonth(month, 1) })}
-              className="text-muted hover:text-text rounded-full px-3 py-1.5 text-sm"
+              className="tap text-muted hover:text-text rounded-full px-3 py-1.5 text-sm"
               aria-label="Mes siguiente"
             >
               →
@@ -90,7 +90,7 @@ export default async function ExpensesPage({
             </span>
           )}
         </nav>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
           <Link href="/finanzas/movimientos" className={buttonClass.secondary}>
             Buscar en todos
           </Link>
@@ -128,7 +128,7 @@ export default async function ExpensesPage({
                 <Row
                   label="Ingresos totales"
                   value={formatCents(income)}
-                  note={income > 0 ? `Ahorro ${Math.round((saving / income) * 100)} %` : undefined}
+                  note={income > 0 ? `Ahorro ${Math.round((saving / income) * 100)}\u00a0%` : undefined}
                 />
               </Rows>
             </Scoreboard>

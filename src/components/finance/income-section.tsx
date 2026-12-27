@@ -126,31 +126,33 @@ export async function IncomeSection() {
               Lo retirado − lo ingresado
               {betting.length > 0 && ` + ${formatCents(bettingBalance)} que queda en las casas`}.
             </p>
-            <TableScroll className="mt-4">
-              <THead>
-                <Th>Periodo</Th>
-                <Th align="right">Metido</Th>
-                <Th align="right">Sacado</Th>
-                <Th align="right">Neto</Th>
-              </THead>
-              <tbody>
-                {[...lastMonths, ...years].map((r) => (
-                  <Tr key={r.key}>
-                    <Td rowHeader className="first-letter:uppercase">
-                      {r.key.length === 4 ? `Año ${r.key}` : MONTH_LONG.format(new Date(`${r.key}-01T00:00:00Z`))}
-                    </Td>
-                    <Td align="right">{formatCents(r.depositedCents)}</Td>
-                    <Td align="right">{formatCents(r.withdrawnCents)}</Td>
-                    <Td
-                      align="right"
-                      className={clsx("font-semibold", r.netCents >= 0 ? "text-finance" : "text-expense")}
-                    >
-                      {formatCents(r.netCents, "EUR", { signed: true })}
-                    </Td>
-                  </Tr>
-                ))}
-              </tbody>
-            </TableScroll>
+            {lastMonths.length + years.length > 0 && (
+              <TableScroll className="mt-4">
+                <THead>
+                  <Th>Periodo</Th>
+                  <Th align="right">Metido</Th>
+                  <Th align="right">Sacado</Th>
+                  <Th align="right">Neto</Th>
+                </THead>
+                <tbody>
+                  {[...lastMonths, ...years].map((r) => (
+                    <Tr key={r.key}>
+                      <Td rowHeader className="first-letter:uppercase">
+                        {r.key.length === 4 ? `Año ${r.key}` : MONTH_LONG.format(new Date(`${r.key}-01T00:00:00Z`))}
+                      </Td>
+                      <Td align="right">{formatCents(r.depositedCents)}</Td>
+                      <Td align="right">{formatCents(r.withdrawnCents)}</Td>
+                      <Td
+                        align="right"
+                        className={clsx("font-semibold", r.netCents >= 0 ? "text-finance" : "text-expense")}
+                      >
+                        {formatCents(r.netCents, "EUR", { signed: true })}
+                      </Td>
+                    </Tr>
+                  ))}
+                </tbody>
+              </TableScroll>
+            )}
           </>
         )}
       </Tile>

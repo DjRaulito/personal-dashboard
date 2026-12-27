@@ -12,7 +12,7 @@ export const eur = (cents: number | null | undefined, signed = false) =>
 export const pct = (ratio: number | null | undefined, digits = 1) =>
   ratio == null || !Number.isFinite(ratio)
     ? "—"
-    : `${(ratio * 100).toLocaleString("es-ES", { minimumFractionDigits: digits, maximumFractionDigits: digits })} %`;
+    : `${(ratio * 100).toLocaleString("es-ES", { minimumFractionDigits: digits, maximumFractionDigits: digits })}\u00a0%`;
 
 export const num = (v: number | null | undefined, digits = 0) =>
   v == null ? "—" : v.toLocaleString("es-ES", { maximumFractionDigits: digits });

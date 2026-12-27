@@ -8,7 +8,7 @@ export function LinkPending({ className = "" }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={`bg-finance inline-block h-1.5 w-1.5 shrink-0 rounded-full transition-opacity duration-150 motion-safe:animate-pulse ${pending ? "opacity-100" : "opacity-0"} ${className}`}
+      className={`bg-finance inline-block h-1.5 w-1.5 shrink-0 rounded-full transition-opacity duration-150 ${pending ? "opacity-100 motion-safe:animate-pulse" : "opacity-0"} ${className}`}
     />
   );
 }

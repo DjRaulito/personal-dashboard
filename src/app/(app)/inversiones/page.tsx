@@ -19,7 +19,7 @@ const eur = (v: number, signed = false) => formatCents(Math.round(v * 100), "EUR
 const pct = (v: number | null) =>
   v == null
     ? "—"
-    : `${v > 0 ? "+" : ""}${(v * 100).toLocaleString("es-ES", { maximumFractionDigits: 2, minimumFractionDigits: 2 })} %`;
+    : `${v > 0 ? "+" : ""}${(v * 100).toLocaleString("es-ES", { maximumFractionDigits: 2, minimumFractionDigits: 2 })}\u00a0%`;
 
 /** Resumen: valor y su evolución, plusvalía, ganancia total, rentabilidad del año y pesos de toda la cartera. */
 export default async function InvestmentsSummaryPage({ searchParams }: { searchParams: Promise<{ rango?: string }> }) {
@@ -113,7 +113,7 @@ export default async function InvestmentsSummaryPage({ searchParams }: { searchP
                 aria-current={r === range ? "page" : undefined}
                 scroll={false}
                 className={clsx(
-                  "rounded-full px-3 py-1 text-xs font-medium transition-[background-color,transform] duration-150 active:scale-95",
+                  "inline-flex items-center rounded-full px-3 py-1 text-xs font-medium transition-[background-color,transform] duration-150 active:scale-95 pointer-coarse:min-h-10",
                   r === range ? "bg-selected text-on-selected" : "text-muted hover:text-text",
                 )}
               >

@@ -182,6 +182,24 @@ body::before {
     font-size: clamp(2rem, calc(100cqi / (var(--chars, 8) * 0.64)), 4.5rem);
   }
 }
+/*
+ * Botón pequeño con zona de toque de 44 px: el área invisible no cambia el diseño. No usar dentro
+ * de contenedores con desplazamiento propio (el área haría aparecer una barra).
+ */
+.tap {
+  position: relative;
+}
+@media (pointer: coarse) {
+  .tap::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    height: max(100%, 44px);
+    transform: translateY(-50%);
+  }
+}
 /* Tablas y listas de datos: letra estrecha para que quepa más por fila */
 .narrow {
   font-stretch: 84%;

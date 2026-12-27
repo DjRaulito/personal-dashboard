@@ -83,6 +83,14 @@ La tabla de arriba es la apariencia por defecto (paleta «Hollín», estilo «Or
   - `settle(acción, "Borrado")`: tras una confirmación con `ask()`, ejecuta la acción y avisa con un toast; si falla, aviso de error sin romper la página.
 - **Gráficas:** línea de 3 px con extremo redondeado y punto en el último valor; barras ≤ 24 px; rejilla de 1 px recesiva; leyenda si hay ≥ 2 series; textos en tokens de texto (nunca del color de la serie); tooltip y tabla de datos accesible. **El punto marcado siempre con `kit/chart-scrub.tsx`** (`ChartScrub` encima del gráfico, con `texts` y `tips` ya calculados —nunca funciones, porque los gráficos se pintan en el servidor—, o `useChartScrub` si el valor va en otro sitio): dedo (tocar o arrastrar; se queda al soltar y se quita tocando fuera), ratón (al pasar) y flechas del teclado. Lleva `data-base-ui-swipe-ignore`, así que arrastrar por un gráfico dentro de una hoja no la mueve. No hacer más tooltips solo con `hover`. Ingresos = `--finance`, gastos = `--expense`. Validar las parejas nuevas con la skill `dataviz`.
 
+### Móvil y zona de toque
+
+- Todo lo que se toca mide 44 px de alto en pantallas táctiles. Si se dibuja más pequeño, lleva la clase `tap` (amplía la zona sin moverlo). No usarla dentro de contenedores con scroll.
+- La cifra y su unidad no se separan nunca: espacio duro (`\u00a0`) antes de `€` y `%`. `formatCents` ya lo pone.
+- Orden de cada pantalla: primero la cifra principal, después las acciones y al final los filtros. Los filtros largos se pliegan en el móvil con `MobileFilters`.
+- Sin foto, `RemoteImage` enseña una franja baja con el icono, nunca un hueco grande.
+- Un formulario dentro de una fila de tabla lleva `w-0 min-w-full` para no ensancharla.
+
 ## Prohibido (señales de "hecho con IA")
 
 - Rojo frente a verde para distinguir algo, o cualquier dato que solo se entienda por el color.

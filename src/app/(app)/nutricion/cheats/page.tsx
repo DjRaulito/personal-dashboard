@@ -10,6 +10,11 @@ export const metadata: Metadata = { title: "Cheat meals · Nutrición" };
 const date = (d: string) =>
   new Intl.DateTimeFormat(APP_LOCALE, { dateStyle: "medium", timeZone: "UTC" }).format(new Date(`${d}T00:00:00Z`));
 
+const shortDate = (d: string) =>
+  new Intl.DateTimeFormat(APP_LOCALE, { day: "numeric", month: "short", timeZone: "UTC" }).format(
+    new Date(`${d}T00:00:00Z`),
+  );
+
 export default async function CheatsPage() {
   const [cheats, reviews] = await Promise.all([getCheats(), getReviews()]);
   const today = dayKey(new Date());
@@ -50,7 +55,10 @@ export default async function CheatsPage() {
         [...periods].map(([since, list]) => (
           <Tile key={since ?? "inicio"}>
             <TileTitle dot="bg-extra">
-              {since ? `Tras la revisión del ${date(since)}` : "Antes de la primera revisión"} · {list.length}
+              {since
+                ? `Tras la revisión del ${since.startsWith(today.slice(0, 4)) ? shortDate(since) : date(since)}`
+                : "Antes de la primera revisión"}
+              {`\u00a0· ${list.length}`}
             </TileTitle>
             <ul className="mt-3 flex flex-col">
               {list.map((c) => (
@@ -58,9 +66,10 @@ export default async function CheatsPage() {
                   key={c.id}
                   className="border-border flex flex-wrap items-start gap-x-4 gap-y-2 border-t py-3 first:border-0"
                 >
-                  <span className="text-muted w-24 shrink-0 text-sm">{date(c.eaten_on)}</span>
+                  <span className="text-muted hidden w-24 shrink-0 text-sm sm:block">{date(c.eaten_on)}</span>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm">{c.description}</p>
+                    <p className="text-muted mt-0.5 text-xs sm:hidden">{date(c.eaten_on)}</p>
                     <p className="text-muted mt-0.5 text-xs tabular-nums">
                       {c.kcal !== null ? `${c.kcal.toLocaleString(APP_LOCALE)} kcal` : "Sin estimar"}
                       {c.protein_g !== null && ` · P ${c.protein_g} · HC ${c.carbs_g ?? "—"} · G ${c.fat_g ?? "—"}`}

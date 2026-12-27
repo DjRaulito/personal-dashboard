@@ -25,7 +25,7 @@ export function RunsList({ runs, noun = "nuevos" }: { runs: TaskDetail["runs"]; 
               <span className="font-semibold">{r.ok ? "✓ Fue bien" : "✕ Falló"}</span>
               <span className="text-muted">
                 {" "}
-                · {runWhen(r.ranAt)} · {r.found} {noun}, {r.removed} retirados
+                · {runWhen(r.ranAt)} · {r.found} {noun}, {r.removed} {r.removed === 1 ? "retirado" : "retirados"}
               </span>
               {r.summary && <p className="text-muted mt-0.5 text-pretty">{r.summary}</p>}
             </li>

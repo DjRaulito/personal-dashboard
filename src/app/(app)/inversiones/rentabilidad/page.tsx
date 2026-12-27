@@ -20,7 +20,7 @@ const eur = (v: number, signed = false) => formatCents(Math.round(v * 100), "EUR
 const pct = (v: number | null) =>
   v == null
     ? "—"
-    : `${v > 0 ? "+" : ""}${(v * 100).toLocaleString("es-ES", { maximumFractionDigits: 2, minimumFractionDigits: 2 })} %`;
+    : `${v > 0 ? "+" : ""}${(v * 100).toLocaleString("es-ES", { maximumFractionDigits: 2, minimumFractionDigits: 2 })}\u00a0%`;
 
 export default async function ReturnsPage() {
   const pf = await getPortfolio();
@@ -42,7 +42,7 @@ export default async function ReturnsPage() {
     <>
       <Tile>
         <TileTitle>Por periodos</TileTitle>
-        <TableScroll minWidth={560} className="mt-4">
+        <TableScroll className="mt-4">
           <THead>
             <Th>Periodo</Th>
             <Th align="right">Rentabilidad</Th>
@@ -55,7 +55,7 @@ export default async function ReturnsPage() {
                 <Td rowHeader>
                   {PERIOD_LABELS[r.period]}
                   {r.sinceInception && r.period !== "TOTAL" && (
-                    <span className="text-muted ml-2 text-xs font-normal">desde el inicio</span>
+                    <span className="text-muted block text-xs font-normal sm:ml-2 sm:inline">desde el inicio</span>
                   )}
                 </Td>
                 <Td align="right" className={clsx("font-semibold", trendClass(r.returnPct))}>
@@ -70,13 +70,16 @@ export default async function ReturnsPage() {
               </Tr>
             ))}
             <Tr>
-              <Td rowHeader>Anualizada</Td>
+              <Td rowHeader>
+                Anualizada
+                <span className="text-muted block text-xs font-normal sm:ml-2 sm:inline">
+                  {annualized == null ? "con más de un año" : "media por año"}
+                </span>
+              </Td>
               <Td align="right" className={clsx("font-semibold", trendClass(annualized))}>
                 {pct(annualized)}
               </Td>
-              <Td align="right" className="text-muted text-xs">
-                {annualized == null ? "con más de un año de historia" : "media por año desde el inicio"}
-              </Td>
+              <Td />
               <Td />
             </Tr>
           </tbody>

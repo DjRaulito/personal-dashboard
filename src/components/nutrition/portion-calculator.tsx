@@ -18,7 +18,7 @@ import { Select } from "@/components/kit/select";
 
 // Campos compactos en línea: sin el ancho completo de los formularios normales
 const compact = inputClass.replace("w-full ", "");
-const pct = (v: number) => `${Math.round(v * 100)} %`;
+const pct = (v: number) => `${Math.round(v * 100)}\u00a0%`;
 const num = (v: number) => v.toLocaleString("es-ES", { maximumFractionDigits: 1 });
 const pill = (active: boolean) =>
   clsx(

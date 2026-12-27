@@ -26,7 +26,7 @@ const PERIOD_TEXT: Record<HistoryRange, string> = {
 };
 
 const fmtPct = (v: number) =>
-  `${v > 0 ? "▲ +" : v < 0 ? "▼ −" : ""}${Math.abs(v * 100).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`;
+  `${v > 0 ? "▲ +" : v < 0 ? "▼ −" : ""}${Math.abs(v * 100).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}\u00a0%`;
 const fmtDate = (d: string) =>
   new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(
     new Date(`${d}T00:00:00Z`),

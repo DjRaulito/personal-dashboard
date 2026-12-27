@@ -30,10 +30,10 @@ describe("parseAmountToCents", () => {
 });
 
 describe("formatCents", () => {
-  it("formatea en es-ES", () => {
-    expect(formatCents(123456)).toBe("1234,56 €");
-    expect(formatCents(1234567)).toBe("12.345,67 €");
-    expect(formatCents(-500)).toBe("-5,00 €");
-    expect(formatCents(500, "EUR", { signed: true })).toBe("+5,00 €");
+  it("formatea en es-ES con espacio duro (la cifra y el € no se separan)", () => {
+    expect(formatCents(123456)).toBe("1234,56\u00a0€");
+    expect(formatCents(1234567)).toBe("12.345,67\u00a0€");
+    expect(formatCents(-500)).toBe("-5,00\u00a0€");
+    expect(formatCents(500, "EUR", { signed: true })).toBe("+5,00\u00a0€");
   });
 });

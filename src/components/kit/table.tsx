@@ -126,7 +126,7 @@ export function Th({
     children
   );
   const control = cn(
-    "hover:text-text inline-flex items-center gap-1 rounded-full py-1 whitespace-nowrap",
+    "hover:text-text inline-flex items-center gap-1 rounded-full py-1 whitespace-nowrap pointer-coarse:py-2",
     align === "right" && "flex-row-reverse",
     sort?.dir && "text-text font-semibold",
   );

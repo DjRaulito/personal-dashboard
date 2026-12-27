@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, useTransition } from "react";
 import { clsx } from "clsx";
+import { Pencil, X } from "lucide-react";
 import { deleteTransactions, setTransactionsCategory } from "@/app/(app)/finanzas/actions";
 import { buttonClass, inputClass } from "@/components/ui";
 import type { categoryOptions } from "@/lib/finance/categories";
@@ -88,7 +89,7 @@ export function TransactionsTable({
             <button
               type="button"
               onClick={() => setSelected(new Set(rows.map((r) => r.id)))}
-              className="text-muted hover:text-text ml-auto px-2 text-sm underline-offset-2 hover:underline"
+              className="tap text-muted hover:text-text ml-auto px-2 text-sm underline-offset-2 hover:underline"
             >
               Seleccionar todos
             </button>
@@ -132,7 +133,7 @@ export function TransactionsTable({
                 <button
                   type="button"
                   onClick={() => setSelected(new Set(rows.map((r) => r.id)))}
-                  className="text-muted hover:text-text px-2 text-sm underline-offset-2 hover:underline"
+                  className="tap text-muted hover:text-text px-2 text-sm underline-offset-2 hover:underline"
                 >
                   Todos
                 </button>
@@ -140,7 +141,7 @@ export function TransactionsTable({
               <button
                 type="button"
                 onClick={clear}
-                className="text-muted hover:text-text px-2 text-sm underline-offset-2 hover:underline"
+                className="tap text-muted hover:text-text px-2 text-sm underline-offset-2 hover:underline"
               >
                 Quitar selección
               </button>
@@ -235,7 +236,7 @@ function Row({
         <Td hideBelow="sm" className="text-muted whitespace-nowrap">
           {dateFmt.format(new Date(`${row.booked_on}T00:00:00Z`))}
         </Td>
-        <Td className="max-w-0 sm:max-w-xs">
+        <Td className="w-full max-w-0">
           <span className="block truncate" title={row.description}>
             {row.description}
           </span>
@@ -250,9 +251,11 @@ function Row({
         </Td>
         <Td hideBelow="sm">
           {row.categoryLabel ? (
-            <span className="bg-surface-2 rounded-full px-2.5 py-1 text-xs">{row.categoryLabel}</span>
+            <span className="bg-surface-2 inline-block rounded-full px-2.5 py-1 text-xs whitespace-nowrap">
+              {row.categoryLabel}
+            </span>
           ) : (
-            <span className="text-attention text-xs">Sin categoría</span>
+            <span className="text-attention text-xs whitespace-nowrap">Sin categoría</span>
           )}
         </Td>
         <Td align="right" className="font-semibold">
@@ -260,13 +263,20 @@ function Row({
             {formatCents(row.amount_cents, row.currency, { signed: row.amount_cents > 0 })}
           </span>
         </Td>
-        <Td align="right" className="pl-2">
+        <Td align="right" className="py-0 pl-1 sm:pl-2">
           <button
             type="button"
             onClick={onEdit}
-            className="text-muted hover:text-text px-2 text-xs underline-offset-2 hover:underline"
+            aria-label={`${editing ? "Cerrar" : "Editar"} ${row.description}`}
+            aria-expanded={editing}
+            className="text-muted hover:text-text -mr-3 inline-flex h-11 w-11 items-center justify-center text-xs underline-offset-2 hover:underline sm:mr-0 sm:h-auto sm:w-auto sm:px-2 sm:py-2"
           >
-            {editing ? "Cerrar" : "Editar"}
+            {editing ? (
+              <X aria-hidden="true" className="h-4 w-4 sm:hidden" />
+            ) : (
+              <Pencil aria-hidden="true" className="h-4 w-4 sm:hidden" strokeWidth={1.75} />
+            )}
+            <span className="hidden sm:inline">{editing ? "Cerrar" : "Editar"}</span>
           </button>
           <Link
             href={ruleHref}
@@ -279,7 +289,8 @@ function Row({
       {editing && (
         <tr>
           <td colSpan={5} className="pb-4">
-            <div className="bg-surface-2 rounded-inner p-4">{editor}</div>
+            {/* w-0 + min-w-full: el formulario se adapta a la tabla en vez de ensancharla */}
+            <div className="bg-surface-2 rounded-inner w-0 min-w-full p-4">{editor}</div>
           </td>
         </tr>
       )}

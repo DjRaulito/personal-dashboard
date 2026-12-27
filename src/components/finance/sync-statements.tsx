@@ -24,7 +24,10 @@ export function SyncStatementsButton() {
         />
         {pending ? "Leyendo extractos…" : "Sincronizar extractos"}
       </button>
-      <p role="status" className={clsx("text-sm", result?.ok ? "text-finance" : "text-attention")}>
+      <p
+        role="status"
+        className={clsx(!result && "sr-only", "text-sm", result?.ok ? "text-finance" : "text-attention")}
+      >
         {result && (result.ok ? "✓ " : "! ") + result.message}
       </p>
     </div>

@@ -51,7 +51,7 @@ export function TileTitle({ children, dot }: { children: React.ReactNode; dot?: 
         onClick={toggle}
         aria-expanded={!collapsed}
         title={collapsed ? "Desplegar" : "Plegar"}
-        className="focus-visible:outline-content group -mx-1 flex max-w-full items-center gap-3 rounded-lg px-1 py-0.5 text-left focus-visible:outline-2"
+        className="focus-visible:outline-content tap group -mx-1 flex max-w-[calc(100%+0.5rem)] items-center gap-3 rounded-lg px-1 py-0.5 text-left focus-visible:outline-2"
       >
         {dot && <span aria-hidden="true" className={clsx("h-2.5 w-2.5 shrink-0 rounded-full", dot)} />}
         <span className="min-w-0">{children}</span>

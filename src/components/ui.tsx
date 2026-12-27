@@ -62,7 +62,7 @@ export function BackLink({ href, children }: { href: string; children: React.Rea
   return (
     <Link
       href={href}
-      className="text-muted hover:text-text inline-flex items-center gap-1.5 self-start rounded-full py-1 text-sm transition-colors duration-150 active:opacity-70"
+      className="tap text-muted hover:text-text inline-flex items-center gap-1.5 self-start rounded-full py-1 text-sm transition-colors duration-150 active:opacity-70"
     >
       <span aria-hidden="true">←</span> {children}
     </Link>

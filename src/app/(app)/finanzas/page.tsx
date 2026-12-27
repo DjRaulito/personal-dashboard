@@ -181,7 +181,7 @@ export default async function NetWorthPage({ searchParams }: { searchParams: Pro
                   scroll={false}
                   aria-current={active ? "page" : undefined}
                   className={clsx(
-                    "rounded-[9px] px-3 py-1 text-xs font-medium",
+                    "inline-flex items-center rounded-[9px] px-3 py-1 text-xs font-medium pointer-coarse:min-h-10",
                     active ? "bg-selected text-on-selected" : "text-muted hover:text-text",
                   )}
                 >
