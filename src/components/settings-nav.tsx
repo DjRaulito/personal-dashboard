@@ -26,7 +26,7 @@ export function SettingsNav({ admin = false }: { admin?: boolean }) {
         </Link>
       )}
       <nav aria-label="Secciones de ajustes" className={clsx(active && "hidden md:block")}>
-        <ul className="border-border bg-surface rounded-tile flex flex-col overflow-hidden border md:sticky md:top-6">
+        <ul className="card flex flex-col overflow-hidden md:sticky md:top-24">
           {SETTINGS_SECTIONS.filter((s) => admin || !s.adminOnly).map((s) => {
             const current = s.slug === active;
             return (

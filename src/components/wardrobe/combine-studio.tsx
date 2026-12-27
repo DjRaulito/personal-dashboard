@@ -88,7 +88,7 @@ export function CombineStudio({ garments, aiReady }: { garments: Garment[]; aiRe
   }
 
   return (
-    <div className="grid gap-3.5 lg:grid-cols-5">
+    <div className="gap-board grid lg:grid-cols-5">
       <Tile className="lg:col-span-3">
         <div className="flex flex-wrap items-center gap-3">
           <TileTitle dot="bg-wardrobe">¿Combina?</TileTitle>

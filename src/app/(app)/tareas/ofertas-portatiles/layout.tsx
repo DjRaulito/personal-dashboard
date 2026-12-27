@@ -14,7 +14,7 @@ export default async function LaptopsLayout({ children }: { children: React.Reac
   );
   const unseen = (list: typeof rows) => list.filter((r) => r.item.status === "new").length;
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="gap-board flex flex-col">
       <RunSummary task={task} />
       <SectionTabs
         label="Ofertas de portátiles"

@@ -90,7 +90,7 @@ export function ShoppingPlanner({
 
   return (
     <>
-      <section aria-label="Gasto aproximado" className="grid grid-cols-2 gap-3.5 lg:grid-cols-3">
+      <section aria-label="Gasto aproximado" className="gap-board grid grid-cols-2 lg:grid-cols-3">
         <Tile>
           <p className="text-muted text-sm">A la semana</p>
           <p className="font-display mt-2 text-2xl font-extrabold tabular-nums sm:text-3xl">

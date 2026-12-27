@@ -54,7 +54,7 @@ export function UnreadFilter({ count, active, href }: { count: number; active: b
       href={href}
       aria-pressed={active}
       className={clsx(
-        "inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold transition-colors duration-150",
+        "rounded-inner inline-flex items-center gap-2 px-3.5 py-2 text-sm font-semibold transition-colors duration-150",
         active ? "bg-content text-ink" : "bg-surface-2 text-text hover:bg-border",
       )}
     >

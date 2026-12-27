@@ -126,7 +126,7 @@ export async function PlanSection() {
 
   return (
     <>
-      <section aria-label="Resumen del plan" className="grid gap-3.5 sm:grid-cols-3">
+      <section aria-label="Resumen del plan" className="gap-board grid sm:grid-cols-3">
         <Tile>
           <p className="text-muted text-sm">Presupuesto del mes</p>
           <p className="font-display mt-3 text-3xl font-extrabold tabular-nums">
@@ -156,7 +156,7 @@ export async function PlanSection() {
         </Tile>
       </section>
 
-      <div className="grid gap-3.5 lg:grid-cols-2">
+      <div className="gap-board grid lg:grid-cols-2">
         <Tile>
           <TileTitle dot="bg-expense">Presupuestos de este mes</TileTitle>
           <p className="text-muted mt-1 text-sm">

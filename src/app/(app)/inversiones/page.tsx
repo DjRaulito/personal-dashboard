@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { clsx } from "clsx";
 import { ValueChart } from "@/components/investments/charts";
+import { Board, Row, Rows, Scoreboard } from "@/components/scoreboard";
 import { PriceRefresher } from "@/components/investments/price-refresher";
 import { WeightsList } from "@/components/investments/weights";
 import { buttonClass, EmptyState, Tile, TileTitle } from "@/components/ui";
@@ -56,20 +57,52 @@ export default async function InvestmentsSummaryPage({ searchParams }: { searchP
 
   return (
     <>
-      <div className="flex justify-end">
-        <PriceRefresher stale={!pf.lastPriceDate || pf.lastPriceDate < pf.today} />
-      </div>
-      <div className="grid gap-3.5 lg:grid-cols-4">
-        <section
-          aria-label="Valor de la cartera"
-          className="rounded-tile bg-surface border-border border p-(--pad) lg:col-span-2 lg:row-span-2"
-        >
-          <p className="text-muted text-sm">Valor de la cartera</p>
-          <p className="font-display mt-2 text-5xl leading-none font-extrabold tabular-nums">{eur(value)}</p>
-          <p className={clsx("mt-2 text-sm font-semibold tabular-nums", trendClass(today.pnlEur))}>
-            {eur(today.pnlEur, true)} ({pct(today.returnPct)}) hoy
-          </p>
-          <div className="mt-5">
+      <Board
+        aside={
+          <Scoreboard
+            label="Valor de la cartera"
+            value={eur(value)}
+            note={
+              <span className={clsx("font-semibold", trendClass(today.pnlEur))}>
+                {eur(today.pnlEur, true)} ({pct(today.returnPct)}) hoy
+              </span>
+            }
+          >
+            <Rows className="border-border mt-3 border-t" label="Resultados">
+              <Row
+                href="/inversiones/posiciones"
+                label="Plusvalía abierta"
+                hint={cost > 0 ? `Sobre ${eur(cost)} invertidos` : undefined}
+                value={eur(open, true)}
+                tone={trendClass(open)}
+                note={cost > 0 ? pct(open / cost) : undefined}
+              />
+              <Row
+                label="Ganancia total"
+                hint={`Vendidas ${eur(realized, true)} · Dividendos ${eur(dividends)}`}
+                value={eur(total.pnlEur, true)}
+                tone={trendClass(total.pnlEur)}
+              />
+              <Row
+                href="/inversiones/rentabilidad"
+                label="Este año"
+                hint={benchYtd != null ? `${BENCHMARK.name} ${pct(benchYtd)}` : undefined}
+                value={pct(ytd.returnPct)}
+                tone={trendClass(ytd.returnPct)}
+                note={eur(ytd.pnlEur, true)}
+              />
+            </Rows>
+            <div className="mt-3">
+              <PriceRefresher stale={!pf.lastPriceDate || pf.lastPriceDate < pf.today} />
+            </div>
+          </Scoreboard>
+        }
+      >
+        <Tile>
+          <div className="mb-4">
+            <TileTitle>Evolución</TileTitle>
+          </div>
+          <div>
             <ValueChart points={chartPoints(pf.series, range, pf.today)} />
           </div>
           <nav aria-label="Rango del gráfico" className="mt-3 flex flex-wrap gap-1">
@@ -88,41 +121,9 @@ export default async function InvestmentsSummaryPage({ searchParams }: { searchP
               </Link>
             ))}
           </nav>
-        </section>
-
-        <Tile className="flex flex-col items-center justify-center p-5 text-center">
-          <p className="text-muted text-sm">Plusvalía abierta</p>
-          <p className={clsx("font-display mt-1 text-2xl font-extrabold tabular-nums", trendClass(open))}>
-            {eur(open, true)}
-          </p>
-          <p className="text-muted mt-1 text-xs tabular-nums">
-            {cost > 0 ? `${pct(open / cost)} sobre ${eur(cost)} invertidos` : "—"}
-          </p>
-        </Tile>
-        <Tile className="flex flex-col items-center justify-center p-5 text-center">
-          <p className="text-muted text-sm">Ganancia total</p>
-          <p className={clsx("font-display mt-1 text-2xl font-extrabold tabular-nums", trendClass(total.pnlEur))}>
-            {eur(total.pnlEur, true)}
-          </p>
-          <p className="text-muted mt-1 text-xs tabular-nums">
-            Vendidas {eur(realized, true)} · Dividendos {eur(dividends)}
-          </p>
-        </Tile>
-        <Tile className="flex flex-col items-center justify-center text-center lg:col-span-2">
-          <p className="text-muted text-sm">Rentabilidad este año (YTD)</p>
-          <p className={clsx("font-display mt-1 text-4xl font-extrabold tabular-nums", trendClass(ytd.returnPct))}>
-            {pct(ytd.returnPct)}
-          </p>
-          <p className="text-muted mt-1 text-sm tabular-nums">
-            {eur(ytd.pnlEur, true)} desde el 1 de enero
-            {benchYtd != null && ` · ${BENCHMARK.name} ${pct(benchYtd)}`} ·{" "}
-            <Link href="/inversiones/rentabilidad" className="text-text underline">
-              ver por periodos
-            </Link>
-          </p>
         </Tile>
 
-        <Tile className="lg:col-span-4">
+        <Tile>
           <div className="flex flex-wrap items-baseline gap-x-3">
             <TileTitle>Pesos de toda la cartera</TileTitle>
             <span className="text-muted text-sm">{rows.length} posiciones abiertas</span>
@@ -131,7 +132,7 @@ export default async function InvestmentsSummaryPage({ searchParams }: { searchP
             <WeightsList rows={rows} />
           </div>
         </Tile>
-      </div>
+      </Board>
     </>
   );
 }

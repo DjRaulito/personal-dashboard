@@ -1,10 +1,10 @@
 # DESIGN.md — Personal Dashboard
 
-Dirección elegida (noviembre de 2026): **Cristal tipo visionOS** sobre la paleta **Contraste claro**. Fondo oscuro con luces de color difuminadas, paneles de cristal esmerilado flotando encima y un acabado como el de las webs de las grandes tecnológicas. Los colores siguen pensados para leerse con daltonismo.
+Dirección elegida (diciembre de 2026): **Vapor**. Fondo mate, la cifra importante de cada pantalla grande y sin caja, y el resto en secciones y filas separadas por una línea. Por defecto, paleta Hollín con acabado Mate; el usuario puede cambiar paleta, estilo y acabado en Ajustes → Apariencia, y todo lo de este documento tiene que funcionar con cualquier combinación. Los colores siguen pensados para leerse con daltonismo.
 
 ## Principios
 
-0. **Cristal con mesura.** El cristal (translúcido + desenfoque + reflejo fino arriba) va en bloques, navegación, menús y diálogos; dentro de un bloque, los elementos solo son translúcidos. Esquinas muy redondeadas, nada de cajas pesadas.
+0. **Marcador y registro.** Una sola cifra principal por pantalla, sin caja (`Scoreboard`); lo demás son filas a todo el ancho (`Rows`/`Row`) o tablas. En escritorio, la cifra a la izquierda (4 de 12 columnas, fija al bajar) y el detalle a la derecha (`Board`). La caja (`.card`) se reserva para objetos que se tocan enteros: un piso, una tarea, un outfit.
 1. **El color nunca informa solo.** Todo lo que se distingue por color lleva también texto, signo o forma. Subidas y bajadas llevan siempre signo (+/−) y flecha ▲▼ (`trendClass` de `src/lib/trend.ts`). Los colores de las prendas se dicen con palabras.
 2. **Paleta Okabe-Ito.** Ocho colores pensados para distinguirse con cualquier tipo de daltonismo. No se inventan colores nuevos fuera de ella.
 3. **Un color por módulo.** El color dice "de qué va esto", no decora. Como mucho 3 bloques de color por pantalla.
@@ -14,47 +14,51 @@ Dirección elegida (noviembre de 2026): **Cristal tipo visionOS** sobre la palet
 
 ## Tokens (fuente de verdad: `src/app/globals.css`)
 
-| Token                          | Valor                 | Uso                                                           |
-| ------------------------------ | --------------------- | ------------------------------------------------------------- |
-| `--bg`                         | `#0A0E1A` + luces     | Fondo: tres luces difuminadas (celeste, púrpura, verde) fijas |
-| `--surface`                    | blanco al 8 %         | Bloques de cristal (con desenfoque)                           |
-| `--surface-2`                  | blanco al 10 %        | Elementos dentro de un bloque (sin desenfoque propio)         |
-| `--surface-solid`              | `rgb(22 27 40 / .86)` | Menús desplegables y diálogos (cristal denso)                 |
-| `--border`                     | blanco al 14 %        | Borde de cristal                                              |
-| `--border-strong`              | blanco al 24 %        | Inputs, separadores, hover                                    |
-| `--text`                       | `#FFFFFF`             | Texto principal                                               |
-| `--text-muted`                 | `#C9D1DB`             | Texto secundario                                              |
-| `--selected` / `--on-selected` | blanco / `#0A0E1A`    | Botón principal y pestaña activa: cápsula blanca              |
-| `--finance`                    | `#56B4E9`             | Finanzas, acento y subidas (celeste)                          |
-| `--nutrition`                  | `#009E73`             | Nutrición (verde azulado)                                     |
-| `--wardrobe`                   | `#CC79A7`             | Armario (púrpura rojizo)                                      |
-| `--content`                    | `#E8EEF3`             | Cerebro, Tareas y agenda (hueso)                              |
-| `--attention`                  | `#F0E442`             | Algo espera tu acción (amarillo, siempre con «!»)             |
-| `--expense`                    | `#E69F00`             | Gastos y bajadas (naranja)                                    |
-| `--extra`                      | `#D55E00`             | Series y categorías extra (bermellón)                         |
+| Token                          | Valor                 | Uso                                                 |
+| ------------------------------ | --------------------- | --------------------------------------------------- |
+| `--bg`                         | `#1F1D1A`             | Fondo mate (en Cristal, con tres luces difuminadas) |
+| `--surface`                    | `#2A2724`             | Tarjetas y campos                                   |
+| `--surface-2`                  | texto al 8 %          | Elementos dentro de un bloque, grupos de pestañas   |
+| `--surface-solid`              | `#36322E`             | Menús, hojas y diálogos                             |
+| `--border`                     | texto al 14 %         | Línea entre secciones y filas                       |
+| `--border-strong`              | texto al 24 %         | Campos, hover                                       |
+| `--text`                       | `#EFE9DE`             | Texto principal                                     |
+| `--text-muted`                 | `#C9C1B3`             | Texto secundario                                    |
+| `--selected` / `--on-selected` | `#EFE9DE` / `#1F1D1A` | Botón principal y pestaña activa                    |
+| `--finance`                    | `#56B4E9`             | Finanzas, acento y subidas (celeste)                |
+| `--nutrition`                  | `#009E73`             | Nutrición (verde azulado)                           |
+| `--wardrobe`                   | `#CC79A7`             | Armario (púrpura rojizo)                            |
+| `--content`                    | `#E8EEF3`             | Cerebro, Tareas y agenda (hueso)                    |
+| `--attention`                  | `#F0E442`             | Algo espera tu acción (amarillo, siempre con «!»)   |
+| `--expense`                    | `#E69F00`             | Gastos y bajadas (naranja)                          |
+| `--extra`                      | `#D55E00`             | Series y categorías extra (bermellón)               |
 
-Radios: bloques `26px`, elementos internos `16px`, botones y pestañas en cápsula (`999px`). Clases: `.glass` para cristal suelto; `bg-surface` ya es cristal.
+Radios: hojas, menús y paneles `rounded-tile` (20px); tarjetas, botones y campos `rounded-inner` (12px); las pestañas de dentro de un grupo, 9px. La cápsula (`rounded-full`) queda para etiquetas y filtros sueltos.
+
+**El acabado decide la forma, no el componente.** `.tile` (lo que usa `Tile`) lee `--tile-bg`, `--tile-side`, `--tile-radius`, `--tile-pad*` y `--board-gap`: en Mate es una línea arriba sin caja ni relleno lateral; en Cristal, un panel con desenfoque. `--pad` vale dentro de cada bloque lo que tenga a los lados, así las tablas llegan al borde en los dos. Entre secciones, `gap-board`; nunca un `gap` fijo.
 
 ### Apariencia configurable (Ajustes → Apariencia)
 
-La tabla de arriba es la apariencia de siempre (paleta «Medianoche», estilo «Original», acabado «Cristal»). El usuario puede cambiarla; se guarda en `profiles.appearance` y el servidor la pinta como variables CSS (`appearanceCss` en `src/lib/appearance/theme.ts`).
+La tabla de arriba es la apariencia por defecto (paleta «Hollín», estilo «Original», acabado «Mate»); una prueba comprueba que `globals.css` lleva esos mismos valores. La anterior era Medianoche + Cristal. El usuario puede cambiarla; se guarda en `profiles.appearance` y el servidor la pinta como variables CSS (`appearanceCss` en `src/lib/appearance/theme.ts`).
 
 - **Paleta** (`palettes.ts`): 12 bases oscuras. Solo cambian fondo, superficies, texto y color propio. Para añadir una basta con otra entrada en la lista.
 - **Estilo** (`STYLES`): transforma cualquier paleta en OKLCH sin cambiarle el tono. Original, Neutral, Pastel, Llamativo y Contraste. También aclara o apaga los colores de módulo, nunca los cambia por otros.
-- **Acabado:** Cristal (luces y desenfoque) o Mate (colores lisos).
+- **Acabado:** Mate (colores lisos y secciones sin caja) o Cristal (paneles con luces y desenfoque).
 - **Por eso, en los componentes solo tokens:** nada de colores en hexadecimal ni `backdrop-blur-*` a mano (usar `[backdrop-filter:var(--glass-blur)]`), o ese trozo no cambiará con la paleta.
 - `theme.test.ts` comprueba las 120 combinaciones: contraste del texto y que subidas y bajadas se distingan con daltonismo.
 
 ## Tipografía
 
-- **Inter** (variable) en todo, la más cercana a la letra de Apple. Autoalojada con `@fontsource-variable/inter`.
+- **Archivo** (variable en peso y anchura) en todo, autoalojada con `@fontsource-variable/archivo/wdth.css`. La anchura es parte del diseño: `.figure` (cifra principal: 112 % de ancho, peso 800, hasta 56 px en móvil y 72 px en escritorio, y se encoge sola si no cabe) y `.narrow` (tablas y filas: 84 %). Títulos de pantalla 32 px, de sección 20 px, texto 16 px, listas y tablas 15 px. Frases en minúscula normal, sin mayúsculas sostenidas.
 - Cifras: 700–800, tabulares (`tnum`) y con tracking ligeramente negativo. Títulos: 700. Texto: 400–500.
 
 ## Componentes base
 
-- **Bloque:** `Tile` o `tileClass` de `ui.tsx` (`rounded-tile border border-border bg-surface p-(--pad)`, cristal). `--pad` vale 1 rem en el móvil y 1,5 rem desde 40 rem: no poner `p-6` a mano. Márgenes de página en `PageShell` (12 px en el móvil).
-- **Botón principal / pestaña activa:** cápsula `bg-selected text-on-selected`. Secundario: cápsula de cristal.
-- **Navegación:** barra superior de cristal flotante (escritorio) con las secciones en el centro y Ajustes como icono a la derecha; cápsula flotante abajo (móvil) con hasta 4 secciones y «Más». Qué secciones salen y su orden lo elige el usuario en Ajustes → Menú (`profiles.nav`, `resolveNav()` en `src/lib/navigation.ts`); nunca se fija la lista en un componente.
+- **Sección:** `Tile` o `tileClass` de `ui.tsx` (clase `.tile`). **Tarjeta que se toca:** `cardLinkClass` o la clase `.card`. No poner `bg-surface` + borde a mano ni `p-6`. Márgenes de página en `PageShell` (16 px en el móvil).
+- **Cifra principal y filas:** `Board`, `Scoreboard`, `Rows` y `Row` de `scoreboard.tsx`.
+- **La trama** (`weave.tsx`, `lib/today/weave.ts`): 28 días × sección en Hoy. Barra alta en el color de la sección = hubo algo; línea fina = nada. Se lee por la forma, no por el color. Solo con datos reales.
+- **Botón principal / pestaña activa:** `bg-selected text-on-selected` con esquinas de 12 px. Secundario: borde y fondo suave.
+- **Navegación:** barra superior a todo el ancho (escritorio) con las secciones en el centro y Ajustes a la derecha; barra inferior pegada al borde (móvil) con hasta 4 secciones, siempre con su nombre, y «Más». Qué secciones salen y su orden lo elige el usuario en Ajustes → Menú (`profiles.nav`, `resolveNav()` en `src/lib/navigation.ts`); nunca se fija la lista en un componente.
 - **Leído / sin leer:** toda lista de resultados (tareas, radar de inmuebles…) usa `components/tasks/read-state.tsx`: etiqueta «Sin leer», tarjeta con borde `content`, título en negrita, píldora «N sin leer» que filtra (`?sinver=1`) y «Marcar todo como leído». Abrir un resultado lo marca como leído; en su ficha, «Marcar como no leído». Nunca otra palabra («nuevo», «sin ver») ni otro estilo.
 - **Estructura de cada sección:** cabecera con el título grande, las subsecciones como control segmentado (`SectionHead` + `SectionTabs`) y la acción principal a la derecha; debajo, mosaico (bento) con bloques de distinto tamaño: la cifra importante en un bloque grande y los datos de apoyo en bloques pequeños con el contenido centrado.
 - **Píldora:** `rounded-full bg-surface-2 px-3 py-1 text-sm`.

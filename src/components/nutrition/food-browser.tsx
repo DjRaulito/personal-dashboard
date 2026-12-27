@@ -58,7 +58,7 @@ function FoodRow({
       <button
         type="button"
         aria-expanded={open}
-        className={`${COLS} hover:bg-surface-2 w-full px-4 py-2.5 text-left text-sm transition-colors duration-150 sm:px-6`}
+        className={`${COLS} hover:bg-surface-2 narrow w-full py-2.5 text-left text-[15px] transition-colors duration-150`}
         onClick={() => setOpen((v) => !v)}
       >
         <span className="truncate font-medium">{food.name}</span>
@@ -77,7 +77,7 @@ function FoodRow({
         />
       </button>
       {open && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 pb-4 sm:px-6">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pb-4">
           <p className="text-muted min-w-0 flex-1 text-xs">
             {[FOOD_CATEGORY_LABELS[food.category ?? "other"], ...details].join(" · ")}
           </p>
@@ -140,8 +140,8 @@ export function FoodBrowser({
       : [{ key: "all", label: null, foods: shown }];
 
   return (
-    <section className="rounded-tile border-border bg-surface border">
-      <div className="flex flex-col gap-3 p-4 sm:p-6">
+    <section className="tile min-w-0">
+      <div className="flex flex-col gap-3 pb-4">
         <div className="flex flex-wrap items-center gap-2">
           <label className="sr-only" htmlFor="food-search">
             Buscar alimento
@@ -169,7 +169,7 @@ export function FoodBrowser({
               </option>
             ))}
           </Select>
-          <div role="group" aria-label="Vista" className="bg-surface-2 flex shrink-0 rounded-full p-1">
+          <div role="group" aria-label="Vista" className="bg-surface-2 rounded-inner flex shrink-0 p-1">
             {(
               [
                 ["sections", "Por apartados", Rows3],
@@ -183,7 +183,7 @@ export function FoodBrowser({
                 aria-label={label}
                 title={label}
                 className={clsx(
-                  "rounded-full p-2 transition-colors duration-150",
+                  "rounded-[9px] p-2 transition-colors duration-150",
                   view === value ? "bg-selected text-on-selected" : "text-muted hover:text-text",
                 )}
                 onClick={() => setView(value)}
@@ -194,11 +194,7 @@ export function FoodBrowser({
           </div>
         </div>
         {meals.length > 0 && (
-          <div
-            role="group"
-            aria-label="Comida"
-            className="-mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0"
-          >
+          <div role="group" aria-label="Comida" className="flex gap-1.5 overflow-x-auto sm:mx-0 sm:flex-wrap sm:px-0">
             <button type="button" aria-pressed={!meal} className={pill(!meal)} onClick={() => setMeal(null)}>
               Todas las comidas
             </button>
@@ -218,7 +214,7 @@ export function FoodBrowser({
         <div
           role="group"
           aria-label="Macro principal"
-          className="-mx-4 flex gap-1.5 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0"
+          className="flex gap-1.5 overflow-x-auto sm:mx-0 sm:flex-wrap sm:px-0"
         >
           <button type="button" aria-pressed={!macro} className={pill(!macro)} onClick={() => setMacro(null)}>
             Todos los macros
@@ -237,7 +233,7 @@ export function FoodBrowser({
         </div>
       </div>
 
-      <div className={`${COLS} text-muted px-4 pb-2 text-xs sm:px-6`}>
+      <div className={`${COLS} narrow text-muted pb-2 text-[13px]`}>
         <span>Por 100 g</span>
         <span className="text-right">kcal</span>
         {MACROS.map((m) => (
@@ -248,14 +244,14 @@ export function FoodBrowser({
         <span />
       </div>
       {shown.length === 0 ? (
-        <div className="border-border border-t px-6">
+        <div className="border-border border-t">
           <EmptyState>Ningún alimento con esos filtros.</EmptyState>
         </div>
       ) : (
         sections.map((s) => (
           <div key={s.key}>
             {s.label && (
-              <h3 className="bg-surface-2 border-border text-muted border-t px-4 py-1.5 text-xs font-semibold tracking-wide uppercase sm:px-6">
+              <h3 className="border-border border-t pt-5 pb-2 font-bold">
                 {s.label} · {s.foods.length}
               </h3>
             )}

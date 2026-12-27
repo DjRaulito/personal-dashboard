@@ -301,7 +301,7 @@ function MealCard({
   const total = sumTotals(meal.groups.map((g) => groupPortionTotals(g, ctx.foodMap)));
 
   return (
-    <section className="rounded-tile border-border bg-surface border p-(--pad)">
+    <section className="tile min-w-0">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {ctx.editing ? (
           <>
@@ -409,7 +409,7 @@ export function PlanEditor({
 
   return (
     <>
-      <section className="rounded-tile border-border bg-surface flex flex-col gap-4 border p-(--pad)">
+      <section className="tile flex min-w-0 flex-col gap-4">
         <div className="flex flex-wrap items-start gap-3">
           {editing ? (
             <input

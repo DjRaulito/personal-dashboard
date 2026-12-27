@@ -222,7 +222,7 @@ function GarmentFields({
   disabled?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="gap-board flex flex-col">
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Nombre">
           <input
@@ -708,7 +708,7 @@ const shortDay = (d: string) =>
 
 function GarmentCard({ garment, onEdit }: { garment: Garment; onEdit: () => void }) {
   return (
-    <li className="bg-surface border-border rounded-inner group relative flex flex-col overflow-hidden border">
+    <li className="card group relative flex flex-col overflow-hidden">
       <div className="bg-surface-2 relative aspect-square">
         {garment.url ? (
           // eslint-disable-next-line @next/next/no-img-element -- foto privada con enlace firmado y temporal

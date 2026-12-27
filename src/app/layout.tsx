@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 // Fuentes autoalojadas (sin peticiones a Google Fonts en build ni en runtime)
-import "@fontsource-variable/inter/wght.css";
+import "@fontsource-variable/archivo/wdth.css";
 import "./globals.css";
 import { FeedbackHost } from "@/components/kit/feedback";
 
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#0a0e1a",
+  themeColor: "#1f1d1a",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

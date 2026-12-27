@@ -45,7 +45,7 @@ export default async function FinanceSettingsPage() {
 
   return (
     <>
-      <ul className="border-border bg-surface rounded-tile flex flex-col overflow-hidden border">
+      <ul className="card flex flex-col overflow-hidden">
         {LINKS.map((l) => (
           <li key={l.href} className="border-border border-t first:border-t-0">
             <Link href={l.href} className="hover:bg-surface-2 flex items-center gap-3 px-6 py-4 transition-colors">

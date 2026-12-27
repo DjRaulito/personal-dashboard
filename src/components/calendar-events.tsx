@@ -31,11 +31,11 @@ export function CalendarEvents({
     <div className="flex flex-col gap-5">
       {days.map((day) => (
         <section key={day.key} aria-label={formatLongDate(day.date)}>
-          <h3 className="text-muted mb-2 text-sm font-medium first-letter:uppercase">{formatLongDate(day.date)}</h3>
-          <ul className="flex flex-col gap-2">
+          <h3 className="text-muted mb-1.5 text-sm font-medium first-letter:uppercase">{formatLongDate(day.date)}</h3>
+          <ul className="divide-border border-border flex flex-col divide-y border-t">
             {day.events.slice(0, compact ? 4 : undefined).map((e) => (
-              <li key={`${day.key}-${e.id}`} className="bg-surface-2 rounded-inner flex items-baseline gap-3 px-4 py-3">
-                <span className="text-content w-24 shrink-0 text-sm font-semibold tabular-nums">
+              <li key={`${day.key}-${e.id}`} className="flex min-h-12 items-baseline gap-3 py-3">
+                <span className="narrow text-content w-24 shrink-0 text-sm font-semibold tabular-nums">
                   {e.allDay ? "Todo el día" : `${formatTime(e.start)}–${formatTime(e.end)}`}
                 </span>
                 <span className="min-w-0">
@@ -56,7 +56,7 @@ export function CalendarEvents({
               </li>
             ))}
             {compact && day.events.length > 4 && (
-              <li className="text-muted px-4 text-sm">y {day.events.length - 4} más</li>
+              <li className="text-muted py-3 text-sm">y {day.events.length - 4} más</li>
             )}
           </ul>
         </section>

@@ -21,6 +21,17 @@ export type Palette = PaletteColors & {
 /** Las 12 paletas base. Todas oscuras; los colores de módulo no dependen de la paleta. */
 export const PALETTES = [
   {
+    id: "hollin",
+    name: "Hollín",
+    description: "Gris cálido y lino",
+    bg: "#1f1d1a",
+    surface: "#2a2724",
+    raised: "#36322e",
+    text: "#efe9de",
+    muted: "#c9c1b3",
+    accent: "#e9c46a",
+  },
+  {
     id: "medianoche",
     name: "Medianoche",
     description: "Azul casi negro",
@@ -86,17 +97,6 @@ export const PALETTES = [
     text: "#eff0e0",
     muted: "#c5c8ae",
     accent: "#c9d26b",
-  },
-  {
-    id: "hollin",
-    name: "Hollín",
-    description: "Gris cálido y lino",
-    bg: "#1f1d1a",
-    surface: "#2a2724",
-    raised: "#36322e",
-    text: "#efe9de",
-    muted: "#c9c1b3",
-    accent: "#e9c46a",
   },
   {
     id: "cacao",

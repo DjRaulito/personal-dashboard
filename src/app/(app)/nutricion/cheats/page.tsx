@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Scoreboard } from "@/components/scoreboard";
 import { CheatForm, DeleteCheatButton } from "@/components/nutrition/forms";
 import { EmptyState, Tile, TileTitle } from "@/components/ui";
 import { APP_LOCALE, dayKey } from "@/lib/datetime";
@@ -26,20 +27,15 @@ export default async function CheatsPage() {
 
   return (
     <>
-      <section aria-label="Resumen" className="grid grid-cols-2 gap-3.5">
-        <Tile>
-          <p className="text-muted text-sm">{lastReview ? `Desde la revisión del ${date(lastReview)}` : "En total"}</p>
-          <p className="font-display mt-2 text-3xl font-extrabold tabular-nums">{current.length}</p>
-          <p className="text-muted mt-1 text-xs">cheat meals</p>
-        </Tile>
-        <Tile>
-          <p className="text-muted text-sm">Kcal estimadas</p>
-          <p className="font-display mt-2 text-3xl font-extrabold tabular-nums">
-            {currentKcal ? currentKcal.toLocaleString(APP_LOCALE) : "—"}
-          </p>
-          <p className="text-muted mt-1 text-xs">en ese periodo</p>
-        </Tile>
-      </section>
+      <Scoreboard
+        label={lastReview ? `Cheat meals desde la revisión del ${date(lastReview)}` : "Cheat meals en total"}
+        value={String(current.length)}
+        note={
+          <span className="text-muted">
+            {currentKcal ? `${currentKcal.toLocaleString(APP_LOCALE)} kcal estimadas` : "Sin kcal estimadas"}
+          </span>
+        }
+      />
       <Tile>
         <TileTitle dot="bg-extra">Apuntar cheat meal</TileTitle>
         <div className="mt-4">

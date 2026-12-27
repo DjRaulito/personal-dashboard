@@ -1,5 +1,6 @@
 "use client";
 
+import { Scoreboard } from "@/components/scoreboard";
 import { useEffect, useMemo, useOptimistic, useState, useTransition } from "react";
 import { clsx } from "clsx";
 import { Archive, X } from "lucide-react";
@@ -123,7 +124,7 @@ export function TaskBoard({ task }: { task: TaskDetail }) {
       : null;
 
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="gap-board flex flex-col">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-2xl font-bold">{task.name}</h2>
@@ -131,38 +132,36 @@ export function TaskBoard({ task }: { task: TaskDetail }) {
         </div>
         <MarkAllSeenButton slug={task.slug} count={counts.new} />
       </div>
-      <section aria-label="Resumen" className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
-        <Tile className="col-span-2">
+      <section aria-label="Resumen" className="gap-board grid items-start lg:grid-cols-2">
+        <Scoreboard
+          label="Sin leer"
+          value={String(counts.new)}
+          note={
+            <span className="text-muted">
+              Siguiendo {counts.all} · {counts.favorite === 1 ? "1 favorito" : `${counts.favorite} favoritos`}
+            </span>
+          }
+        />
+        <div className="border-border border-t pt-3">
           <p className="text-muted text-sm">
             {task.lastRun ? `Última ejecución · ${when(task.lastRun.ranAt)}` : "Aún no ha corrido"}
             {task.schedule ? ` · corre ${task.schedule}` : ""}
           </p>
-          <p className="mt-2 text-lg font-semibold text-pretty">
+          <p className="mt-1.5 text-pretty">
             {task.lastRun
               ? task.lastRun.summary || (task.lastRun.ok ? "Fue bien." : "Falló.")
               : task.description || "Cuando corra por primera vez, sus resultados aparecerán aquí."}
           </p>
+          {task.lastRun && (
+            <p className="text-muted mt-1.5 text-sm">
+              {task.lastRun.found} en la última, {task.lastRun.removed} retirados
+            </p>
+          )}
           {task.lastRun && !task.lastRun.ok && <p className="text-attention mt-2 text-sm font-semibold">✕ Falló</p>}
           {stale && (
             <p className="text-attention mt-2 text-sm font-semibold">! Sin ejecutar desde hace más de 3 días</p>
           )}
-        </Tile>
-        <Tile>
-          <p className="text-muted text-sm">Sin leer</p>
-          <p className="font-display mt-2 text-4xl font-extrabold tabular-nums">{counts.new}</p>
-          {task.lastRun && (
-            <p className="text-muted mt-1 text-sm">
-              {task.lastRun.found} en la última, {task.lastRun.removed} retirados
-            </p>
-          )}
-        </Tile>
-        <Tile>
-          <p className="text-muted text-sm">Siguiendo</p>
-          <p className="font-display mt-2 text-4xl font-extrabold tabular-nums">{counts.all}</p>
-          <p className="text-muted mt-1 text-sm">
-            {counts.favorite === 1 ? "1 favorito" : `${counts.favorite} favoritos`}
-          </p>
-        </Tile>
+        </div>
       </section>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -244,7 +243,7 @@ export function TaskBoard({ task }: { task: TaskDetail }) {
           </div>
         </Tile>
       ) : (
-        <div className={clsx("grid items-start gap-3.5", current && "lg:grid-cols-[minmax(0,1fr)_24rem]")}>
+        <div className={clsx("gap-board grid items-start", current && "lg:grid-cols-[minmax(0,1fr)_24rem]")}>
           <Tile className="@container">
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <input

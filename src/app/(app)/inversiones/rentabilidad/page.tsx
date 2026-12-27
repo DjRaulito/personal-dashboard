@@ -105,7 +105,7 @@ export default async function ReturnsPage() {
         </div>
       </Tile>
 
-      <div className="grid gap-3.5 lg:grid-cols-5">
+      <div className="gap-board grid lg:grid-cols-5">
         <Tile className="lg:col-span-3">
           <TileTitle>Por años</TileTitle>
           <TableScroll minWidth={600} className="mt-4">

@@ -32,7 +32,7 @@ export function SectionTabs({ label, tabs }: { label: string; tabs: SectionTab[]
       aria-label={label}
       className="relative -mx-4 max-w-[calc(100%+2rem)] overflow-x-auto px-4 sm:mx-0 sm:max-w-full sm:px-0"
     >
-      <ul className="bg-surface border-border flex w-max gap-1 rounded-full border p-1">
+      <ul className="bg-surface-2 rounded-inner flex w-max gap-1 p-1">
         {tabs.map((tab) => {
           const active = tabIsActive(tab, pathname);
           return (
@@ -41,7 +41,7 @@ export function SectionTabs({ label, tabs }: { label: string; tabs: SectionTab[]
                 href={tab.href}
                 aria-current={active ? "page" : undefined}
                 className={clsx(
-                  "relative flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm font-medium whitespace-nowrap transition-[background-color,color,transform] duration-150 active:scale-95 motion-reduce:active:scale-100",
+                  "relative flex items-center gap-1.5 rounded-[9px] px-3.5 py-1.5 text-sm font-medium whitespace-nowrap transition-[background-color,color,transform] duration-150 active:scale-95 motion-reduce:active:scale-100",
                   active ? "bg-selected text-on-selected" : "text-muted hover:text-text",
                 )}
               >

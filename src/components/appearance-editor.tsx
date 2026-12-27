@@ -103,7 +103,7 @@ export function AppearanceEditor({ initial }: { initial: Appearance }) {
           className={cn(buttonClass.secondary, "self-start")}
           onClick={() => change(DEFAULT_APPEARANCE)}
         >
-          Volver a la apariencia de siempre
+          Volver a la apariencia por defecto
         </button>
       )}
     </div>

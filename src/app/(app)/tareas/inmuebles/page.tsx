@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Row, Rows, Scoreboard } from "@/components/scoreboard";
 import { clsx } from "clsx";
 import { date, dateTime, eur, num, pct, tone, VERDICT_TONE } from "@/components/properties/format";
 import { QuickActions, SortSelect } from "@/components/properties/listing-controls";
@@ -93,64 +94,60 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
 
   return (
     <>
-      <section aria-label="Resumen" className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+      <section aria-label="Resumen" className="gap-board grid items-start lg:grid-cols-2">
         {best ? (
           <Link
             href={`${PAGE}/${best.id}`}
-            className="rounded-tile bg-surface border-border focus-visible:outline-text border p-(--pad) transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-2 motion-reduce:hover:translate-y-0 sm:col-span-2"
+            className="focus-visible:outline-content rounded-inner block transition-opacity duration-150 hover:opacity-85 focus-visible:outline-2 focus-visible:outline-offset-4"
           >
-            <p className="text-sm font-semibold">Mejor oportunidad</p>
-            <p className="font-display mt-3 text-4xl leading-none font-extrabold">
-              {best.ev.score.total}
-              <span className="text-lg font-bold"> / 100</span>
-            </p>
-            <p className="mt-3 truncate font-semibold">{placeOf(best)}</p>
-            <p className="mt-1 text-sm font-medium tabular-nums">
-              {eur(best.price)} · ROI {pct(best.ev.conservative?.leveragedRoi)} · bruta{" "}
-              {pct(best.ev.conservative?.grossYield)} · {eur(best.ev.conservative?.cashflowMonth, true)}/mes
-            </p>
+            <Scoreboard
+              label="Mejor oportunidad"
+              value={`${best.ev.score.total} / 100`}
+              note={
+                <>
+                  <span className="block truncate text-base font-semibold">{placeOf(best)}</span>
+                  <span className="text-muted narrow block">
+                    {eur(best.price)} · ROI {pct(best.ev.conservative?.leveragedRoi)} · bruta{" "}
+                    {pct(best.ev.conservative?.grossYield)} · {eur(best.ev.conservative?.cashflowMonth, true)}/mes
+                  </span>
+                </>
+              }
+            />
           </Link>
         ) : (
-          <Tile className="sm:col-span-2">
-            <p className="text-muted text-sm">Mejor oportunidad</p>
-            <p className="text-muted mt-3">Ningún piso tiene todavía una renta estimada.</p>
-          </Tile>
+          <Scoreboard
+            label="Mejor oportunidad"
+            value="—"
+            note={<span className="text-muted">Ningún piso tiene todavía una renta estimada.</span>}
+          />
         )}
-        <Tile>
-          <p className="text-muted text-sm">Oportunidades · opciones</p>
-          <p className="font-display mt-3 text-4xl font-extrabold tabular-nums">
-            {summary.opportunities}
-            <span className="text-muted text-lg font-bold"> · {summary.options}</span>
-            <span className="text-muted text-lg font-bold"> de {summary.active}</span>
-          </p>
-          <p className="text-muted mt-1 text-sm">
-            ROI ≥ {num(data.settings.criteria.roi_opportunity_pct, 1)} % / ≥{" "}
-            {num(data.settings.criteria.roi_option_pct, 1)} % · {summary.meeting} cumplen todo
-          </p>
-          <p className="text-muted mt-1 text-sm">
-            {summary.newToday} nuevos hoy · {summary.priceDrops} con rebaja
-          </p>
-        </Tile>
-        <Tile>
-          <p className="text-muted text-sm">Última búsqueda</p>
-          {summary.lastRun ? (
-            <>
-              <p className="font-display mt-3 text-2xl font-extrabold">{dateTime(summary.lastRun.ran_at)}</p>
-              <p className="text-muted mt-1 text-sm tabular-nums">
-                {summary.lastRun.examined} examinados · {summary.lastRun.saved} guardados
-              </p>
-            </>
-          ) : (
-            <p className="text-muted mt-3 text-sm">La tarea aún no ha enviado ningún resumen.</p>
-          )}
-        </Tile>
+        <Rows className="border-border border-t" label="Cómo va la búsqueda">
+          <Row
+            label="Oportunidades"
+            hint={`ROI ≥ ${num(data.settings.criteria.roi_opportunity_pct, 1)} % · ${summary.meeting} cumplen todo`}
+            value={summary.opportunities}
+            note={`de ${summary.active} activos`}
+          />
+          <Row
+            label="Opciones"
+            hint={`ROI ≥ ${num(data.settings.criteria.roi_option_pct, 1)} %`}
+            value={summary.options}
+            note={`${summary.priceDrops} con rebaja`}
+          />
+          <Row
+            label="Última búsqueda"
+            hint={
+              summary.lastRun
+                ? `${summary.lastRun.examined} examinados · ${summary.lastRun.saved} guardados`
+                : "La tarea aún no ha enviado ningún resumen"
+            }
+            value={summary.lastRun ? dateTime(summary.lastRun.ran_at) : "—"}
+            note={`${summary.newToday} nuevos hoy`}
+          />
+        </Rows>
       </section>
 
-      {summary.lastRun?.summary && (
-        <p className="bg-surface rounded-inner border-border text-muted border px-4 py-3 text-sm">
-          {summary.lastRun.summary}
-        </p>
-      )}
+      {summary.lastRun?.summary && <p className="text-muted text-sm">{summary.lastRun.summary}</p>}
 
       {(summary.bestCashflow || summary.bestRoi) && (
         <ul className="flex flex-wrap gap-2 text-sm">
@@ -281,14 +278,14 @@ export default async function PropertiesPage({ searchParams }: { searchParams: P
                 {favorites} {favorites === 1 ? "favorito" : "favoritos"}
               </Link>
             )}
-            <nav aria-label="Vista" className="bg-surface-2 flex rounded-full p-1">
+            <nav aria-label="Vista" className="bg-surface-2 rounded-inner flex p-1">
               {(["tarjetas", "tabla"] as const).map((v) => (
                 <Link
                   key={v}
                   href={viewHref(v)}
                   aria-current={(v === "tabla") === table ? "page" : undefined}
                   className={clsx(
-                    "rounded-full px-3 py-1 text-xs font-medium capitalize transition-colors duration-150",
+                    "rounded-[9px] px-3 py-1 text-xs font-medium capitalize transition-colors duration-150",
                     (v === "tabla") === table ? "bg-selected text-on-selected" : "text-muted hover:text-text",
                   )}
                 >
@@ -414,14 +411,14 @@ function ListingCard({
   return (
     <article
       className={clsx(
-        "rounded-tile bg-surface flex h-full min-w-0 flex-col border transition-transform duration-200 hover:-translate-y-1 motion-reduce:hover:translate-y-0",
+        "card flex h-full min-w-0 flex-col transition-transform duration-200 hover:-translate-y-1 motion-reduce:hover:translate-y-0",
         unreadCard(unseen),
         (l.status === "descartado" || l.listingState === "retirado") && "opacity-60",
       )}
     >
       <Link
         href={`${PAGE}/${l.id}`}
-        className="rounded-tile focus-visible:outline-content flex flex-1 flex-col gap-3 p-(--pad) pb-2 focus-visible:outline-2 focus-visible:outline-offset-2 sm:gap-4 sm:pb-3"
+        className="rounded-inner focus-visible:outline-content flex flex-1 flex-col gap-3 p-(--pad) pb-2 focus-visible:outline-2 focus-visible:outline-offset-2 sm:gap-4 sm:pb-3"
       >
         <div className="flex items-start gap-3 sm:gap-4">
           <div className="bg-surface-2 rounded-inner relative flex h-12 w-12 shrink-0 flex-col items-center justify-center sm:h-14 sm:w-14">

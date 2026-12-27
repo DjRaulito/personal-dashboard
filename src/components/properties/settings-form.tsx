@@ -120,7 +120,7 @@ export function SettingsForm({ settings }: { settings: PropertySettings }) {
   );
 
   return (
-    <form action={action} className="flex flex-col gap-3.5">
+    <form action={action} className="gap-board flex flex-col">
       <Tile>
         <TileTitle>Qué buscas</TileTitle>
         <p className="text-muted mt-1 text-sm">La tarea de Cowork lee esto cada día antes de buscar.</p>

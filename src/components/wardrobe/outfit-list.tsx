@@ -14,7 +14,7 @@ function OutfitCard({ outfit, byId }: { outfit: Outfit; byId: Map<string, Garmen
   const [pending, start] = useTransition();
   const garments = outfit.garmentIds.map((id) => byId.get(id)).filter((g): g is Garment => !!g);
   return (
-    <li className="rounded-tile border-border bg-surface flex flex-col gap-3 border p-(--pad)">
+    <li className="card flex flex-col gap-3 p-(--pad)">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
           <h2 className="truncate font-semibold">{outfit.name}</h2>

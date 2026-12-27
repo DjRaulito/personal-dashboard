@@ -84,7 +84,7 @@ export async function saveNav(input: unknown): Promise<{ ok: boolean; message: s
   return { ok: true, message: nav ? "Menú guardado" : "Menú restablecido" };
 }
 
-/** Guarda la apariencia (Ajustes → Apariencia). La de siempre se guarda como `null`. */
+/** Guarda la apariencia (Ajustes → Apariencia). La de por defecto se guarda como `null`. */
 export async function saveAppearance(input: unknown): Promise<{ ok: boolean }> {
   const parsed = appearanceSchema.safeParse(input);
   if (!parsed.success) return { ok: false };

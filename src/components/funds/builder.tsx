@@ -244,7 +244,7 @@ export function FundBuilder({
               onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))}
             />
           </label>
-          <div role="radiogroup" aria-label="Cómo inviertes" className="bg-surface-2 flex rounded-full p-1">
+          <div role="radiogroup" aria-label="Cómo inviertes" className="bg-surface-2 rounded-inner flex p-1">
             {(
               [
                 ["unica", "De una vez"],
@@ -258,7 +258,7 @@ export function FundBuilder({
                 aria-checked={draft.mode === mode}
                 onClick={() => setDraft((d) => ({ ...d, mode }))}
                 className={clsx(
-                  "rounded-full px-3 py-1.5 text-sm font-medium transition-colors duration-150",
+                  "rounded-[9px] px-3 py-1.5 text-sm font-medium transition-colors duration-150",
                   draft.mode === mode ? "bg-selected text-on-selected" : "text-muted hover:text-text",
                 )}
               >

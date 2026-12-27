@@ -11,7 +11,7 @@ export default async function FundLayout({ children }: { children: React.ReactNo
   const rows = fundRows(task.items.filter((i) => !i.removedAt));
   const unseen = (state: string) => rows.filter((r) => r.p.state === state && r.item.status === "new").length;
   return (
-    <div className="flex flex-col gap-3.5">
+    <div className="gap-board flex flex-col">
       <RunSummary task={task} />
       <SectionTabs
         label="Fondo value"
