@@ -80,7 +80,7 @@ function Scoreboard({
   return (
     <section
       aria-label="Lo que te falta"
-      className="rounded-tile border-border-strong bg-surface-solid sticky top-2 z-10 flex flex-col gap-3 border p-(--pad) backdrop-blur-xl md:top-24"
+      className="rounded-tile border-border-strong bg-surface-solid sticky top-2 z-10 flex flex-col gap-3 border p-(--pad) [backdrop-filter:var(--glass-blur)] md:top-24"
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-sm font-semibold">Te falta para cerrar esta comida</h2>
@@ -189,7 +189,7 @@ function CellButton({
         state === "pending" && "border-border text-muted hover:text-text",
         state === "join" && "bg-selected text-on-selected border-transparent",
         state === "half" && "border-text text-text border-dashed",
-        state === "done" && "bg-nutrition/20 border-transparent text-[#7fdcbf]",
+        state === "done" && "bg-nutrition/20 text-text border-transparent",
       )}
     >
       {letter}
@@ -279,7 +279,7 @@ export function FreeCalculator({
               <li key={m.id} className="flex items-center gap-1.5">
                 <span className="min-w-0 flex-1 truncate text-sm font-medium">
                   {m.name}
-                  {allDone && <span className="text-xs font-normal text-[#7fdcbf]"> · hecha</span>}
+                  {allDone && <span className="text-text text-xs font-normal"> · hecha</span>}
                 </span>
                 {FREE_MACROS.map((k) =>
                   hasMacro(m, k) ? (

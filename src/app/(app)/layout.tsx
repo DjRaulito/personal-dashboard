@@ -1,12 +1,21 @@
+import type { Viewport } from "next";
 import { AppNav } from "@/components/app-nav";
-import { createClient } from "@/lib/supabase/server";
+import { appearanceCss, parseAppearance, themeColor } from "@/lib/appearance/theme";
+import { getProfileUi } from "@/lib/supabase/profile-ui";
+
+export async function generateViewport(): Promise<Viewport> {
+  const profile = await getProfileUi();
+  return { themeColor: themeColor(parseAppearance(profile?.appearance)) };
+}
 
 export default async function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  // Menú elegido en Ajustes → Menú (null = el de siempre)
-  const supabase = await createClient();
-  const { data: profile } = await supabase.from("profiles").select("nav").maybeSingle();
+  // Menú y apariencia elegidos en Ajustes (null = los de siempre)
+  const profile = await getProfileUi();
+  const css = appearanceCss(parseAppearance(profile?.appearance));
   return (
     <div>
+      {/* Solo colores calculados a partir de identificadores conocidos: nunca texto del usuario */}
+      {css && <style dangerouslySetInnerHTML={{ __html: css }} />}
       <a
         href="#contenido"
         className="bg-selected text-on-selected sr-only z-50 rounded-full px-4 py-2 text-sm font-semibold focus:not-sr-only focus:fixed focus:top-3 focus:left-3"

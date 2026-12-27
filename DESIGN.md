@@ -35,6 +35,16 @@ Dirección elegida (noviembre de 2026): **Cristal tipo visionOS** sobre la palet
 
 Radios: bloques `26px`, elementos internos `16px`, botones y pestañas en cápsula (`999px`). Clases: `.glass` para cristal suelto; `bg-surface` ya es cristal.
 
+### Apariencia configurable (Ajustes → Apariencia)
+
+La tabla de arriba es la apariencia de siempre (paleta «Medianoche», estilo «Original», acabado «Cristal»). El usuario puede cambiarla; se guarda en `profiles.appearance` y el servidor la pinta como variables CSS (`appearanceCss` en `src/lib/appearance/theme.ts`).
+
+- **Paleta** (`palettes.ts`): 12 bases oscuras. Solo cambian fondo, superficies, texto y color propio. Para añadir una basta con otra entrada en la lista.
+- **Estilo** (`STYLES`): transforma cualquier paleta en OKLCH sin cambiarle el tono. Original, Neutral, Pastel, Llamativo y Contraste. También aclara o apaga los colores de módulo, nunca los cambia por otros.
+- **Acabado:** Cristal (luces y desenfoque) o Mate (colores lisos).
+- **Por eso, en los componentes solo tokens:** nada de colores en hexadecimal ni `backdrop-blur-*` a mano (usar `[backdrop-filter:var(--glass-blur)]`), o ese trozo no cambiará con la paleta.
+- `theme.test.ts` comprueba las 120 combinaciones: contraste del texto y que subidas y bajadas se distingan con daltonismo.
+
 ## Tipografía
 
 - **Inter** (variable) en todo, la más cercana a la letra de Apple. Autoalojada con `@fontsource-variable/inter`.

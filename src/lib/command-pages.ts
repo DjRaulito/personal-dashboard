@@ -42,6 +42,7 @@ export const COMMAND_PAGES: CommandPage[] = [
   { href: "/tareas/ofertas-portatiles", label: "Ofertas de portátiles", section: "Tareas" },
   { href: "/cerebro", label: "Cerebro", section: "Cerebro", keywords: "memoria notas" },
   { href: "/ajustes/cuenta", label: "Cuenta", section: "Ajustes", keywords: "moneda perfil" },
+  { href: "/ajustes/apariencia", label: "Apariencia", section: "Ajustes", keywords: "colores paleta tema pastel" },
   { href: "/ajustes/conexiones", label: "Conexiones", section: "Ajustes", keywords: "google calendario" },
   { href: "/ajustes/finanzas/cuentas", label: "Cuentas bancarias", section: "Ajustes" },
   { href: "/ajustes/finanzas/categorias", label: "Categorías y reglas", section: "Ajustes" },
