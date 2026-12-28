@@ -1,5 +1,7 @@
 "use client";
 
+import { axisDecimals, axisLabels, axisMarks, axisNumber, niceScale, toPercent } from "@/lib/finance/chart-scale";
+import { ChartFrame } from "@/components/kit/chart-frame";
 import { useEffect, useState, type CSSProperties } from "react";
 import { clsx } from "clsx";
 import { HISTORY_RANGES, type HistoryRange, type HistoryResult } from "@/lib/investments/history";
@@ -174,7 +176,7 @@ function Line({
   onScrub: (index: number | null) => void;
 }) {
   const { bind } = useChartScrub({ count: points.length, onChange: onScrub });
-  if (points.length < 2) return <div className="h-44" aria-hidden="true" />;
+  if (points.length < 2) return <div className="h-56" aria-hidden="true" />;
   // Se dibujan como mucho ~250 puntos, pero al tocar se elige entre todos los días
   const step = Math.ceil(points.length / 250);
   const values = points.map((p) => p.value);
@@ -185,10 +187,10 @@ function Line({
   const mean = average != null && average >= low - room && average <= high + room ? average : null;
   const min = Math.min(low, mean ?? low);
   const max = Math.max(high, mean ?? high);
-  const span = max - min || 1;
+  const scale = niceScale(min, max);
   const n = points.length - 1;
   const x = (i: number) => (i / n) * 100;
-  const y = (v: number) => 92 - ((v - min) / span) * 84;
+  const y = (v: number) => 100 - toPercent(v, scale.min, scale.max);
   const d = points
     .map((p, i) => ({ p, i }))
     .filter(({ i }) => i % step === 0 || i === n)
@@ -207,82 +209,84 @@ function Line({
 
   return (
     <figure>
-      <div
-        {...bind}
-        aria-label="Precio por día"
-        aria-valuenow={active ?? n}
-        aria-valuetext={`${fmtDate(points[active ?? n].date)}: ${num(points[active ?? n].value)} ${currency}`}
-        className="focus-visible:outline-finance relative h-44 w-full cursor-crosshair touch-pan-y rounded outline-offset-4 select-none"
+      <ChartFrame
+        marks={axisMarks(scale, axisLabels(scale.ticks, { min: 2 }))}
+        last={{ at: y(last.value), label: axisNumber(last.value, axisDecimals(scale.ticks, last.value < 1 ? 4 : 2)) }}
+        height={192}
+        footer={
+          <>
+            <span>{fmtDate(first.date)}</span>
+            <span>{fmtDate(last.date)}</span>
+          </>
+        }
       >
-        <svg
-          viewBox="0 0 100 100"
-          preserveAspectRatio="none"
-          className="absolute inset-0 h-full w-full overflow-visible"
-          aria-hidden="true"
+        <div
+          {...bind}
+          aria-label="Precio por día"
+          aria-valuenow={active ?? n}
+          aria-valuetext={`${fmtDate(points[active ?? n].date)}: ${num(points[active ?? n].value)} ${currency}`}
+          className="focus-visible:outline-finance relative h-full w-full cursor-crosshair touch-pan-y rounded outline-offset-4 select-none"
         >
-          <path
-            d={d}
-            fill="none"
-            stroke={color}
-            strokeWidth="3"
-            strokeLinejoin="round"
-            vectorEffect="non-scaling-stroke"
-          />
-          {mean != null && (
-            <line
-              x1="0"
-              x2="100"
-              y1={y(mean)}
-              y2={y(mean)}
-              stroke="var(--text-muted)"
-              strokeWidth="1.5"
-              strokeDasharray="4 5"
+          <svg
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            className="absolute inset-0 h-full w-full overflow-visible"
+            aria-hidden="true"
+          >
+            <path
+              d={d}
+              fill="none"
+              stroke={color}
+              strokeWidth="3"
+              strokeLinejoin="round"
               vectorEffect="non-scaling-stroke"
             />
-          )}
-        </svg>
-        {marks.map((m, i) => (
-          <Mark
-            key={i}
-            type={m.type}
-            className="absolute -translate-x-1/2 -translate-y-1/2"
-            style={{ left: `${x(m.index)}%`, top: `${y(points[m.index].value)}%` }}
+            {mean != null && (
+              <line
+                x1="0"
+                x2="100"
+                y1={y(mean)}
+                y2={y(mean)}
+                stroke="var(--text-muted)"
+                strokeWidth="1.5"
+                vectorEffect="non-scaling-stroke"
+              />
+            )}
+          </svg>
+          {marks.map((m, i) => (
+            <Mark
+              key={i}
+              type={m.type}
+              className="absolute -translate-x-1/2 -translate-y-1/2"
+              style={{ left: `${x(m.index)}%`, top: `${y(points[m.index].value)}%` }}
+            />
+          ))}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full"
+            style={{ left: "100%", top: `${y(last.value)}%`, background: color }}
           />
-        ))}
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full"
-          style={{ left: "100%", top: `${y(last.value)}%`, background: color }}
-        />
-        {active != null && (
-          <>
-            <span
-              aria-hidden="true"
-              className="bg-border-strong pointer-events-none absolute inset-y-0 w-px"
-              style={{ left: `${x(active)}%` }}
-            />
-            <span
-              aria-hidden="true"
-              className="border-surface pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2"
-              style={{ left: `${x(active)}%`, top: `${y(points[active].value)}%`, background: color }}
-            />
-          </>
-        )}
-      </div>
-      <figcaption aria-hidden="true" className="text-muted mt-1 flex justify-between text-[11px] tabular-nums">
-        <span>
-          {fmtDate(first.date)} · {num(first.value)}
-        </span>
-        <span>
-          {fmtDate(last.date)} · {num(last.value)} {currency}
-        </span>
-      </figcaption>
+          {active != null && (
+            <>
+              <span
+                aria-hidden="true"
+                className="bg-border-strong pointer-events-none absolute inset-y-0 w-px"
+                style={{ left: `${x(active)}%` }}
+              />
+              <span
+                aria-hidden="true"
+                className="border-surface pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2"
+                style={{ left: `${x(active)}%`, top: `${y(points[active].value)}%`, background: color }}
+              />
+            </>
+          )}
+        </div>
+      </ChartFrame>
       {(marks.length > 0 || mean != null) && (
         <p className="text-muted mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
           {mean != null && (
             <span className="inline-flex items-center gap-2 tabular-nums">
-              <span aria-hidden="true" className="border-muted w-4 border-t-[1.5px] border-dashed" /> Precio medio{" "}
-              {num(mean)}
+              <span aria-hidden="true" className="border-muted w-4 border-t-[1.5px]" /> Precio medio {num(mean)}
               {"\u00a0"}
               {currency}
             </span>

@@ -1,8 +1,9 @@
+import { ChartFrame } from "@/components/kit/chart-frame";
 import { clsx } from "clsx";
 import { TableScroll, THead, Th, Tr, Td } from "@/components/kit/table";
 import Link from "next/link";
-import { niceScale, toPercent } from "@/lib/finance/chart-scale";
-import { formatCents, formatCentsCompact } from "@/lib/finance/money";
+import { axisLabels, axisMarks, axisNumber, niceScale, toPercent } from "@/lib/finance/chart-scale";
+import { formatCents, currencySign } from "@/lib/finance/money";
 import { APP_LOCALE } from "@/lib/datetime";
 import { Disclosure } from "@/components/kit/disclosure";
 import { ChartScrub } from "@/components/kit/chart-scrub";
@@ -79,88 +80,78 @@ export function CashflowChart({
           <Swatch className="bg-expense" /> Gastos
         </span>
       </figcaption>
-      <div className="flex gap-2">
-        <div
-          aria-hidden="true"
-          className="text-muted relative w-11 shrink-0 text-right text-[11px] whitespace-nowrap tabular-nums sm:w-14"
-        >
-          {scale.ticks.map((t) => (
-            <span
-              key={t}
-              className="absolute right-0 -translate-y-1/2"
-              style={{ bottom: `${toPercent(t, 0, scale.max)}%` }}
-            >
-              {formatCentsCompact(t, currency)}
-            </span>
-          ))}
-        </div>
-        <div className="relative h-44 flex-1">
-          {scale.ticks.map((t) => (
-            <span
-              key={t}
-              aria-hidden="true"
-              className="bg-border absolute inset-x-0 h-px"
-              style={{ bottom: `${toPercent(t, 0, scale.max)}%` }}
-            />
-          ))}
-          <ul aria-hidden="true" className="absolute inset-0 flex">
-            {data.map((d) => (
-              <li
+      <ChartFrame
+        marks={axisMarks(
+          scale,
+          axisLabels(
+            scale.ticks.map((t) => t / 100),
+            { unit: currencySign(currency) },
+          ),
+        )}
+        height={176}
+        footer={
+          <>
+            {/* En móvil no caben 13 meses: se rotula uno de cada dos, contando desde el último */}
+            {data.map((d, i) => (
+              <span
                 key={d.month}
-                className="relative flex min-w-0 flex-1 items-end justify-center gap-px px-[3px] sm:gap-[2px] sm:px-1"
+                className={clsx(
+                  "min-w-0 flex-1 text-center",
+                  (data.length - 1 - i) % 2 === 1 && "invisible sm:visible",
+                )}
               >
-                <span
-                  className="bg-finance block w-full max-w-3 rounded-t-[4px]"
-                  style={{ height: `${toPercent(d.income, 0, scale.max)}%` }}
-                />
-                <span
-                  className="bg-expense block w-full max-w-3 rounded-t-[4px]"
-                  style={{ height: `${toPercent(d.expense, 0, scale.max)}%` }}
-                />
-              </li>
+                {monthShort(d.month)}
+              </span>
             ))}
-          </ul>
-          <ChartScrub
-            label="Ingresos y gastos por mes"
-            texts={data.map(
-              (d) =>
-                `${monthLong(d.month)}: ingresos ${formatCents(d.income, currency)}, gastos ${formatCents(d.expense, currency)}`,
-            )}
-            tips={data.map((d) => (
-              <>
-                <p className="font-semibold first-letter:uppercase">{monthLong(d.month)}</p>
-                <p className="mt-1 flex items-center justify-between gap-3">
-                  <span className="flex items-center gap-1.5">
-                    <Swatch className="bg-finance" /> Ingresos
-                  </span>
-                  <span className="tabular-nums">{formatCents(d.income, currency)}</span>
-                </p>
-                <p className="flex items-center justify-between gap-3">
-                  <span className="flex items-center gap-1.5">
-                    <Swatch className="bg-expense" /> Gastos
-                  </span>
-                  <span className="tabular-nums">{formatCents(d.expense, currency)}</span>
-                </p>
-                <p className="text-muted mt-1 flex justify-between gap-3">
-                  <span>Balance</span>
-                  <span className="tabular-nums">{formatCents(d.income - d.expense, currency, { signed: true })}</span>
-                </p>
-              </>
-            ))}
-          />
-        </div>
-      </div>
-      {/* En móvil no caben 13 meses: se rotula uno de cada dos, contando desde el último */}
-      <div aria-hidden="true" className="text-muted mt-2 ml-[52px] flex text-[11px] sm:ml-16">
-        {data.map((d, i) => (
-          <span
-            key={d.month}
-            className={clsx("min-w-0 flex-1 text-center", (data.length - 1 - i) % 2 === 1 && "invisible sm:visible")}
-          >
-            {monthShort(d.month)}
-          </span>
-        ))}
-      </div>
+          </>
+        }
+      >
+        <ul aria-hidden="true" className="absolute inset-0 flex">
+          {data.map((d) => (
+            <li
+              key={d.month}
+              className="relative flex min-w-0 flex-1 items-end justify-center gap-px px-[3px] sm:gap-[2px] sm:px-1"
+            >
+              <span
+                className="bg-finance block w-full max-w-3 rounded-t-[4px]"
+                style={{ height: `${toPercent(d.income, 0, scale.max)}%` }}
+              />
+              <span
+                className="bg-expense block w-full max-w-3 rounded-t-[4px]"
+                style={{ height: `${toPercent(d.expense, 0, scale.max)}%` }}
+              />
+            </li>
+          ))}
+        </ul>
+        <ChartScrub
+          label="Ingresos y gastos por mes"
+          texts={data.map(
+            (d) =>
+              `${monthLong(d.month)}: ingresos ${formatCents(d.income, currency)}, gastos ${formatCents(d.expense, currency)}`,
+          )}
+          tips={data.map((d) => (
+            <>
+              <p className="font-semibold first-letter:uppercase">{monthLong(d.month)}</p>
+              <p className="mt-1 flex items-center justify-between gap-3">
+                <span className="flex items-center gap-1.5">
+                  <Swatch className="bg-finance" /> Ingresos
+                </span>
+                <span className="tabular-nums">{formatCents(d.income, currency)}</span>
+              </p>
+              <p className="flex items-center justify-between gap-3">
+                <span className="flex items-center gap-1.5">
+                  <Swatch className="bg-expense" /> Gastos
+                </span>
+                <span className="tabular-nums">{formatCents(d.expense, currency)}</span>
+              </p>
+              <p className="text-muted mt-1 flex justify-between gap-3">
+                <span>Balance</span>
+                <span className="tabular-nums">{formatCents(d.income - d.expense, currency, { signed: true })}</span>
+              </p>
+            </>
+          ))}
+        />
+      </ChartFrame>
       <ChartDataTable
         headers={["Mes", "Ingresos", "Gastos"]}
         rows={data.map((d) => [monthLong(d.month), formatCents(d.income, currency), formatCents(d.expense, currency)])}
@@ -193,70 +184,62 @@ export function NetWorthChart({
 
   return (
     <figure>
-      <div className="mt-2 flex gap-2">
-        <div
+      <ChartFrame
+        marks={axisMarks(
+          scale,
+          axisLabels(
+            scale.ticks.map((t) => t / 100),
+            { unit: currencySign(currency) },
+          ),
+        )}
+        last={{ at: y(last.cents), label: axisNumber(last.cents / 100, 0, currencySign(currency)) }}
+        height={176}
+        footer={
+          <>
+            <span>{short(data[0].month)}</span>
+            <span>{short(last.month)}</span>
+          </>
+        }
+      >
+        <svg
           aria-hidden="true"
-          className="text-muted relative w-14 shrink-0 text-right text-[11px] whitespace-nowrap tabular-nums"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          className="absolute inset-0 h-full w-full overflow-visible"
         >
-          {scale.ticks.map((t) => (
-            <span key={t} className="absolute right-0 -translate-y-1/2" style={{ top: `${y(t)}%` }}>
-              {formatCentsCompact(t, currency)}
-            </span>
-          ))}
-        </div>
-        <div className="relative h-44 flex-1">
-          {scale.ticks.map((t) => (
-            <span
-              key={t}
-              aria-hidden="true"
-              className="bg-border absolute inset-x-0 h-px"
-              style={{ top: `${y(t)}%` }}
-            />
-          ))}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            className="absolute inset-0 h-full w-full overflow-visible"
-          >
-            <defs>
-              <linearGradient id="networth" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="var(--finance)" stopOpacity="0.3" />
-                <stop offset="1" stopColor="var(--finance)" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            <path d={area} fill="url(#networth)" />
-            <path
-              d={line}
-              fill="none"
-              stroke="var(--finance)"
-              strokeWidth="2.5"
-              strokeLinejoin="round"
-              strokeLinecap="round"
-              vectorEffect="non-scaling-stroke"
-            />
-          </svg>
-          <span
-            aria-hidden="true"
-            className="bg-finance border-surface absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2"
-            style={{ left: `${x(data.length - 1)}%`, top: `${y(last.cents)}%` }}
+          <defs>
+            <linearGradient id="networth" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="var(--finance)" stopOpacity="0.3" />
+              <stop offset="1" stopColor="var(--finance)" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path d={area} fill="url(#networth)" />
+          <path
+            d={line}
+            fill="none"
+            stroke="var(--finance)"
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
           />
-          <ChartScrub
-            label="Patrimonio por fecha"
-            texts={data.map((d) => `${long(d.month)}: ${formatCents(d.cents, currency)}`)}
-            tips={data.map((d) => (
-              <>
-                <p className="font-semibold first-letter:uppercase">{long(d.month)}</p>
-                <p className="mt-1 tabular-nums">{formatCents(d.cents, currency)}</p>
-              </>
-            ))}
-          />
-        </div>
-      </div>
-      <div aria-hidden="true" className="text-muted mt-2 ml-16 flex justify-between text-[11px]">
-        <span>{short(data[0].month)}</span>
-        <span>{short(last.month)}</span>
-      </div>
+        </svg>
+        <span
+          aria-hidden="true"
+          className="bg-finance border-surface absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2"
+          style={{ left: `${x(data.length - 1)}%`, top: `${y(last.cents)}%` }}
+        />
+        <ChartScrub
+          label="Patrimonio por fecha"
+          texts={data.map((d) => `${long(d.month)}: ${formatCents(d.cents, currency)}`)}
+          tips={data.map((d) => (
+            <>
+              <p className="font-semibold first-letter:uppercase">{long(d.month)}</p>
+              <p className="mt-1 tabular-nums">{formatCents(d.cents, currency)}</p>
+            </>
+          ))}
+        />
+      </ChartFrame>
       <ChartDataTable
         headers={[daily ? "Día" : "Mes", "Patrimonio"]}
         rows={data.map((d) => [long(d.month), formatCents(d.cents, currency)])}

@@ -1,5 +1,6 @@
+import { ChartFrame } from "@/components/kit/chart-frame";
 import { APP_LOCALE } from "@/lib/datetime";
-import { niceScale, toPercent } from "@/lib/finance/chart-scale";
+import { axisLabels, axisMarks, niceScale, toPercent } from "@/lib/finance/chart-scale";
 import { ChartScrub } from "@/components/kit/chart-scrub";
 
 const fmtDay = (iso: string, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" }) =>
@@ -51,77 +52,66 @@ export function TrendChart({
           </span>
         )}
       </figcaption>
-      <div className="flex gap-2">
-        <div aria-hidden="true" className="text-muted relative w-12 shrink-0 text-right text-[11px] tabular-nums">
-          {scale.ticks.map((t) => (
-            <span key={t} className="absolute right-0 -translate-y-1/2" style={{ top: `${y(t)}%` }}>
-              {t}
-            </span>
-          ))}
-        </div>
-        <div className="relative h-48 flex-1">
-          {scale.ticks.map((t) => (
-            <span
-              key={t}
-              aria-hidden="true"
-              className="bg-border absolute inset-x-0 h-px"
-              style={{ top: `${y(t)}%` }}
-            />
-          ))}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            className="absolute inset-0 h-full w-full overflow-visible"
-          >
-            {secondary && (
-              <path
-                d={path((p) => p.secondary)}
-                fill="none"
-                stroke="var(--text-muted)"
-                strokeWidth="1.5"
-                strokeDasharray="3 3"
-                vectorEffect="non-scaling-stroke"
-              />
-            )}
+      <ChartFrame
+        marks={axisMarks(scale, axisLabels(scale.ticks))}
+        last={{ at: y(last.value), label: last.value.toLocaleString(APP_LOCALE, { maximumFractionDigits: 1 }) }}
+        height={192}
+        footer={
+          <>
+            <span>{fmtDay(data[0].date, { month: "short", year: "numeric" })}</span>
+            <span>{fmtDay(last.date, { month: "short", year: "numeric" })}</span>
+          </>
+        }
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          className="absolute inset-0 h-full w-full overflow-visible"
+        >
+          {secondary && (
             <path
-              d={path((p) => p.value)}
+              d={path((p) => p.secondary)}
               fill="none"
-              stroke={color.stroke}
-              strokeWidth="2.5"
-              strokeLinejoin="round"
-              strokeLinecap="round"
+              stroke="var(--text-muted)"
+              strokeWidth="1.5"
+              strokeDasharray="3 3"
               vectorEffect="non-scaling-stroke"
             />
-          </svg>
-          <span
-            aria-hidden="true"
-            className={`${color.bg} border-surface absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2`}
-            style={{ left: "100%", top: `${y(last.value)}%` }}
+          )}
+          <path
+            d={path((p) => p.value)}
+            fill="none"
+            stroke={color.stroke}
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
           />
-          <ChartScrub
-            label="Evolución por día"
-            texts={data.map((p) => `${fmtDay(p.date, { dateStyle: "long" })}: ${fmt(p.value)}`)}
-            tips={data.map((p) => (
-              <>
-                <p className="font-semibold">{fmtDay(p.date, { dateStyle: "medium" })}</p>
-                <p className="mt-1 tabular-nums">
-                  {label}: {fmt(p.value)}
+        </svg>
+        <span
+          aria-hidden="true"
+          className={`${color.bg} border-surface absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2`}
+          style={{ left: "100%", top: `${y(last.value)}%` }}
+        />
+        <ChartScrub
+          label="Evolución por día"
+          texts={data.map((p) => `${fmtDay(p.date, { dateStyle: "long" })}: ${fmt(p.value)}`)}
+          tips={data.map((p) => (
+            <>
+              <p className="font-semibold">{fmtDay(p.date, { dateStyle: "medium" })}</p>
+              <p className="mt-1 tabular-nums">
+                {label}: {fmt(p.value)}
+              </p>
+              {secondary && p.secondary !== undefined && (
+                <p className="text-muted tabular-nums">
+                  {secondary}: {fmt(p.secondary)}
                 </p>
-                {secondary && p.secondary !== undefined && (
-                  <p className="text-muted tabular-nums">
-                    {secondary}: {fmt(p.secondary)}
-                  </p>
-                )}
-              </>
-            ))}
-          />
-        </div>
-      </div>
-      <div aria-hidden="true" className="text-muted mt-2 ml-14 flex justify-between text-[11px]">
-        <span>{fmtDay(data[0].date, { month: "short", year: "numeric" })}</span>
-        <span>{fmtDay(last.date, { month: "short", year: "numeric" })}</span>
-      </div>
+              )}
+            </>
+          ))}
+        />
+      </ChartFrame>
     </figure>
   );
 }
