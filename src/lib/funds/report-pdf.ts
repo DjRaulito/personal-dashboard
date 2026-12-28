@@ -1,4 +1,4 @@
-// Informe de la cartera en PDF (A4): evolución, rentabilidad, riesgo, matriz de correlación y fondos.
+// Informe de la cartera en PDF (A4): evolución, rentabilidad, riesgo, matriz de correlación, fondos y composición.
 // Se crea en el navegador; pdf-lib solo se descarga al pedirlo.
 
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
@@ -12,6 +12,7 @@ import {
   windowLabel,
   type CorrWindow,
 } from "./correlation";
+import { combineCompositions, countryName, SECTORS, type Composition, type PortfolioComposition } from "./composition";
 import { periodStats, type FundPeriod, type Point } from "./metrics";
 import { simulate, type SimResult } from "./simulate";
 
@@ -26,6 +27,8 @@ export interface ReportInput {
     ter: number | null;
     weightBp: number;
     series: Point[];
+    /** Qué lleva dentro (null si no lo publica). */
+    composition: Composition | null;
   }[];
   bench: { name: string; series: Point[][]; weights: number[] } | null;
 }
@@ -34,6 +37,8 @@ const PERIOD_OF: Record<CorrWindow, FundPeriod> = { 12: "12M", 36: "3A", 60: "5A
 
 /** Fondos que caben en la matriz; el resto sale solo en la lista. */
 const MAX_MATRIX = 15;
+const MAX_COUNTRIES = 12;
+const MAX_HOLDINGS = 15;
 const AMOUNT = 10_000;
 const PERIODS: [FundPeriod, string][] = [
   ["YTD", "Este año"],
@@ -263,6 +268,18 @@ export async function buildPortfolioPdf(input: ReportInput): Promise<Uint8Array>
     y -= 13;
   });
   footer();
+
+  // --- Qué hay dentro: activos, países, sectores y posiciones
+  const inside = combineCompositions(
+    funds.map((f) => f.composition),
+    funds.map((f) => f.weightBp),
+  );
+  if (inside) {
+    page = doc.addPage([W, H]);
+    header("Qué hay dentro de la cartera");
+    composition(inside, H - 98);
+    footer();
+  }
   return doc.save();
 
   // --- Piezas
@@ -321,6 +338,104 @@ export async function buildPortfolioPdf(input: ReportInput): Promise<Uint8Array>
     draw(b, BENCH, 1);
     draw(a, MAIN, 1.6);
     return bottom - 30;
+  }
+
+  /** Filas «nombre — barra — %», con la barra a escala del mayor. Devuelve la altura final. */
+  function bars(rows: { label: string; pct: number; soft?: boolean }[], x: number, w: number, topY: number): number {
+    const max = Math.max(...rows.map((r) => r.pct), 1);
+    const barX = x + 112;
+    const barW = w - 112 - 36;
+    rows.forEach((r, i) => {
+      const yy = topY - i * 14;
+      text(r.label, x, yy, { max: 106, color: r.soft ? SOFT : INK });
+      if (r.pct > 0)
+        page.drawRectangle({
+          x: barX,
+          y: yy - 1,
+          width: Math.max(1, (r.pct / max) * barW),
+          height: 7,
+          color: r.soft ? LINE : BUCKETS[0],
+        });
+      text(n(r.pct), x + w, yy, { align: "right" });
+    });
+    return topY - rows.length * 14;
+  }
+
+  function composition(c: PortfolioComposition, topY: number) {
+    const total = W - 2 * M;
+    band("Tipo de activo %", M, total, topY);
+    let yy = topY - 20;
+    yy = bars(
+      [
+        { label: "Acciones", pct: c.assets.stock },
+        { label: "Renta fija", pct: c.assets.bond },
+        { label: "Efectivo", pct: c.assets.cash },
+        { label: "Otros", pct: c.assets.other, soft: true },
+      ],
+      M,
+      total,
+      yy,
+    );
+
+    yy -= 12;
+    band("Países % (parte en acciones)", M, colW, yy);
+    band("Sectores % (parte en acciones)", rx, colW, yy);
+    const more = c.countries.slice(MAX_COUNTRIES);
+    const after = [
+      bars(
+        [
+          ...c.countries.slice(0, MAX_COUNTRIES).map((x) => ({ label: countryName(x.code), pct: x.pct })),
+          ...(more.length > 0
+            ? [{ label: `Otros ${more.length} países`, pct: more.reduce((s, x) => s + x.pct, 0), soft: true }]
+            : []),
+          ...(c.unknownCountry >= 0.05 ? [{ label: "Sin clasificar", pct: c.unknownCountry, soft: true }] : []),
+        ],
+        M,
+        colW,
+        yy - 20,
+      ),
+      bars(
+        [
+          ...c.sectors.map((x) => ({ label: SECTORS[x.code] ?? x.code, pct: x.pct })),
+          ...(c.unknownSector >= 0.05 ? [{ label: "Sin clasificar", pct: c.unknownSector, soft: true }] : []),
+        ],
+        rx,
+        colW,
+        yy - 20,
+      ),
+    ];
+    yy = Math.min(...after) - 12;
+
+    band("Principales posiciones", M, total, yy);
+    yy -= 18;
+    const cols = { kind: M + 230, sector: M + 285, country: M + 385, funds: W - M - 38, pct: W - M };
+    text("Nombre", M, yy, { font: bold });
+    text("Tipo", cols.kind, yy, { font: bold });
+    text("Sector", cols.sector, yy, { font: bold });
+    text("País", cols.country, yy, { font: bold });
+    text("Fondos", cols.funds, yy, { font: bold, align: "right" });
+    text("Peso %", cols.pct, yy, { font: bold, align: "right" });
+    rule(M, W - M, yy - 4);
+    yy -= 16;
+    for (const h of c.holdings.slice(0, MAX_HOLDINGS)) {
+      text(h.name, M, yy, { max: 222 });
+      text(h.kind, cols.kind, yy);
+      text(h.sector ? (SECTORS[h.sector] ?? "-") : "-", cols.sector, yy, { max: 95 });
+      text(countryName(h.country) || "-", cols.country, yy, { max: 80 });
+      text(String(h.funds), cols.funds, yy, { align: "right" });
+      text(n(h.weight), cols.pct, yy, { align: "right" });
+      rule(M, W - M, yy - 3.5, LINE, 0.25);
+      yy -= 13;
+    }
+
+    const notes = [
+      "Principales posiciones: suma de las 10 mayores que publica cada fondo. Si un valor está fuera de las 10 primeras de otro fondo, su peso real es algo mayor.",
+      `Datos de Morningstar. Cada fondo los publica con su propia fecha: ${c.from === c.to ? longDay(c.to) : `entre ${longDay(c.from)} y ${longDay(c.to)}`}.`,
+      ...(c.missing.length > 0
+        ? [`Sin datos de composición, no cuentan aquí: ${c.missing.map((i) => funds[i].name).join(", ")}.`]
+        : []),
+    ];
+    notes.forEach((t, i) => text(t, M, yy - 6 - i * 10, { size: 6.5, color: SOFT, max: total }));
   }
 
   function matrix(x: number, topY: number, w: number, h: number) {

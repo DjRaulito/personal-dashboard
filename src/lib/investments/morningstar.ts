@@ -1,3 +1,4 @@
+import { parseComposition, type Composition } from "@/lib/funds/composition";
 import { z } from "zod";
 
 // Valores liquidativos de fondos europeos desde Morningstar (API pública sin clave). Solo servidor.
@@ -158,13 +159,29 @@ export interface MorningstarDetails {
   category: string | null;
 }
 
+const detailsUrl = (id: string, idType: "Isin" | "Morningstar") =>
+  `https://lt.morningstar.com/api/rest.svc/klr5zyak8x/security_details/${encodeURIComponent(id)}` +
+  `?viewId=MFsnapshot&idtype=${idType}&languageId=es-ES&currencyId=EUR&responseViewFormat=json`;
+
+/** Activos, países, sectores y posiciones de un fondo. Lanza un error si no los hay. */
+export async function morningstarComposition(isin: string, code: string | null): Promise<Composition> {
+  const urls = [detailsUrl(isin, "Isin"), ...(code ? [detailsUrl(code, "Morningstar")] : [])];
+  for (const url of urls) {
+    const res = await fetch(url, {
+      headers: { "User-Agent": UA },
+      cache: "no-store",
+      signal: AbortSignal.timeout(20_000),
+    }).catch(() => null);
+    const found = res?.ok ? parseComposition(await res.json().catch(() => null)) : null;
+    if (found) return found;
+  }
+  throw new Error("Sin datos de composición");
+}
+
 /** Nombre, gastos y categoría de un fondo o ETF por ISIN (null si no se encuentra o falla). */
 export async function morningstarDetails(isin: string): Promise<MorningstarDetails | null> {
   try {
-    const url =
-      `https://lt.morningstar.com/api/rest.svc/klr5zyak8x/security_details/${encodeURIComponent(isin)}` +
-      "?viewId=MFsnapshot&idtype=Isin&languageId=es-ES&currencyId=EUR&responseViewFormat=json";
-    const res = await fetch(url, { headers: { "User-Agent": UA }, cache: "no-store" });
+    const res = await fetch(detailsUrl(isin, "Isin"), { headers: { "User-Agent": UA }, cache: "no-store" });
     if (!res.ok) return null;
     return parseMorningstarDetails(await res.json());
   } catch {
