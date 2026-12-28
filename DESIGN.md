@@ -89,6 +89,8 @@ La tabla de arriba es la apariencia por defecto (paleta «Hollín», estilo «Or
 - La cifra y su unidad no se separan nunca: espacio duro (`\u00a0`) antes de `€` y `%`. `formatCents` ya lo pone.
 - Orden de cada pantalla: primero la cifra principal, después las acciones y al final los filtros. Los filtros largos se pliegan en el móvil con `MobileFilters`.
 - Sin foto, `RemoteImage` enseña una franja baja con el icono, nunca un hueco grande.
+- El resultado de una acción sale en un aviso (`notify`), nunca como texto suelto junto al botón. Si hay detalle, el aviso lleva «Ver» y abre una hoja.
+- Las acciones de una pantalla son botones iguales en una sola línea; en el móvil, icono y nombre corto.
 - Un formulario dentro de una fila de tabla lleva `w-0 min-w-full` para no ensancharla.
 
 ## Prohibido (señales de "hecho con IA")

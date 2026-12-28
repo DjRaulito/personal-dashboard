@@ -56,6 +56,9 @@ export function notify(title: string, options: NotifyOptions = {}) {
   return id;
 }
 
+/** Cierra un aviso, por ejemplo cuando llega otro que lo sustituye. */
+export const dismiss = (id: string) => toastManager.close(id);
+
 function ToastList() {
   const { toasts } = Toast.useToastManager();
   return toasts.map((t) => (
