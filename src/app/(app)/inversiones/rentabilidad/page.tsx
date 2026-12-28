@@ -46,7 +46,7 @@ export default async function ReturnsPage() {
           <THead>
             <Th>Periodo</Th>
             <Th align="right">Rentabilidad</Th>
-            <Th align="right">Ganancia</Th>
+            <Th align="right">B/P</Th>
             <Th align="right">{BENCHMARK.name}</Th>
           </THead>
           <tbody>
@@ -115,9 +115,9 @@ export default async function ReturnsPage() {
             <THead>
               <Th>Año</Th>
               <Th align="right">Rentabilidad</Th>
-              <Th align="right">Ganancia</Th>
+              <Th align="right">B/P</Th>
               <Th align="right">Aportado</Th>
-              <Th align="right">Plusvalías realizadas</Th>
+              <Th align="right">B/P cerradas</Th>
               <Th align="right">Dividendos</Th>
             </THead>
             <tbody>
@@ -142,12 +142,12 @@ export default async function ReturnsPage() {
             </tbody>
           </TableScroll>
           <p className="text-muted mt-3 text-xs">
-            Plusvalías realizadas con FIFO (como Hacienda). Los traspasos entre fondos cuentan aquí como venta, aunque
-            fiscalmente no tributan.
+            B/P cerradas: lo que ganan o pierden las ventas, con FIFO (como Hacienda). Los traspasos entre fondos
+            cuentan aquí como venta, aunque fiscalmente no tributan.
           </p>
         </Tile>
         <Tile className="lg:col-span-2">
-          <TileTitle>Ganancia o pérdida diaria</TileTitle>
+          <TileTitle>B/P diario</TileTitle>
           <p className="text-muted mt-1 text-sm">Últimos 30 días con movimiento</p>
           <div className="mt-5">
             <DailyPnlChart points={recentDailyPnl(pf.series)} />

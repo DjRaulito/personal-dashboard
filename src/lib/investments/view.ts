@@ -220,5 +220,8 @@ export function priceOrigin(
   const when = lastPriceDate ? `precio del ${DAY_LABEL.format(new Date(`${lastPriceDate}T00:00:00Z`))}` : null;
   if (asset.price_source === "manual") return ["A mano", when ?? "sin precio todavía"].join(" · ");
   const symbol = asset.price_symbol ?? (asset.isin ? `buscando por ISIN ${asset.isin}` : "sin símbolo");
-  return ["Yahoo Finance", symbol, asset.currency, when ?? "sin precio todavía"].join(" · ");
+  const morningstar = asset.price_symbol?.startsWith("ms:");
+  return [morningstar ? "Morningstar" : "Yahoo Finance", symbol, asset.currency, when ?? "sin precio todavía"].join(
+    " · ",
+  );
 }

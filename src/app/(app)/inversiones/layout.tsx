@@ -1,4 +1,5 @@
 import { PageShell, SectionHead } from "@/components/page-header";
+import { SectionChrome } from "@/components/investments/section-chrome";
 import { SectionTabs } from "@/components/section-tabs";
 
 const TABS = [
@@ -12,7 +13,9 @@ const TABS = [
 export default function InvestmentsLayout({ children }: { children: React.ReactNode }) {
   return (
     <PageShell>
-      <SectionHead title="Inversiones" tabs={<SectionTabs label="Inversiones" tabs={TABS} />} />
+      <SectionChrome>
+        <SectionHead title="Inversiones" tabs={<SectionTabs label="Inversiones" tabs={TABS} />} />
+      </SectionChrome>
       {children}
     </PageShell>
   );

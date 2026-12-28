@@ -1,16 +1,20 @@
 import { addDays, periodStart, valueAt, type Period } from "./engine";
 
-export const HISTORY_RANGES = ["1D", "1S", "1M", "YTD", "1A", "3A", "5A"] as const;
+export const HISTORY_RANGES = ["1D", "1S", "1M", "YTD", "1A", "3A", "5A", "TODO"] as const;
 export type HistoryRange = (typeof HISTORY_RANGES)[number];
 
 export const parseHistoryRange = (v: string | null): HistoryRange =>
   (HISTORY_RANGES as readonly string[]).includes(v ?? "") ? (v as HistoryRange) : "1A";
 
+/** Víspera del periodo; «Todo» empieza en la primera operación (sin operaciones, un año). */
+const rangeStart = (range: Exclude<HistoryRange, "1D">, today: string, firstDate: string | null): string =>
+  range === "TODO" ? (firstDate ? addDays(firstDate, -1) : periodStart("1A", today)!) : periodStart(range, today)!;
+
 /** Desde qué día pedir cierres: el día anterior al periodo (para tener el precio de partida). */
-export function historyFrom(range: HistoryRange, today: string): string {
+export function historyFrom(range: HistoryRange, today: string, firstDate: string | null = null): string {
   // 1D: cierres diarios, así que «hoy» es el último cierre frente al anterior (con margen por fines de semana)
   if (range === "1D") return addDays(today, -7);
-  return addDays(periodStart(range, today)!, -6);
+  return addDays(rangeStart(range, today, firstDate), -6);
 }
 
 export interface HistoryResult {
@@ -23,12 +27,13 @@ export function historyWindow(
   points: { date: string; value: number }[],
   range: HistoryRange,
   today: string,
+  firstDate: string | null = null,
 ): HistoryResult {
   if (points.length === 0) return { points: [], changePct: null };
   let window: typeof points;
   if (range === "1D") window = points.slice(-2);
   else {
-    const start = periodStart(range, today)!;
+    const start = rangeStart(range, today, firstDate);
     const firstIn = points.findIndex((p) => p.date > start);
     window = firstIn === -1 ? points.slice(-1) : points.slice(Math.max(0, firstIn - 1));
   }

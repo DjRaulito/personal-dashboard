@@ -1,4 +1,4 @@
-// Datos que la lista de posiciones y su panel reciben del servidor (serializables).
+// Datos que la lista de posiciones y la página de cada una reciben del servidor (serializables).
 import type { AssetKind } from "./types";
 
 export interface BoardOperation {
@@ -31,7 +31,7 @@ export interface BoardAsset {
   valueEur: number;
   avgCostEur: number | null;
   dayChangePct: number | null;
-  /** Ganancia o pérdida del último día con precio, en euros. */
+  /** B/P del último día con precio, en euros. */
   dayChangeEur: number;
   realizedEur: number;
   dividendsEur: number;
@@ -69,7 +69,7 @@ export interface BoardSummary {
   day: { eur: number; pct: number | null };
   /** B/P de las posiciones abiertas; pct sobre su coste. */
   open: { eur: number; pct: number | null };
-  /** Resultado de las posiciones cerradas; pct sobre lo que se compró. */
+  /** Lo ya vendido (también ventas parciales) más dividendos menos comisiones; pct sobre lo que costó. */
   closed: { eur: number; pct: number | null };
   /** Abiertas + cerradas. */
   total: { eur: number; pct: number | null };
@@ -77,14 +77,41 @@ export interface BoardSummary {
 
 const ratio = (a: number, b: number) => (Math.abs(b) > 1e-9 ? a / b : null);
 
-/** Cifras de la cabecera de Posiciones: valor de mercado y B/P diario, abierto, cerrado y total. */
+export interface PositionPnl {
+  open: { eur: number; pct: number | null };
+  closed: { eur: number; pct: number | null };
+  total: { eur: number; pct: number | null };
+}
+
+/** Lo que se ha comprado en total (sin ajustes de títulos). */
+const boughtEur = (a: BoardAsset) =>
+  a.operations.reduce((sum, op) => (op.type === "buy" && !op.isSplit ? sum + op.cashEur : sum), 0);
+
+/**
+ * B/P de una posición. Abiertas: lo que gana lo que queda. Cerradas: lo vendido más dividendos
+ * menos comisiones. Totales: la suma.
+ */
+export function positionPnl(a: BoardAsset): PositionPnl {
+  const bought = boughtEur(a);
+  const openEur = a.valueEur - a.costEur;
+  const closedEur = a.realizedEur + a.dividendsEur - a.feesEur;
+  // Lo que costó lo ya vendido; sin ventas (solo dividendos) no hay porcentaje
+  const soldCost = bought - a.costEur;
+  return {
+    open: { eur: openEur, pct: ratio(openEur, a.costEur) },
+    closed: { eur: closedEur, pct: soldCost > 0.005 ? closedEur / soldCost : null },
+    total: { eur: openEur + closedEur, pct: ratio(openEur + closedEur, bought) },
+  };
+}
+
+/** Cifras de la cabecera de Posiciones: valor de mercado y B/P diario, abiertas, cerradas y totales. */
 export function boardSummary(assets: BoardAsset[]): BoardSummary {
   let valueEur = 0;
   let dayEur = 0;
   let dayBase = 0;
   let costEur = 0;
   let closedEur = 0;
-  let closedBought = 0;
+  let bought = 0;
   for (const a of assets) {
     if (a.open) {
       valueEur += a.valueEur;
@@ -93,20 +120,24 @@ export function boardSummary(assets: BoardAsset[]): BoardSummary {
         dayEur += a.dayChangeEur;
         dayBase += a.valueEur - a.dayChangeEur;
       }
-    } else if (a.operations.length > 0) {
-      closedEur += a.resultEur;
-      for (const op of a.operations) if (op.type === "buy" && !op.isSplit) closedBought += op.cashEur;
     }
+    closedEur += positionPnl(a).closed.eur;
+    bought += boughtEur(a);
   }
   const openEur = valueEur - costEur;
+  const soldCost = bought - costEur;
   return {
     valueEur,
     day: { eur: dayEur, pct: ratio(dayEur, dayBase) },
     open: { eur: openEur, pct: ratio(openEur, costEur) },
-    closed: { eur: closedEur, pct: ratio(closedEur, closedBought) },
-    total: { eur: openEur + closedEur, pct: ratio(openEur + closedEur, costEur + closedBought) },
+    closed: { eur: closedEur, pct: soldCost > 0.005 ? closedEur / soldCost : null },
+    total: { eur: openEur + closedEur, pct: ratio(openEur + closedEur, bought) },
   };
 }
+
+/** Cuánto ha cambiado el precio en la última sesión, en la moneda del activo. */
+export const dayPriceChange = (a: Pick<BoardAsset, "lastPrice" | "dayChangePct">): number | null =>
+  a.lastPrice == null || a.dayChangePct == null ? null : a.lastPrice - a.lastPrice / (1 + a.dayChangePct);
 
 /** Por qué se ordena la lista de posiciones. «pnl» sigue el interruptor Diario/Abiertas. */
 export type BoardSortKey = "pnl" | "pnlPct" | "value" | "name" | "closedOn";

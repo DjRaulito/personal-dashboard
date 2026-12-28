@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boardSummary, matchAsset, sortBoard } from "./board";
+import { boardSummary, dayPriceChange, matchAsset, positionPnl, sortBoard } from "./board";
 
 describe("inversiones · buscar activo", () => {
   const asset = { name: "Fondo Índice Mundial", isin: "IE00B4L5Y983", priceSymbol: "IWDA.AS" };
@@ -83,6 +83,7 @@ describe("inversiones · resumen de posiciones", () => {
         valueEur: 0,
         dayChangePct: null,
         dayChangeEur: 0,
+        realizedEur: 50,
         resultEur: 50,
         operations: [buy(200)],
       },
@@ -96,6 +97,55 @@ describe("inversiones · resumen de posiciones", () => {
     expect(s.closed.pct).toBeCloseTo(0.25);
     expect(s.total.eur).toBe(50);
     expect(s.total.pct).toBeCloseTo(50 / 1700);
+  });
+
+  it("B/P de una posición con venta parcial: abiertas, cerradas y totales", () => {
+    // Compró 4850 en total; quedan 4360 de coste que valen 5380; vendió por 630 lo que costó 490
+    const a = {
+      ...base,
+      id: "d",
+      name: "D",
+      open: true,
+      quantity: 400,
+      costEur: 4360,
+      valueEur: 5380,
+      dayChangePct: 13.45 / 13.3 - 1,
+      dayChangeEur: 60,
+      resultEur: 0,
+      realizedEur: 140,
+      lastPrice: 13.45,
+      operations: [buy(1960), buy(1680), buy(1210), { ...buy(0), isSplit: true, cashEur: 999 }],
+    };
+    const p = positionPnl(a);
+    expect(p.open.eur).toBe(1020);
+    expect(p.open.pct).toBeCloseTo(0.2339, 4);
+    expect(p.closed.eur).toBe(140);
+    expect(p.closed.pct).toBeCloseTo(0.2857, 4);
+    expect(p.total.eur).toBe(1160);
+    expect(p.total.pct).toBeCloseTo(0.2392, 4);
+    expect(dayPriceChange(a)).toBeCloseTo(0.15);
+    // La cabecera de la lista cuenta también las ventas parciales
+    expect(boardSummary([a]).closed.eur).toBe(140);
+    expect(boardSummary([a]).total.eur).toBe(1160);
+  });
+
+  it("solo dividendos: hay cerradas en euros, sin porcentaje", () => {
+    const p = positionPnl({
+      ...base,
+      id: "e",
+      name: "E",
+      open: true,
+      quantity: 1,
+      costEur: 100,
+      valueEur: 100,
+      dayChangePct: null,
+      dayChangeEur: 0,
+      resultEur: 0,
+      dividendsEur: 5,
+      feesEur: 1,
+      operations: [buy(100)],
+    });
+    expect(p.closed).toEqual({ eur: 4, pct: null });
   });
 
   it("sin posiciones no divide por cero", () => {

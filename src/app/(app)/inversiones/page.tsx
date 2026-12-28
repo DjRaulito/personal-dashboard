@@ -21,7 +21,7 @@ const pct = (v: number | null) =>
     ? "—"
     : `${v > 0 ? "+" : ""}${(v * 100).toLocaleString("es-ES", { maximumFractionDigits: 2, minimumFractionDigits: 2 })}\u00a0%`;
 
-/** Resumen: valor y su evolución, plusvalía, ganancia total, rentabilidad del año y pesos de toda la cartera. */
+/** Resumen: valor y su evolución, B/P abiertas y totales, rentabilidad del año y pesos de toda la cartera. */
 export default async function InvestmentsSummaryPage({ searchParams }: { searchParams: Promise<{ rango?: string }> }) {
   const range = parseRange((await searchParams).rango);
   const pf = await getPortfolio();
@@ -50,9 +50,9 @@ export default async function InvestmentsSummaryPage({ searchParams }: { searchP
   const dividends = all.reduce((s, p) => s + p.dividendsEur - p.feesEur, 0);
   const ret = (p: string) => pf.returns.find((r) => r.period === p)!;
   const today = ret("1D");
-  const total = ret("TOTAL");
   const ytd = ret("YTD");
   const open = value - cost;
+  const totalPnl = open + realized + dividends;
   const benchYtd = benchmarkReturnsFrom(await benchmarkCloses(pf.today), ["YTD"], pf.today, null).get("YTD") ?? null;
 
   return (
@@ -71,17 +71,17 @@ export default async function InvestmentsSummaryPage({ searchParams }: { searchP
             <Rows className="border-border mt-3 border-t" label="Resultados">
               <Row
                 href="/inversiones/posiciones"
-                label="Plusvalía abierta"
+                label="B/P abiertas"
                 hint={cost > 0 ? `Sobre ${eur(cost)} invertidos` : undefined}
                 value={eur(open, true)}
                 tone={trendClass(open)}
                 note={cost > 0 ? pct(open / cost) : undefined}
               />
               <Row
-                label="Ganancia total"
-                hint={`Vendidas ${eur(realized, true)} · Dividendos ${eur(dividends)}`}
-                value={eur(total.pnlEur, true)}
-                tone={trendClass(total.pnlEur)}
+                label="B/P totales"
+                hint={`Cerradas ${eur(realized + dividends, true)}, con dividendos`}
+                value={eur(totalPnl, true)}
+                tone={trendClass(totalPnl)}
               />
               <Row
                 href="/inversiones/rentabilidad"

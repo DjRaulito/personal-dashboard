@@ -55,6 +55,8 @@ La tabla de arriba es la apariencia por defecto (paleta «Hollín», estilo «Or
 ## Componentes base
 
 - **Sección:** `Tile` o `tileClass` de `ui.tsx` (clase `.tile`). **Tarjeta que se toca:** `cardLinkClass` o la clase `.card`. No poner `bg-surface` + borde a mano ni `p-6`. Márgenes de página en `PageShell` (16 px en el móvil).
+- **Ganancias:** siempre «B/P» (diario, abiertas, cerradas o totales); nunca «ganancia» ni «plusvalía».
+- **Interruptor:** `Switch` (`kit/switch.tsx`), con su nombre al lado.
 - **Cifra principal y filas:** `Board`, `Scoreboard`, `Rows` y `Row` de `scoreboard.tsx`.
 - **La trama** (`weave.tsx`, `lib/today/weave.ts`): 28 días × sección en Hoy. Barra alta en el color de la sección = hubo algo; línea fina = nada. Se lee por la forma, no por el color. Solo con datos reales.
 - **Botón principal / pestaña activa:** `bg-selected text-on-selected` con esquinas de 12 px. Secundario: borde y fondo suave.

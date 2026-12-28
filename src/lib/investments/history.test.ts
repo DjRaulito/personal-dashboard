@@ -28,6 +28,13 @@ describe("histórico de una posición", () => {
     expect(parseHistoryRange(null)).toBe("1A");
   });
 
+  it("«Todo» empieza en la primera operación", () => {
+    expect(historyFrom("TODO", "2026-11-20", "2026-11-17")).toBe("2026-11-10");
+    const r = historyWindow(pts, "TODO", "2026-11-20", "2026-11-17");
+    expect(r.points[0].date).toBe("2026-11-16");
+    expect(r.points).toHaveLength(3);
+  });
+
   it("sin datos no hay variación", () => {
     expect(historyWindow([], "1M", "2026-11-20")).toEqual({ points: [], changePct: null });
   });

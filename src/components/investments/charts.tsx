@@ -106,7 +106,7 @@ export function ValueChart({ points }: { points: { date: string; value: number; 
                   <span className="tabular-nums">{eur(p.invested)}</span>
                 </p>
                 <p className="text-muted flex justify-between gap-3">
-                  <span>Ganancia</span>
+                  <span>B/P</span>
                   <span className="tabular-nums">
                     {formatCents(Math.round((p.value - p.invested) * 100), "EUR", { signed: true })}
                   </span>
@@ -124,7 +124,7 @@ export function ValueChart({ points }: { points: { date: string; value: number; 
   );
 }
 
-/** Ganancia o pérdida de cada día: barras desde el cero. */
+/** B/P de cada día: barras desde el cero. */
 export function DailyPnlChart({ points }: { points: { date: string; pnl: number }[] }) {
   if (points.length === 0) return null;
   const max = Math.max(...points.map((p) => Math.abs(p.pnl)), 1);
@@ -168,7 +168,7 @@ export function DailyPnlChart({ points }: { points: { date: string; pnl: number 
             })}
           </ul>
           <ChartScrub
-            label="Ganancia o pérdida por día"
+            label="B/P por día"
             texts={points.map(
               (p) =>
                 `${fmtDate(p.date, { dateStyle: "long" })}: ${formatCents(Math.round(p.pnl * 100), "EUR", { signed: true })}`,
