@@ -311,6 +311,7 @@ interface FundRow {
   price_symbol: string | null;
   currency: string | null;
   status: string;
+  category: string | null;
 }
 
 /** Descarga (o busca la primera vez) un fondo y guarda su histórico y sus métricas. */
@@ -350,6 +351,12 @@ async function refreshOne(supabase: Supabase, f: FundRow, today: string): Promis
     } else {
       const res = await closesFor(symbol, addDays(today, -5 * 366 - 30), today);
       points = symbol.startsWith(MS_PREFIX) ? res.points : await toEur(res.points, res.currency);
+      // Dados de alta mientras el buscador de Morningstar no respondía: faltan gastos y categoría
+      if (!f.category) {
+        const details = await morningstarDetails(f.isin);
+        if (details?.category) Object.assign(patch, { category: details.category.slice(0, 120), ter: details.ter });
+        if (!f.name && details?.name) patch.name = details.name.slice(0, 200);
+      }
     }
     if (points.length < 3) throw new Error("Sin precios");
     const history = packHistory(points);
@@ -405,7 +412,7 @@ export async function refreshFunds(
   const cutoff = new Date(Date.now() - STALE_HOURS * 3600_000).toISOString();
   let query = supabase
     .from("funds")
-    .select("id, isin, name, price_symbol, currency, status, refreshed_at")
+    .select("id, isin, name, price_symbol, currency, status, category, refreshed_at")
     .neq("status", "no_encontrado");
   query = opts.ids?.length
     ? query.in("id", opts.ids)

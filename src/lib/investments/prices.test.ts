@@ -93,11 +93,7 @@ describe("Frankfurter", () => {
 });
 
 describe("Morningstar", async () => {
-  const { parseMorningstarSearch, parseMorningstarSeries } = await import("./morningstar");
-  it("búsqueda", () => {
-    const text = 'Fondo X EUR|{"i":"F000015MMA","n":"Fondo X EUR","t":2}|FONDO\nbasura';
-    expect(parseMorningstarSearch(text)).toEqual([{ id: "F000015MMA", name: "Fondo X EUR" }]);
-  });
+  const { parseMorningstarSeries } = await import("./morningstar");
   it("serie", () => {
     expect(parseMorningstarSeries([[Date.UTC(2026, 0, 2), 10.5]]).points).toEqual([
       { date: "2026-01-02", value: 10.5 },
@@ -123,12 +119,22 @@ describe("morningstarIdFrom", async () => {
   });
 });
 
-describe("Morningstar screener", async () => {
-  const { parseMorningstarScreener } = await import("./morningstar");
-  it("filas", () => {
-    expect(parseMorningstarScreener({ rows: [{ SecId: "F000015MMA", Name: "Fondo" }] })).toEqual([
-      { id: "F000015MMA", name: "Fondo" },
-    ]);
-    expect(parseMorningstarScreener({ nope: 1 })).toEqual([]);
+describe("Morningstar, datos del fondo", async () => {
+  const { parseMorningstarDetails } = await import("./morningstar");
+  it("nombre, gastos y categoría", () => {
+    expect(
+      parseMorningstarDetails([
+        {
+          Id: "0P0000OMT9",
+          Name: "Polar",
+          OngoingCharge: "1.6",
+          Benchmark: [
+            { Type: "Fund", Name: "x" },
+            { Type: "Category", Name: "RV Sector Salud" },
+          ],
+        },
+      ]),
+    ).toEqual({ id: "0P0000OMT9", name: "Polar", ter: 0.016, category: "RV Sector Salud" });
+    expect(parseMorningstarDetails([])).toBeNull();
   });
 });
