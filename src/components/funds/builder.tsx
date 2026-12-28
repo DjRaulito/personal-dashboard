@@ -7,7 +7,6 @@ import { Database } from "lucide-react";
 import {
   deletePortfolioAction,
   loadMyFundsAction,
-  loadHistoriesAction,
   savePortfolioAction,
 } from "@/app/(app)/inversiones/carteras/actions";
 import { notify } from "@/components/kit/feedback";
@@ -19,6 +18,7 @@ import { FundSearch } from "./fund-search";
 import { PeriodTabs } from "./period-tabs";
 import { BenchmarkEditor } from "./benchmark-editor";
 import { equalSplit, PortfolioTable, type BenchSpec, type Draft, type Holding } from "./portfolio";
+import { useHistories } from "./use-histories";
 import { FundsRefresher } from "./refresher";
 import { Select } from "@/components/kit/select";
 
@@ -72,8 +72,6 @@ export function FundBuilder({
   const [period, setPeriod] = useState<FundPeriod>(initial?.period ?? "3A");
   const [draft, setDraftState] = useState<Draft>(initial ? fromSaved(initial) : NEW_DRAFT);
   const [savedSnapshot, setSavedSnapshot] = useState(initial ? snapshot(fromSaved(initial), initial.period) : "");
-  const [histories, setHistories] = useState<Record<string, Point[]>>({});
-  const [loadingHistories, setLoadingHistories] = useState(false);
   // Fondos dados de alta desde el buscador mientras llega la página actualizada
   const [extra, setExtra] = useState<CatalogFund[]>([]);
   const [lastAdded, setLastAdded] = useState<string | null>(null);
@@ -96,23 +94,15 @@ export function FundBuilder({
   }, [draft.id]);
 
   // Históricos de los fondos de la cartera (para simular en el navegador)
-  const ids = [...draft.items, ...draft.benchmark].map((i) => i.fundId).filter((id) => byId.get(id)?.historyEnd);
-  const missingKey = ids.filter((id) => !histories[id]).join(",");
-  const historyKey = allFunds.map((f) => `${f.id}:${f.historyEnd}`).join(",");
-  useEffect(() => {
-    if (!missingKey) return;
-    let alive = true;
-    setLoadingHistories(true);
-    loadHistoriesAction(missingKey.split(","))
-      .then((h) => alive && setHistories((prev) => ({ ...prev, ...h })))
-      .catch(() => {})
-      .finally(() => alive && setLoadingHistories(false));
-    return () => {
-      alive = false;
-    };
-  }, [missingKey]);
-  // Si se actualizan los precios, se vuelven a pedir
-  useEffect(() => setHistories({}), [historyKey]);
+  const {
+    histories,
+    loading: loadingHistories,
+    failed: historiesFailed,
+    retry: retryHistories,
+  } = useHistories(
+    [...draft.items, ...draft.benchmark].map((i) => i.fundId),
+    byId,
+  );
 
   const addExtra = useCallback(
     (list: CatalogFund[]) =>
@@ -326,6 +316,8 @@ export function FundBuilder({
             today={today}
             histories={histories}
             loadingHistories={loadingHistories}
+            historiesFailed={historiesFailed}
+            retryHistories={retryHistories}
             bench={bench}
             holdings={holdings}
           />

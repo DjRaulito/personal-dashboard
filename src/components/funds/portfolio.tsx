@@ -123,6 +123,8 @@ interface Props {
   today: string;
   histories: Record<string, Point[]>;
   loadingHistories: boolean;
+  historiesFailed: boolean;
+  retryHistories: () => void;
   bench: BenchSpec | null;
   holdings: Holding[];
 }
@@ -137,6 +139,8 @@ export function PortfolioTable({
   today,
   histories,
   loadingHistories,
+  historiesFailed,
+  retryHistories,
   bench,
   holdings,
 }: Props) {
@@ -384,7 +388,15 @@ export function PortfolioTable({
         </button>
       </div>
 
-      {missing.length > 0 && !loadingHistories && (
+      {historiesFailed && (
+        <p role="alert" className="text-attention flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+          ! No se pudieron cargar los precios de tus fondos.
+          <button type="button" className={buttonClass.secondary} onClick={retryHistories}>
+            Reintentar
+          </button>
+        </p>
+      )}
+      {missing.length > 0 && !loadingHistories && !historiesFailed && (
         <p className="text-attention text-sm">
           ! Sin precios para simular: {missing.map((f) => f.name).join(", ")}. Quítalos o espera a que se descarguen.
         </p>
@@ -471,7 +483,12 @@ export function PortfolioTable({
         )}
       </div>
 
-      {!loadingHistories && (
+      {loadingHistories && items.length > 1 && (
+        <p role="status" className="text-muted text-sm">
+          Cargando los precios para la correlación…
+        </p>
+      )}
+      {!loadingHistories && !historiesFailed && (
         <CorrelationSection
           name={draft.name.trim() || "Mi cartera"}
           items={items}
