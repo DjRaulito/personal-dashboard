@@ -3,10 +3,16 @@
 
 import type { Point } from "./metrics";
 
-/** Con menos meses en común no se da el dato: saldría cualquier cosa. */
-export const MIN_MONTHS = 12;
-export const CORR_WINDOWS = [36, 60] as const;
+export const CORR_WINDOWS = [12, 36, 60] as const;
 export type CorrWindow = (typeof CORR_WINDOWS)[number];
+
+/**
+ * Meses que hacen falta para dar el dato: casi todo el plazo (el 10 % de margen es por fuentes de
+ * precios que empiezan algo más tarde). Un fondo más nuevo se queda vacío, como en los informes.
+ */
+export const minMonths = (window: CorrWindow) => Math.ceil(window * 0.9);
+
+export const windowLabel = (window: CorrWindow) => (window === 12 ? "12 meses" : `${window / 12} años`);
 
 const monthIndex = (key: string) => Number(key.slice(0, 4)) * 12 + Number(key.slice(5, 7)) - 1;
 
@@ -43,7 +49,7 @@ function pearson(x: number[], y: number[]): number | null {
 }
 
 export interface CorrCell {
-  /** De −1 a 1; null si no hay meses suficientes en común. */
+  /** De −1 a 1; null si uno de los dos fondos no cubre el plazo. */
   value: number | null;
   /** Meses en común usados. */
   months: number;
@@ -57,11 +63,9 @@ export interface CorrelationResult {
   average: number | null;
   highest: { i: number; j: number; value: number } | null;
   lowest: { i: number; j: number; value: number } | null;
-  /** Hay celdas calculadas con menos meses de los pedidos. */
-  someShort: boolean;
+  /** Fondos (por posición) que no cubren el plazo: su fila y su columna van vacías. */
+  uncovered: number[];
 }
-
-export const isShort = (c: CorrCell, window: CorrWindow) => c.value != null && c.months < window - 1;
 
 export function correlationMatrix(
   series: Point[][],
@@ -75,7 +79,6 @@ export function correlationMatrix(
   let total = 0;
   let highest: CorrelationResult["highest"] = null;
   let lowest: CorrelationResult["lowest"] = null;
-  let someShort = false;
   const cells = rets.map((a, i) =>
     rets.slice(0, i + 1).map((b, j): CorrCell => {
       const x: number[] = [];
@@ -88,10 +91,9 @@ export function correlationMatrix(
           y.push(q);
         }
       }
-      const value = x.length >= MIN_MONTHS ? (i === j ? 1 : pearson(x, y)) : null;
+      const value = x.length >= minMonths(window) ? (i === j ? 1 : pearson(x, y)) : null;
       const cell = { value, months: x.length };
       if (value != null && i !== j) {
-        someShort ||= isShort(cell, window);
         const w = (weights[i] ?? 0) * (weights[j] ?? 0);
         sum += value * w;
         total += w;
@@ -101,7 +103,8 @@ export function correlationMatrix(
       return cell;
     }),
   );
-  return { cells, window, average: total > 0 ? sum / total : null, highest, lowest, someShort };
+  const uncovered = cells.flatMap((row, i) => (row[i].value == null ? [i] : []));
+  return { cells, window, average: total > 0 ? sum / total : null, highest, lowest, uncovered };
 }
 
 /** Tramos de color, de más a menos correlación. */

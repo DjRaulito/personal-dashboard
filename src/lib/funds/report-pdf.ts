@@ -2,7 +2,16 @@
 // Se crea en el navegador; pdf-lib solo se descarga al pedirlo.
 
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage, type RGB } from "pdf-lib";
-import { CORR_BUCKETS, corrBucket, correlationMatrix, isShort, monthlyReturns, type CorrWindow } from "./correlation";
+import {
+  CORR_BUCKETS,
+  CORR_WINDOWS,
+  corrBucket,
+  correlationMatrix,
+  minMonths,
+  monthlyReturns,
+  windowLabel,
+  type CorrWindow,
+} from "./correlation";
 import { periodStats, type FundPeriod, type Point } from "./metrics";
 import { simulate, type SimResult } from "./simulate";
 
@@ -20,6 +29,8 @@ export interface ReportInput {
   }[];
   bench: { name: string; series: Point[][]; weights: number[] } | null;
 }
+
+const PERIOD_OF: Record<CorrWindow, FundPeriod> = { 12: "12M", 36: "3A", 60: "5A" };
 
 /** Fondos que caben en la matriz; el resto sale solo en la lista. */
 const MAX_MATRIX = 15;
@@ -77,9 +88,9 @@ export const reportFileName = (name: string, today: string) =>
   }-${today}.pdf`;
 
 /** Media y volatilidad anualizadas de las rentabilidades mensuales de la ventana (null si faltan meses). */
-function monthlyRisk(series: Point[], today: string, window: number) {
+function monthlyRisk(series: Point[], today: string, window: CorrWindow) {
   const months = [...monthlyReturns(series, today).entries()].sort(([a], [b]) => a - b).slice(-window);
-  if (months.length < window - 1) return null;
+  if (months.length < minMonths(window)) return null;
   const r = months.map(([, v]) => v);
   const mean = r.reduce((s, v) => s + v, 0) / r.length;
   const sd = Math.sqrt(r.reduce((s, v) => s + (v - mean) ** 2, 0) / (r.length - 1));
@@ -149,12 +160,14 @@ export async function buildPortfolioPdf(input: ReportInput): Promise<Uint8Array>
   const sims = new Map(PERIODS.map(([k]) => [k, run(k)]));
   const benchName = bench ? (bench.name === "tu benchmark" ? "Tu benchmark" : bench.name) : null;
   const matrixFunds = funds.slice(0, MAX_MATRIX);
-  const corr = correlationMatrix(
-    matrixFunds.map((f) => f.series),
-    matrixFunds.map((f) => f.weightBp),
-    today,
-    input.window,
-  );
+  const correlationOf = (window: CorrWindow) =>
+    correlationMatrix(
+      matrixFunds.map((f) => f.series),
+      matrixFunds.map((f) => f.weightBp),
+      today,
+      window,
+    );
+  const corr = correlationOf(input.window);
 
   // --- Página 1
   header(input.name);
@@ -170,8 +183,9 @@ export async function buildPortfolioPdf(input: ReportInput): Promise<Uint8Array>
   const top = y - 18;
   text("Cartera", M + colW - 60, top, { align: "right", font: bold });
   if (benchName) text(benchName, M + colW, top, { align: "right", font: bold, max: 58 });
-  text("3 años", rx + colW - 50, top, { align: "right", font: bold });
-  text("5 años", rx + colW, top, { align: "right", font: bold });
+  CORR_WINDOWS.forEach((window, k) =>
+    text(windowLabel(window), rx + colW - 50 * (CORR_WINDOWS.length - 1 - k), top, { align: "right", font: bold }),
+  );
   rule(M, M + colW, top - 4);
   rule(rx, rx + colW, top - 4);
   // Un periodo que algún fondo no cubre entero no se compara con los demás: se deja sin dato
@@ -183,30 +197,27 @@ export async function buildPortfolioPdf(input: ReportInput): Promise<Uint8Array>
     text(p(whole(s.port)?.ret), M + colW - 60, yy, { align: "right" });
     if (benchName) text(p(s.port?.partial ? null : s.ref?.stats.ret), M + colW, yy, { align: "right" });
   });
-  const s3 = whole(sims.get("3A")!.port);
-  const s5 = whole(sims.get("5A")!.port);
-  (
-    [
-      ["Volatilidad %", p(s3?.vol), p(s5?.vol)],
-      ["Máxima caída %", p(s3?.maxDrawdown), p(s5?.maxDrawdown)],
-      ["Rentabilidad / volatilidad", n(s3?.ratio), n(s5?.ratio)],
-      [
-        "Correlación media entre fondos",
-        input.window === 36 ? n(corr.average) : "-",
-        input.window === 60 ? n(corr.average) : "-",
-      ],
-    ] as const
-  ).forEach(([label, a, b], i) => {
+  const risk = CORR_WINDOWS.map((window, k) => ({
+    x: rx + colW - 50 * (CORR_WINDOWS.length - 1 - k),
+    stats: whole(sims.get(PERIOD_OF[window])!.port),
+    corr: window === input.window ? corr.average : correlationOf(window).average,
+  }));
+  const RISK_ROWS: [string, (r: (typeof risk)[number]) => string][] = [
+    ["Volatilidad %", (r) => p(r.stats?.vol)],
+    ["Máxima caída %", (r) => p(r.stats?.maxDrawdown)],
+    ["Rentabilidad / volatilidad", (r) => n(r.stats?.ratio)],
+    ["Correlación media", (r) => n(r.corr)],
+  ];
+  RISK_ROWS.forEach(([label, value], i) => {
     const yy = top - 16 - i * 12;
     text(label, rx, yy);
-    text(a, rx + colW - 50, yy, { align: "right" });
-    text(b, rx + colW, yy, { align: "right" });
+    risk.forEach((r) => text(value(r), r.x, yy, { align: "right" }));
   });
 
   y = top - 16 - PERIODS.length * 12 - 10;
-  const years = input.window / 12;
-  band(`Rentabilidad y riesgo a ${years} años`, M, colW, y);
-  band(`Matriz de correlación a ${years} años`, rx, colW, y);
+  const label = windowLabel(input.window);
+  band(`Rentabilidad y riesgo a ${label}`, M, colW, y);
+  band(`Matriz de correlación a ${label}`, rx, colW, y);
   scatter(M, y - 14, colW, 176);
   matrix(rx, y - 14, colW, 176);
   y -= 14 + 176 + 22;
@@ -225,7 +236,7 @@ export async function buildPortfolioPdf(input: ReportInput): Promise<Uint8Array>
     ["12 meses", W - M - 192],
     ["3 años", W - M - 146],
     ["5 años", W - M - 100],
-    [`Vol. ${years}a`, W - M - 52],
+    [`Vol. ${input.window === 12 ? "12m" : `${input.window / 12}a`}`, W - M - 52],
     ["Gastos", W - M],
   ];
   y = fundHead(y);
@@ -244,7 +255,7 @@ export async function buildPortfolioPdf(input: ReportInput): Promise<Uint8Array>
       p(stats("12M")?.ret),
       p(stats("3A")?.ret),
       p(stats("5A")?.ret),
-      p(stats(input.window === 36 ? "3A" : "5A")?.vol),
+      p(stats(PERIOD_OF[input.window])?.vol),
       p(f.ter),
     ];
     cells.forEach((c, k) => text(c, COLS[k][1], y, { align: "right" }));
@@ -334,15 +345,10 @@ export async function buildPortfolioPdf(input: ReportInput): Promise<Uint8Array>
           borderColor: rgb(1, 1, 1),
           borderWidth: 0.7,
         });
-        text(
-          `${n(c.value)}${isShort(c, input.window) && i !== j ? "*" : ""}`,
-          cx + cellW / 2,
-          cy + cellH / 2 - size * 0.36,
-          {
-            size,
-            align: "center",
-          },
-        );
+        text(c.value == null ? "" : n(c.value), cx + cellW / 2, cy + cellH / 2 - size * 0.36, {
+          size,
+          align: "center",
+        });
       });
     });
     const ly = topY - h + 12;
@@ -351,11 +357,8 @@ export async function buildPortfolioPdf(input: ReportInput): Promise<Uint8Array>
       page.drawRectangle({ x: x + lw * i, y: ly, width: lw, height: 7, color });
       text(CORR_BUCKETS[i].label, x + lw * i, ly - 8, { size: 6, color: SOFT });
     });
-    if (corr.someShort)
-      text(`* Con menos de ${years} años de datos (mínimo 12 meses): orientativo.`, x, ly - 17, {
-        size: 6,
-        color: SOFT,
-      });
+    if (corr.uncovered.length > 0)
+      text(`Vacíos: fondos sin ${label} de historia.`, x, ly - 17, { size: 6, color: SOFT });
   }
 
   function scatter(x: number, topY: number, w: number, h: number) {
@@ -364,7 +367,7 @@ export async function buildPortfolioPdf(input: ReportInput): Promise<Uint8Array>
       return r ? [{ i, ...r }] : [];
     });
     if (pts.length === 0) {
-      text(`Ningún fondo tiene ${years} años de datos.`, x, topY - 10, { color: SOFT });
+      text(`Ningún fondo tiene ${label} de datos.`, x, topY - 10, { color: SOFT });
       return;
     }
     const left = x;

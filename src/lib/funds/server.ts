@@ -169,7 +169,8 @@ function parseBenchmark(json: unknown): { fundId: string; weightBp: number }[] {
 /** Históricos (en EUR) de unos fondos, para simular la cartera en el navegador. */
 export async function loadHistories(supabase: Supabase, ids: string[]): Promise<Record<string, Point[]>> {
   if (ids.length === 0) return {};
-  const { data } = await supabase.from("funds").select("id, history").in("id", ids.slice(0, 60));
+  const { data, error } = await supabase.from("funds").select("id, history").in("id", ids.slice(0, 60));
+  if (error) throw new Error("No se pudieron leer los históricos");
   return Object.fromEntries((data ?? []).map((f) => [f.id, unpackHistory(f.history)]));
 }
 

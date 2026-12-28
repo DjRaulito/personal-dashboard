@@ -7,7 +7,7 @@ import { notify } from "@/components/kit/feedback";
 import { Segmented } from "@/components/kit/segmented";
 import { TableScroll, THead, Td, Th, Tr } from "@/components/kit/table";
 import { buttonClass } from "@/components/ui";
-import { CORR_BUCKETS, corrBucket, correlationMatrix, isShort, type CorrWindow } from "@/lib/funds/correlation";
+import { CORR_BUCKETS, corrBucket, correlationMatrix, windowLabel, type CorrWindow } from "@/lib/funds/correlation";
 import type { Point } from "@/lib/funds/metrics";
 import type { CatalogFund } from "@/lib/funds/server";
 import { num } from "./format";
@@ -45,10 +45,10 @@ export function CorrelationSection({
   bench: BenchSpec | null;
   today: string;
 }) {
-  const [years, setYears] = useState<"3" | "5">("3");
+  const [years, setYears] = useState<"12" | "36" | "60">("36");
   const [picked, setPicked] = useState<{ i: number; j: number } | null>(null);
   const [busy, setBusy] = useState(false);
-  const window: CorrWindow = years === "3" ? 36 : 60;
+  const window = Number(years) as CorrWindow;
 
   // De mayor a menor peso, como en los informes
   const rows = useMemo(
@@ -120,13 +120,14 @@ export function CorrelationSection({
         <h3 className="text-sm font-semibold">Correlación entre tus fondos</h3>
         <div className="flex items-center gap-2 max-sm:w-full max-sm:justify-between">
           <Segmented
-            label="Años que se comparan"
+            label="Plazo que se compara"
             size="sm"
             value={years}
             onChange={setYears}
             options={[
-              { value: "3", label: "3 años" },
-              { value: "5", label: "5 años" },
+              { value: "12", label: "12M" },
+              { value: "36", label: "3A" },
+              { value: "60", label: "5A" },
             ]}
           />
           <button type="button" className={buttonClass.secondary} disabled={busy} onClick={download}>
@@ -138,6 +139,13 @@ export function CorrelationSection({
       {result.average != null && (
         <p className="mt-3 text-sm">
           Media <span className="font-semibold tabular-nums">{num(result.average)}</span>. {reading(result.average)}
+        </p>
+      )}
+
+      {result.uncovered.length > 0 && (
+        <p className="text-muted mt-2 text-sm">
+          Vacíos por no tener {windowLabel(window)} de historia:{" "}
+          {result.uncovered.map((i) => rows[i].fund.name).join(", ")}.
         </p>
       )}
 
@@ -172,16 +180,14 @@ export function CorrelationSection({
                       type="button"
                       onClick={() => setPicked(on ? null : { i, j })}
                       aria-pressed={on}
-                      aria-label={`${r.fund.name} con ${c.fund.name}: ${v.value == null ? "sin datos suficientes" : num(v.value)}`}
+                      aria-label={`${r.fund.name} con ${c.fund.name}: ${v.value == null ? "sin datos en este plazo" : num(v.value)}`}
                       className={clsx(
                         "text-text focus-visible:outline-content flex h-9 w-full min-w-[27px] items-center justify-center rounded-[5px] text-[10.5px] tabular-nums focus-visible:outline-2 sm:min-w-11 sm:text-[13px]",
                         on && "outline-text outline-2",
-                        v.value == null && "text-muted",
                       )}
                       style={v.value == null ? undefined : { background: BUCKET_BG[corrBucket(v.value)] }}
                     >
-                      {i === j && v.value != null ? "1" : num(v.value)}
-                      {isShort(v, window) && i !== j && "*"}
+                      {v.value == null ? "" : i === j ? "1" : num(v.value)}
                     </button>
                   </Td>
                 );
@@ -194,9 +200,9 @@ export function CorrelationSection({
       <p aria-live="polite" className="text-muted mt-3 min-h-10 text-sm">
         {sel && cell
           ? sel.i === sel.j
-            ? `${rows[sel.i].fund.name}: ${cell.months} meses de datos.`
+            ? `${rows[sel.i].fund.name}: ${cell.months} de ${window} meses con datos.`
             : cell.value == null
-              ? `${rows[sel.j].fund.name} y ${rows[sel.i].fund.name}: solo ${cell.months} meses en común, hacen falta 12.`
+              ? `${rows[sel.j].fund.name} y ${rows[sel.i].fund.name}: solo ${cell.months} de los ${window} meses en común.`
               : `${rows[sel.j].fund.name} y ${rows[sel.i].fund.name}: ${num(cell.value)}, con ${cell.months} meses en común.`
           : "Toca una casilla para ver qué dos fondos compara."}
       </p>
@@ -229,11 +235,6 @@ export function CorrelationSection({
       <div className="text-muted mt-3 flex flex-col gap-1 text-sm">
         {result.highest && <p>Los que más se parecen: {pair(result.highest)}.</p>}
         {result.lowest && rows.length > 2 && <p>Los que más se compensan: {pair(result.lowest)}.</p>}
-        {result.someShort && (
-          <p>
-            * Calculado con menos de {years} años, porque uno de los dos fondos es más nuevo: tómalo como orientación.
-          </p>
-        )}
         <p>
           Con las rentabilidades de cada mes completo, en euros. 1 es que suben y bajan a la vez; 0, que no tienen
           relación; -1, que hacen lo contrario.

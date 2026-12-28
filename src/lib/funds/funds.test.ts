@@ -278,16 +278,23 @@ describe("correlationMatrix", () => {
     expect(r.cells[1][0]).toEqual({ value: expect.closeTo(1, 6), months: 36 });
     expect(r.cells[2][0].value).toBeCloseTo(-1, 6);
     expect(r.highest).toMatchObject({ i: 1, j: 0 });
-    expect(r.someShort).toBe(false);
+    expect(r.uncovered).toEqual([]);
   });
 
-  it("avisa de los históricos cortos y no da el dato con menos de 12 meses", () => {
-    const r = correlationMatrix([series(a), series(a.slice(-14)), series(a.slice(-6))], [1, 1, 1], today, 36);
-    expect(r.cells[1][0].months).toBe(14);
-    expect(r.cells[1][0].value).toBeCloseTo(1, 6);
-    expect(r.someShort).toBe(true);
-    expect(r.cells[2][0]).toEqual({ value: null, months: 6 });
-    expect(r.cells[2][2].value).toBeNull();
+  it("deja vacío solo el fondo que no cubre el plazo y rellena el resto", () => {
+    const funds = [series(a), series(a.slice(-14)), series(a.map((x) => x / 2)), []];
+    const r = correlationMatrix(funds, [1, 1, 1, 1], today, 36);
+    expect(r.uncovered).toEqual([1, 3]);
+    expect(r.cells[1][0]).toEqual({ value: null, months: 14 });
+    expect(r.cells[2][1].value).toBeNull();
+    expect(r.cells[2][0].value).toBeCloseTo(1, 6);
+    expect(r.average).toBeCloseTo(1, 6);
+  });
+
+  it("a 12 meses entra también el fondo nuevo", () => {
+    const r = correlationMatrix([series(a), series(a.slice(-14))], [1, 1], today, 12);
+    expect(r.uncovered).toEqual([]);
+    expect(r.cells[1][0]).toEqual({ value: expect.closeTo(1, 6), months: 12 });
   });
 
   it("los pesos suman siempre 100 %", () => {

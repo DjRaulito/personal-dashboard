@@ -4,10 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { isValidIsin } from "@/lib/funds/isin";
-import { FUND_PERIODS, type Point } from "@/lib/funds/metrics";
+import { FUND_PERIODS } from "@/lib/funds/metrics";
 import {
   loadCatalog,
-  loadHistories,
   linkMorningstar,
   loadTypes,
   refreshFunds,
@@ -287,12 +286,6 @@ export async function deleteFundAction(id: string): Promise<ActionResult> {
   if (error) return { ok: false, message: "No se pudo borrar el fondo." };
   refresh();
   return { ok: true };
-}
-
-/** Históricos en EUR para simular la cartera. */
-export async function loadHistoriesAction(ids: string[]): Promise<Record<string, Point[]>> {
-  const { supabase } = await session();
-  return loadHistories(supabase, z.array(uuid).max(60).parse(ids));
 }
 
 // ---------------------------------------------------------------------------
