@@ -105,6 +105,24 @@ describe("Morningstar", async () => {
   });
 });
 
+describe("morningstarIdFrom", async () => {
+  const { morningstarIdFrom } = await import("./morningstar");
+  it("saca el código del enlace o suelto", () => {
+    expect(morningstarIdFrom("https://global.morningstar.com/es/inversiones/fondos/0P0000OMT9/cotizacion")).toBe(
+      "0P0000OMT9",
+    );
+    expect(morningstarIdFrom("https://www.morningstar.es/es/funds/snapshot/snapshot.aspx?id=F0GBR04NQN")).toBe(
+      "F0GBR04NQN",
+    );
+    expect(morningstarIdFrom(" 0p0000omt9 ")).toBe("0P0000OMT9");
+  });
+  it("no confunde palabras ni ISIN con un código", () => {
+    expect(morningstarIdFrom("https://global.morningstar.com/es/fundsearch")).toBeNull();
+    expect(morningstarIdFrom("FR0010149120")).toBeNull();
+    expect(morningstarIdFrom("IE00B3NLSS43")).toBeNull();
+  });
+});
+
 describe("Morningstar screener", async () => {
   const { parseMorningstarScreener } = await import("./morningstar");
   it("filas", () => {
