@@ -2,37 +2,76 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Disclosure } from "@/components/kit/disclosure";
+import { RefreshCw } from "lucide-react";
+import { cn } from "@/components/kit/cn";
+import { dismiss, notify } from "@/components/kit/feedback";
+import { Sheet } from "@/components/sheet";
+import { buttonClass } from "@/components/ui";
 
 const KEY = "prices-refreshed-at";
 
 /**
- * Actualiza precios y tipos de cambio al abrir la página (como mucho cada 30 min; cada 6 h si
- * no está desfasado nada y el mercado ya cerró) o con el botón. Así el precio de hoy no se
- * queda en el de la primera visita del día.
+ * Botón «Actualizar precios». También actualiza solo al abrir la página (como mucho cada 30 min;
+ * cada 6 h si no está desfasado nada y el mercado ya cerró), para que el precio de hoy no se quede
+ * en el de la primera visita del día. El resultado sale en un aviso; la actualización automática
+ * solo avisa si falla.
  */
-export function PriceRefresher({ stale, auto = true }: { stale: boolean; auto?: boolean }) {
+export function PriceRefresher({
+  stale,
+  auto = true,
+  className,
+  label = "Actualizar precios",
+}: {
+  stale: boolean;
+  auto?: boolean;
+  className?: string;
+  label?: React.ReactNode;
+}) {
   const router = useRouter();
-  const [state, setState] = useState<"idle" | "loading" | "done" | "error">("idle");
+  const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<string[]>([]);
+  const [open, setOpen] = useState(false);
   const started = useRef(false);
+  const toast = useRef<string | null>(null);
 
-  const run = useCallback(() => {
-    setState("loading");
-    try {
-      localStorage.setItem(KEY, String(Date.now()));
-    } catch {
-      // sin almacenamiento
-    }
-    fetch("/api/investments/refresh", { method: "POST" })
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((res: { prices: number; resolved: number; errors: string[] }) => {
-        setErrors(res.errors ?? []);
-        setState("done");
+  const run = useCallback(
+    async (manual: boolean) => {
+      setLoading(true);
+      if (toast.current) dismiss(toast.current);
+      try {
+        localStorage.setItem(KEY, String(Date.now()));
+      } catch {
+        // sin almacenamiento
+      }
+      try {
+        const r = await fetch("/api/investments/refresh", { method: "POST" });
+        if (!r.ok) throw new Error(String(r.status));
+        const res: { prices: number; resolved: number; errors?: string[] } = await r.json();
+        const problems = res.errors ?? [];
+        setErrors(problems);
+        if (manual) {
+          if (problems.length)
+            toast.current = notify(
+              problems.length === 1 ? "Precios al día, 1 aviso" : `Precios al día, ${problems.length} avisos`,
+              {
+                type: "info",
+                action: { label: "Ver", onClick: () => setOpen(true) },
+              },
+            );
+          else toast.current = notify("Precios al día");
+        }
         if (res.prices > 0 || res.resolved > 0) router.refresh();
-      })
-      .catch(() => setState("error"));
-  }, [router]);
+      } catch {
+        toast.current = notify("No se han podido actualizar los precios", {
+          type: "error",
+          action: { label: "Reintentar", onClick: () => void run(true) },
+        });
+      } finally {
+        setLoading(false);
+      }
+    },
+    [router],
+  );
 
   useEffect(() => {
     if (!auto || started.current) return;
@@ -50,32 +89,34 @@ export function PriceRefresher({ stale, auto = true }: { stale: boolean; auto?: 
     } catch {
       // sin almacenamiento: actualizar igualmente
     }
-    if (!recent) run();
+    if (!recent) void run(false);
   }, [stale, auto, run]);
 
   return (
-    <div role="status" className="text-muted flex flex-col gap-1 text-xs">
-      <div className="flex items-center gap-3 whitespace-nowrap">
-        <button
-          type="button"
-          onClick={run}
-          disabled={state === "loading"}
-          className="tap hover:text-text underline-offset-2 hover:underline disabled:opacity-60"
-        >
-          {state === "loading" ? "Actualizando precios…" : "Actualizar precios"}
-        </button>
-        {state === "done" && <span>{errors.length ? `Hecho, con ${errors.length} avisos` : "Precios al día"}</span>}
-        {state === "error" && <span>No se pudieron actualizar</span>}
-      </div>
-      {errors.length > 0 && (
-        <Disclosure summaryClassName="cursor-pointer" summary={<>Ver avisos</>}>
-          <ul className="mt-1 list-disc pl-4">
-            {errors.slice(0, 12).map((e) => (
+    <>
+      <button
+        type="button"
+        aria-label="Actualizar precios"
+        aria-busy={loading}
+        onClick={() => void run(true)}
+        disabled={loading}
+        className={cn(buttonClass.secondary, className)}
+      >
+        <RefreshCw
+          aria-hidden="true"
+          className={cn("h-4 w-4 shrink-0", loading && "animate-spin motion-reduce:animate-none")}
+        />
+        {label}
+      </button>
+      {open && (
+        <Sheet side onClose={() => setOpen(false)} title="Avisos al actualizar precios">
+          <ul className="flex list-disc flex-col gap-2 pl-4 text-sm">
+            {errors.map((e) => (
               <li key={e}>{e}</li>
             ))}
           </ul>
-        </Disclosure>
+        </Sheet>
       )}
-    </div>
+    </>
   );
 }

@@ -19,6 +19,8 @@ const KIND_COLORS: Record<string, string> = {
   other: "bg-extra",
 };
 
+const toolbarButton = "max-sm:min-h-11 max-sm:px-2";
+
 export default async function PositionsPage({ searchParams }: { searchParams: Promise<{ activo?: string }> }) {
   const params = await searchParams;
   const pf = await getPortfolio();
@@ -28,14 +30,28 @@ export default async function PositionsPage({ searchParams }: { searchParams: Pr
 
   return (
     <PositionsBoard assets={board} today={pf.today} initialAssetId={params.activo ?? null}>
-      <div className="flex flex-wrap items-start gap-2">
-        <div className="grow self-center sm:grow-0">
-          <PriceRefresher stale={!pf.lastPriceDate || pf.lastPriceDate < pf.today} />
-        </div>
-        <div className="order-last max-w-sm sm:order-none sm:ml-auto">
-          <MailSync />
-        </div>
-        <ImportExportMenu />
+      {/* Tres botones iguales en una línea; en el móvil, con el nombre corto */}
+      <div className="grid grid-cols-3 gap-2 sm:flex sm:justify-end">
+        <PriceRefresher
+          stale={!pf.lastPriceDate || pf.lastPriceDate < pf.today}
+          className={toolbarButton}
+          label={
+            <>
+              <span className="sm:hidden">Precios</span>
+              <span className="max-sm:hidden">Actualizar precios</span>
+            </>
+          }
+        />
+        <MailSync
+          className={toolbarButton}
+          label={
+            <>
+              <span className="sm:hidden">Correo</span>
+              <span className="max-sm:hidden">Actualizar desde el correo</span>
+            </>
+          }
+        />
+        <ImportExportMenu className={toolbarButton} />
       </div>
 
       {byKind.size > 0 && (
