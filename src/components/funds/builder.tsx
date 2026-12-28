@@ -6,9 +6,11 @@ import { clsx } from "clsx";
 import { Database } from "lucide-react";
 import {
   deletePortfolioAction,
+  loadMyFundsAction,
   loadHistoriesAction,
   savePortfolioAction,
 } from "@/app/(app)/inversiones/carteras/actions";
+import { notify } from "@/components/kit/feedback";
 import { buttonClass, inputClass, Tile, TileTitle } from "@/components/ui";
 import type { FundPeriod, Point } from "@/lib/funds/metrics";
 import type { CatalogFund, SavedPortfolio } from "@/lib/funds/server";
@@ -41,6 +43,9 @@ function fromSaved(p: SavedPortfolio): Draft {
     benchmark: p.benchmark.map((i) => ({ ...i })),
   };
 }
+
+/** Opción de «Abrir» que carga los fondos que tienes de verdad. */
+const MINE = "mis-fondos";
 
 const snapshot = (d: Draft, period: FundPeriod) => JSON.stringify({ ...d, period });
 
@@ -143,7 +148,30 @@ export function FundBuilder({
     setMessage(null);
   };
 
+  const [loadingMine, startMine] = useTransition();
+  const openMine = useCallback(
+    () =>
+      startMine(async () => {
+        const r = await loadMyFundsAction().catch(() => null);
+        if (!r?.ok || !r.items || !r.funds) {
+          notify(r?.message ?? "No se pudieron cargar tus fondos", { type: "error" });
+          return;
+        }
+        addExtra(r.funds);
+        const next: Draft = { ...NEW_DRAFT, name: "Mis fondos", items: r.items };
+        setDraftState(next);
+        setSavedSnapshot("");
+        setMessage(null);
+        if (r.added?.length)
+          notify(r.added.length === 1 ? "Un fondo añadido a tu base" : `${r.added.length} fondos añadidos a tu base`, {
+            description: r.added.join(", "),
+          });
+      }),
+    [addExtra],
+  );
+
   const openPortfolio = (id: string) => {
+    if (id === MINE) return openMine();
     if (id === "") {
       setDraftState(NEW_DRAFT);
       setSavedSnapshot("");
@@ -217,13 +245,14 @@ export function FundBuilder({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <TileTitle>Tu cartera</TileTitle>
           <label className="flex items-center gap-2 text-sm">
-            <span className="text-muted">Abrir</span>
+            <span className="text-muted">{loadingMine ? "Cargando…" : "Abrir"}</span>
             <Select
               className={clsx(inputClass, "!w-auto py-1.5")}
               value={draft.id ?? ""}
               onChange={(e) => openPortfolio(e.target.value)}
             >
               <option value="">Nueva cartera</option>
+              <option value={MINE}>Mis fondos de verdad</option>
               {portfolios.map((p) => (
                 <option key={p.id} value={p.id}>
                   {p.name}

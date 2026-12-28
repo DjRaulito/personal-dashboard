@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { fetchFxSeries } from "@/lib/investments/fx";
-import { morningstarDailyCloses, morningstarSearch, parseMorningstarSearch } from "@/lib/investments/morningstar";
+import { morningstarDailyCloses, morningstarDetails, morningstarSearch } from "@/lib/investments/morningstar";
 import { resolveYahooSymbol } from "@/lib/investments/refresh";
 import { yahooDailyCloses, yahooSearch } from "@/lib/investments/yahoo";
 
@@ -22,18 +22,14 @@ export async function GET(request: NextRequest) {
   const isin = request.nextUrl.searchParams.get("isin");
   const ms = request.nextUrl.searchParams.get("ms");
   if (ms && /^[A-Z]{2}[A-Z0-9]{9}\d$/.test(ms)) {
-    // Diagnóstico de Morningstar: respuesta de la búsqueda y de la serie
-    const search = await fetch(`https://www.morningstar.es/es/util/SecuritySearch.ashx?q=${ms}&limit=5`, {
-      headers: { "User-Agent": "Mozilla/5.0 (compatible; personal-dashboard/1.0)" },
-      cache: "no-store",
-    })
-      .then(async (r) => ({ status: r.status, body: (await r.text()).slice(0, 600) }))
-      .catch((e) => ({ status: 0, body: String(e) }));
-    const ids = await morningstarSearch(ms).catch(() => parseMorningstarSearch(search.body));
-    const series = ids[0]
-      ? await check(async () => (await morningstarDailyCloses(ids[0].id, from, to)).points.slice(-3))
-      : null;
-    return NextResponse.json({ search, ids, series });
+    // Diagnóstico de Morningstar: búsqueda, datos y serie
+    const search = await check(() => morningstarSearch(ms));
+    const id = search.ok ? search.sample?.[0]?.id : undefined;
+    const [details, series] = await Promise.all([
+      morningstarDetails(ms),
+      id ? check(async () => (await morningstarDailyCloses(id, from, to)).points.slice(-3)) : null,
+    ]);
+    return NextResponse.json({ search, details, series });
   }
   const name = request.nextUrl.searchParams.get("name")?.slice(0, 60) ?? null;
   if (isin || name) {

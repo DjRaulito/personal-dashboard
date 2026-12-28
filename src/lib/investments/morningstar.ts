@@ -6,34 +6,70 @@ import { z } from "zod";
 export const MS_PREFIX = "ms:";
 const UA = "Mozilla/5.0 (compatible; personal-dashboard/1.0)";
 
-/** Busca el id de Morningstar (p. ej. F000015MMA) de un ISIN. */
-export async function morningstarSearch(isin: string): Promise<{ id: string; name: string | null }[]> {
-  // 1) Buscador de lt.morningstar.com (JSON); 2) buscador de morningstar.es (texto)
-  try {
-    const url =
-      "https://lt.morningstar.com/api/rest.svc/klr5zyak8x/security/screener?page=1&pageSize=5&outputType=json&version=1" +
-      "&languageId=es-ES&currencyId=EUR&universeIds=FOESP%24%24ALL%7CFOEUR%24%24ALL&securityDataPoints=SecId%7CName%7CIsin" +
-      `&term=${encodeURIComponent(isin)}`;
-    const res = await fetch(url, { headers: { "User-Agent": UA }, cache: "no-store" });
-    if (res.ok) {
-      const hits = parseMorningstarScreener(await res.json());
-      if (hits.length) return hits;
-    }
-  } catch {
-    // probar el otro buscador
+const SEARCH_URL = "https://www.morningstar.com/api/v2/search";
+
+const searchSchema = z.object({
+  results: z
+    .array(
+      z.object({
+        value: z
+          .object({
+            securityID: z.string().optional(),
+            isin: z.string().nullish(),
+            investmentType: z.string().nullish(),
+            name: z.string().nullish(),
+            shortName: z.string().nullish(),
+          })
+          .passthrough(),
+      }),
+    )
+    .default([]),
+});
+
+export interface MorningstarHit {
+  /** Código para pedir los valores (0P0000OMT9, F0GBR04NQN). */
+  id: string;
+  isin: string;
+  name: string;
+  etf: boolean;
+}
+
+/** Fondos (FO) y ETFs (FE) de la respuesta del buscador, sin ISIN repetidos. */
+export function parseMorningstarFind(json: unknown): MorningstarHit[] {
+  const parsed = searchSchema.safeParse(json);
+  if (!parsed.success) return [];
+  const seen = new Set<string>();
+  const out: MorningstarHit[] = [];
+  for (const { value: r } of parsed.data.results) {
+    const isin = r.isin?.trim().toUpperCase();
+    if (r.investmentType !== "FO" && r.investmentType !== "FE") continue;
+    if (!r.securityID || !isin || !/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(isin) || seen.has(isin)) continue;
+    seen.add(isin);
+    out.push({
+      id: r.securityID,
+      isin,
+      name: (r.shortName || r.name)?.trim() || isin,
+      etf: r.investmentType === "FE",
+    });
   }
-  const res = await fetch(
-    `https://www.morningstar.es/es/util/SecuritySearch.ashx?q=${encodeURIComponent(isin)}&limit=5`,
-    {
-      headers: { "User-Agent": UA },
-      cache: "no-store",
-    },
-  );
+  return out;
+}
+
+async function search(term: string, limit: number): Promise<MorningstarHit[]> {
+  const params = new URLSearchParams({ q: term, fields: "isin,name", limit: String(limit), page: "1" });
+  const res = await fetch(`${SEARCH_URL}?${params}`, { headers: { "User-Agent": UA }, cache: "no-store" });
   if (!res.ok) throw new Error(`Morningstar ${res.status}`);
-  const text = await res.text();
-  // Desde que rehicieron la web, el buscador antiguo devuelve la portada con un 200
-  if (/^\s*<(!doctype|html)/i.test(text)) throw new Error("El buscador de Morningstar no responde");
-  return parseMorningstarSearch(text);
+  return parseMorningstarFind(await res.json());
+}
+
+/** Busca el código de Morningstar de un fondo por ISIN (los ETF van por Yahoo, con dividendos). */
+export async function morningstarSearch(isin: string): Promise<MorningstarHit[]> {
+  return (await search(isin, 5)).filter((h) => h.isin === isin && !h.etf);
+}
+
+/** Busca fondos y ETFs por nombre o ISIN (vacío si falla). */
+export async function morningstarFind(term: string, limit = 12): Promise<MorningstarHit[]> {
+  return search(term, limit).catch(() => []);
 }
 
 /** Código de Morningstar (0P0000OMT9, F0GBR04NQN) dentro de un enlace a la ficha del fondo o suelto. */
@@ -105,16 +141,13 @@ export function parseMorningstarSeries(json: unknown) {
 }
 
 const detailsSchema = z.object({
-  rows: z
-    .array(
-      z.object({
-        SecId: z.string(),
-        Name: z.string().optional(),
-        OngoingCharge: z.coerce.number().optional().catch(undefined),
-        CategoryName: z.string().optional().catch(undefined),
-      }),
-    )
-    .default([]),
+  Id: z.string(),
+  Name: z.string().optional(),
+  OngoingCharge: z.coerce.number().optional().catch(undefined),
+  Benchmark: z
+    .array(z.object({ Type: z.string().optional(), Name: z.string().optional() }))
+    .optional()
+    .catch(undefined),
 });
 
 export interface MorningstarDetails {
@@ -129,10 +162,8 @@ export interface MorningstarDetails {
 export async function morningstarDetails(isin: string): Promise<MorningstarDetails | null> {
   try {
     const url =
-      "https://lt.morningstar.com/api/rest.svc/klr5zyak8x/security/screener?page=1&pageSize=3&outputType=json&version=1" +
-      "&languageId=es-ES&currencyId=EUR&universeIds=FOESP%24%24ALL%7CFOEUR%24%24ALL%7CETEUR%24%24ALL" +
-      "&securityDataPoints=SecId%7CName%7CIsin%7COngoingCharge%7CCategoryName" +
-      `&term=${encodeURIComponent(isin)}`;
+      `https://lt.morningstar.com/api/rest.svc/klr5zyak8x/security_details/${encodeURIComponent(isin)}` +
+      "?viewId=MFsnapshot&idtype=Isin&languageId=es-ES&currencyId=EUR&responseViewFormat=json";
     const res = await fetch(url, { headers: { "User-Agent": UA }, cache: "no-store" });
     if (!res.ok) return null;
     return parseMorningstarDetails(await res.json());
@@ -142,63 +173,11 @@ export async function morningstarDetails(isin: string): Promise<MorningstarDetai
 }
 
 export function parseMorningstarDetails(json: unknown): MorningstarDetails | null {
-  const parsed = detailsSchema.safeParse(json);
-  const row = parsed.success ? parsed.data.rows[0] : undefined;
-  if (!row) return null;
-  const ter =
-    row.OngoingCharge != null && row.OngoingCharge >= 0 && row.OngoingCharge < 20 ? row.OngoingCharge / 100 : null;
-  return { id: row.SecId, name: row.Name ?? null, ter, category: row.CategoryName ?? null };
-}
-
-const findSchema = z.object({
-  rows: z
-    .array(
-      z.object({
-        SecId: z.string(),
-        Name: z.string().optional(),
-        Isin: z.string().optional(),
-        OngoingCharge: z.coerce.number().optional().catch(undefined),
-        CategoryName: z.string().optional().catch(undefined),
-      }),
-    )
-    .default([]),
-});
-
-export interface MorningstarHit {
-  isin: string;
-  name: string;
-  category: string | null;
-  /** Gastos corrientes en fracción. */
-  ter: number | null;
-}
-
-/** Busca fondos y ETFs por nombre o ISIN (vacío si falla). */
-export async function morningstarFind(term: string, pageSize = 12): Promise<MorningstarHit[]> {
-  try {
-    const url =
-      `https://lt.morningstar.com/api/rest.svc/klr5zyak8x/security/screener?page=1&pageSize=${pageSize}&outputType=json&version=1` +
-      "&languageId=es-ES&currencyId=EUR&universeIds=FOESP%24%24ALL%7CFOEUR%24%24ALL%7CETEUR%24%24ALL" +
-      "&securityDataPoints=SecId%7CName%7CIsin%7COngoingCharge%7CCategoryName" +
-      `&term=${encodeURIComponent(term)}`;
-    const res = await fetch(url, { headers: { "User-Agent": UA }, cache: "no-store" });
-    if (!res.ok) return [];
-    return parseMorningstarFind(await res.json());
-  } catch {
-    return [];
-  }
-}
-
-export function parseMorningstarFind(json: unknown): MorningstarHit[] {
-  const parsed = findSchema.safeParse(json);
-  if (!parsed.success) return [];
-  const seen = new Set<string>();
-  const out: MorningstarHit[] = [];
-  for (const r of parsed.data.rows) {
-    const isin = r.Isin?.trim().toUpperCase();
-    if (!isin || !/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(isin) || seen.has(isin)) continue;
-    seen.add(isin);
-    const ter = r.OngoingCharge != null && r.OngoingCharge >= 0 && r.OngoingCharge < 20 ? r.OngoingCharge / 100 : null;
-    out.push({ isin, name: r.Name?.trim() || isin, category: r.CategoryName?.trim() || null, ter });
-  }
-  return out;
+  const parsed = detailsSchema.safeParse(Array.isArray(json) ? json[0] : json);
+  if (!parsed.success) return null;
+  const d = parsed.data;
+  const ter = d.OngoingCharge != null && d.OngoingCharge > 0 && d.OngoingCharge < 20 ? d.OngoingCharge / 100 : null;
+  // La categoría viene como el índice de comparación de la categoría
+  const category = d.Benchmark?.find((b) => b.Type === "Category")?.Name?.trim() || null;
+  return { id: d.Id, name: d.Name?.trim() || null, ter, category };
 }

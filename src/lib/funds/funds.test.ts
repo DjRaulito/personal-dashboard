@@ -3,6 +3,7 @@ import { candidatesFromSheets, candidatesFromText } from "./import";
 import { extractIsins, isValidIsin } from "./isin";
 import { addDays, packHistory, periodStats, periodWindow, unpackHistory, type Point } from "./metrics";
 import { simulate, weightedAverage, xirr } from "./simulate";
+import { correlationMatrix, toBasisPoints } from "./correlation";
 import { parseMorningstarFind } from "@/lib/investments/morningstar";
 import { BENCHMARK_PROXIES, proposeBenchmark } from "./benchmark";
 import {
@@ -238,15 +239,59 @@ describe("typeFromCategory", () => {
 });
 
 describe("parseMorningstarFind", () => {
-  it("lee ISIN, categoría y gastos, sin duplicados ni ISIN raros", () => {
+  it("lee código, ISIN y nombre de fondos y ETF, sin duplicados ni acciones", () => {
+    const r = (v: object) => ({ type: "security", value: v });
     const hits = parseMorningstarFind({
-      rows: [
-        { SecId: "A", Name: "Fondo A", Isin: "IE00B03HCZ61", CategoryName: "RV Global", OngoingCharge: 0.18 },
-        { SecId: "B", Name: "Fondo A otra", Isin: "IE00B03HCZ61" },
-        { SecId: "C", Name: "Sin ISIN" },
+      results: [
+        r({ securityID: "A1", shortName: "Fondo A", name: "Largo", isin: "IE00B03HCZ61", investmentType: "FO" }),
+        r({ securityID: "A2", shortName: "Repetido", isin: "IE00B03HCZ61", investmentType: "FO" }),
+        r({ securityID: "E1", name: "ETF", isin: "IE00B4L5Y983", investmentType: "FE" }),
+        r({ securityID: "S1", name: "Acción", isin: "US5324571083", investmentType: "ST" }),
+        { type: "topic", value: { id: "x", title: "Tema" } },
       ],
     });
-    expect(hits).toEqual([{ isin: "IE00B03HCZ61", name: "Fondo A", category: "RV Global", ter: 0.0018 }]);
+    expect(hits).toEqual([
+      { id: "A1", isin: "IE00B03HCZ61", name: "Fondo A", etf: false },
+      { id: "E1", isin: "IE00B4L5Y983", name: "ETF", etf: true },
+    ]);
+    expect(parseMorningstarFind({ nope: 1 })).toEqual([]);
+  });
+});
+
+describe("correlationMatrix", () => {
+  const today = "2026-12-28";
+  // Precio de fin de mes a partir de las rentabilidades de los últimos n meses completos
+  const series = (rets: number[]) => {
+    let v = 100;
+    const out = [{ date: new Date(Date.UTC(2026, 11 - rets.length, 0)).toISOString().slice(0, 10), value: v }];
+    rets.forEach((r, i) => {
+      v *= 1 + r;
+      out.push({ date: new Date(Date.UTC(2026, 12 - rets.length + i, 0)).toISOString().slice(0, 10), value: v });
+    });
+    return out;
+  };
+  const a = Array.from({ length: 36 }, (_, i) => Math.sin(i * 1.7) / 50);
+
+  it("da 1 con lo mismo, −1 con lo contrario y no cuenta el mes en curso", () => {
+    const same = [...series(a), { date: "2026-12-20", value: 1 }];
+    const r = correlationMatrix([series(a), same, series(a.map((x) => -x))], [0.5, 0.3, 0.2], today, 36);
+    expect(r.cells[1][0]).toEqual({ value: expect.closeTo(1, 6), months: 36 });
+    expect(r.cells[2][0].value).toBeCloseTo(-1, 6);
+    expect(r.highest).toMatchObject({ i: 1, j: 0 });
+    expect(r.someShort).toBe(false);
+  });
+
+  it("avisa de los históricos cortos y no da el dato con menos de 12 meses", () => {
+    const r = correlationMatrix([series(a), series(a.slice(-14)), series(a.slice(-6))], [1, 1, 1], today, 36);
+    expect(r.cells[1][0].months).toBe(14);
+    expect(r.cells[1][0].value).toBeCloseTo(1, 6);
+    expect(r.someShort).toBe(true);
+    expect(r.cells[2][0]).toEqual({ value: null, months: 6 });
+    expect(r.cells[2][2].value).toBeNull();
+  });
+
+  it("los pesos suman siempre 100 %", () => {
+    expect(toBasisPoints([1, 1, 1]).reduce((s, v) => s + v, 0)).toBe(10_000);
   });
 });
 

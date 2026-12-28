@@ -10,6 +10,7 @@ import { simulate, weightedAverage, type SimMode } from "@/lib/funds/simulate";
 import { TYPE_COLOR_BG, type TypeNode } from "@/lib/funds/types";
 import { trendClass } from "@/lib/trend";
 import { buttonClass, inputClass } from "@/components/ui";
+import { CorrelationSection } from "./correlation";
 import { CompareChart, type ComparePoint } from "./compare-chart";
 import { day, eur, month, num, parseNumber, pct } from "./format";
 import { Disclosure } from "@/components/kit/disclosure";
@@ -469,6 +470,17 @@ export function PortfolioTable({
           </p>
         )}
       </div>
+
+      {!loadingHistories && (
+        <CorrelationSection
+          name={draft.name.trim() || "Mi cartera"}
+          items={items}
+          funds={funds}
+          histories={histories}
+          bench={bench}
+          today={today}
+        />
+      )}
 
       <RealComparison items={items} funds={funds} holdings={holdings} />
     </div>

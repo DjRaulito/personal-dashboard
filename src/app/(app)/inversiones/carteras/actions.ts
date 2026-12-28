@@ -16,7 +16,9 @@ import {
 } from "@/lib/funds/server";
 import { BENCHMARK_PROXIES, proposeBenchmark, type ProxyKey } from "@/lib/funds/benchmark";
 import { TYPE_COLORS, typeFromCategory } from "@/lib/funds/types";
-import { morningstarFind, morningstarIdFrom } from "@/lib/investments/morningstar";
+import { morningstarDetails, morningstarFind, morningstarIdFrom } from "@/lib/investments/morningstar";
+import { toBasisPoints } from "@/lib/funds/correlation";
+import { getPortfolio } from "@/lib/investments/server";
 import { createClient } from "@/lib/supabase/server";
 
 async function session() {
@@ -98,7 +100,12 @@ export async function searchFundsAction(term: string): Promise<FundSearchHit[]> 
   await session();
   const q = z.string().trim().max(80).parse(term);
   if (q.length < 3) return [];
-  const hits = await morningstarFind(q);
+  const hits: FundSearchHit[] = (await morningstarFind(q)).map((h) => ({
+    isin: h.isin,
+    name: h.name,
+    category: null,
+    ter: null,
+  }));
   const isin = q.toUpperCase();
   // Un ISIN que Morningstar no conoce aún puede estar en Yahoo (ETFs): se ofrece igualmente
   if (isValidIsin(isin) && !hits.some((h) => h.isin === isin)) {
@@ -128,14 +135,16 @@ export async function addSearchedFundAction(
   let id = existing?.id;
   const types = await loadTypes(supabase);
   if (!id) {
-    const guess = typeFromCategory(f.category, f.name, types);
+    // El buscador no da la categoría: se pide para acertar con el tipo
+    const category = f.category ?? (await morningstarDetails(f.isin))?.category ?? null;
+    const guess = typeFromCategory(category, f.name, types);
     if (!guess) return { ok: false, message: "Crea antes algún tipo de fondo." };
     const { data, error } = await supabase
       .from("funds")
       .insert({
         isin: f.isin,
         name: f.name === f.isin ? "" : f.name,
-        category: f.category,
+        category,
         type_id: guess.typeId,
         subtype_id: guess.subtypeId,
       })
@@ -151,6 +160,59 @@ export async function addSearchedFundAction(
   const type = types.find((t) => t.id === fund.typeId);
   const sub = types.find((t) => t.id === fund.subtypeId);
   return { ok: true, fund, typeName: [type?.name, sub?.name].filter(Boolean).join(" · ") };
+}
+
+/**
+ * Tus fondos de verdad con su peso según lo que valen hoy. Los que aún no están en la base se dan
+ * de alta (hacen falta sus históricos para compararlos).
+ */
+export async function loadMyFundsAction(): Promise<
+  ActionResult & { items?: { fundId: string; weightBp: number }[]; funds?: CatalogFund[]; added?: string[] }
+> {
+  const { supabase } = await session();
+  const pf = await getPortfolio();
+  const value = new Map<string, { name: string; eur: number }>();
+  for (const a of pf.assets) {
+    const eur = pf.positions.get(a.id)?.valueEur ?? 0;
+    if (a.kind !== "fund" || !a.isin || eur < 0.5) continue;
+    value.set(a.isin, { name: a.name, eur: (value.get(a.isin)?.eur ?? 0) + eur });
+  }
+  if (value.size === 0) return { ok: false, message: "No tienes fondos con ISIN en tus posiciones." };
+  const isins = [...value.keys()];
+  const { data: existing } = await supabase.from("funds").select("id, isin").in("isin", isins);
+  const known = new Set((existing ?? []).map((f) => f.isin));
+  const missing = isins.filter((i) => !known.has(i));
+  if (missing.length) {
+    const types = await loadTypes(supabase);
+    const rows = await Promise.all(
+      missing.map(async (isin) => {
+        const d = await morningstarDetails(isin);
+        const name = d?.name ?? value.get(isin)!.name;
+        const guess = typeFromCategory(d?.category ?? null, name, types);
+        return guess
+          ? [{ isin, name, category: d?.category ?? null, type_id: guess.typeId, subtype_id: guess.subtypeId }]
+          : [];
+      }),
+    );
+    if (rows.flat().length === 0) return { ok: false, message: "Crea antes algún tipo de fondo." };
+    const { data: inserted, error } = await supabase.from("funds").insert(rows.flat()).select("id");
+    if (error) return { ok: false, message: "No se pudieron añadir tus fondos a la base." };
+    await refreshFunds(supabase, { budgetMs: 30_000, ids: (inserted ?? []).map((f) => f.id) });
+  }
+  const { data: all } = await supabase.from("funds").select("id").in("isin", isins);
+  const funds = await loadCatalog(
+    supabase,
+    (all ?? []).map((f) => f.id),
+  );
+  const items = funds.map((f) => ({ fundId: f.id, eur: value.get(f.isin)!.eur })).sort((a, b) => b.eur - a.eur);
+  const bps = toBasisPoints(items.map((i) => i.eur));
+  refresh();
+  return {
+    ok: true,
+    funds,
+    items: items.map((i, k) => ({ fundId: i.fundId, weightBp: bps[k] })),
+    added: funds.filter((f) => missing.includes(f.isin)).map((f) => f.name),
+  };
 }
 
 /** Busca o actualiza una tanda de fondos (se llama en bucle desde la página). */
