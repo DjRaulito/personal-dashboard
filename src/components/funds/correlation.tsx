@@ -8,6 +8,7 @@ import { Segmented } from "@/components/kit/segmented";
 import { TableScroll, THead, Td, Th, Tr } from "@/components/kit/table";
 import { buttonClass } from "@/components/ui";
 import { CORR_BUCKETS, corrBucket, correlationMatrix, windowLabel, type CorrWindow } from "@/lib/funds/correlation";
+import type { Composition } from "@/lib/funds/composition";
 import type { Point } from "@/lib/funds/metrics";
 import type { CatalogFund } from "@/lib/funds/server";
 import { num } from "./format";
@@ -27,6 +28,16 @@ function reading(avg: number): string {
   if (avg >= 0.4) return "Se parecen bastante, pero algo se compensan entre ellos.";
   if (avg >= 0.15) return "Buena diversificación: cada uno va bastante a su aire.";
   return "Muy diversificada: sus movimientos casi no tienen que ver.";
+}
+
+/** Qué lleva dentro cada fondo. Si falla, el informe sale igual pero sin esa página. */
+async function loadCompositions(ids: string[]): Promise<Record<string, Composition | null> | null> {
+  try {
+    const res = await fetch(`/api/investments/fund-composition?ids=${ids.join(",")}`);
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Matriz de correlación de los fondos de la cartera, con descarga en PDF. */
@@ -75,7 +86,10 @@ export function CorrelationSection({
   const download = async () => {
     setBusy(true);
     try {
-      const { buildPortfolioPdf, reportFileName } = await import("@/lib/funds/report-pdf");
+      const [{ buildPortfolioPdf, reportFileName }, inside] = await Promise.all([
+        import("@/lib/funds/report-pdf"),
+        loadCompositions(rows.map((r) => r.fund.id)),
+      ]);
       const bytes = await buildPortfolioPdf({
         name,
         today,
@@ -86,6 +100,7 @@ export function CorrelationSection({
           ter: r.fund.ter,
           weightBp: r.weightBp,
           series: r.series,
+          composition: inside?.[r.fund.id] ?? null,
         })),
         bench,
       });
@@ -97,7 +112,11 @@ export function CorrelationSection({
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      notify("Informe descargado", { type: "success" });
+      const known = rows.some((r) => inside?.[r.fund.id]);
+      notify("Informe descargado", {
+        type: "success",
+        description: known ? undefined : "Sin países, sectores ni posiciones: Morningstar no ha respondido.",
+      });
     } catch {
       notify("No se pudo crear el PDF", {
         type: "error",
