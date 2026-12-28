@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { formatCents } from "@/lib/finance/money";
 
 const pctLabel = (w: number) =>
@@ -11,9 +12,9 @@ export function WeightsList({ rows }: { rows: { assetId: string; name: string; w
     <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
       {rows.map((r) => (
         <li key={r.assetId} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-2 gap-y-1.5 text-sm">
-          <a href={`/inversiones/posiciones?activo=${r.assetId}`} className="truncate hover:underline">
+          <Link href={`/inversiones/posiciones/${r.assetId}`} className="truncate hover:underline">
             {r.name}
-          </a>
+          </Link>
           <span className="tabular-nums" title={formatCents(Math.round(r.valueEur * 100))}>
             {pctLabel(r.weight)}
           </span>

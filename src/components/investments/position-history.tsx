@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { clsx } from "clsx";
 import { HISTORY_RANGES, type HistoryRange, type HistoryResult } from "@/lib/investments/history";
+import { Tile, TileTitle } from "@/components/ui";
 import { Segmented } from "@/components/kit/segmented";
 import { useChartScrub } from "@/components/kit/chart-scrub";
 
@@ -14,6 +15,7 @@ const LABELS: Record<HistoryRange, string> = {
   "1A": "1A",
   "3A": "3A",
   "5A": "5A",
+  TODO: "Todo",
 };
 const PERIOD_TEXT: Record<HistoryRange, string> = {
   "1D": "en el último día",
@@ -23,6 +25,7 @@ const PERIOD_TEXT: Record<HistoryRange, string> = {
   "1A": "en un año",
   "3A": "en 3 años",
   "5A": "en 5 años",
+  TODO: "desde tu primera compra",
 };
 
 const fmtPct = (v: number) =>
@@ -32,11 +35,33 @@ const fmtDate = (d: string) =>
     new Date(`${d}T00:00:00Z`),
   );
 
-/** Evolución del precio de la posición con los periodos 1D, 1S, 1M, YTD, 1A, 3A y 5A. */
-export function PositionHistory({ assetId, currency }: { assetId: string; currency: string }) {
-  const [range, setRange] = useState<HistoryRange>("1A");
+/** Compras y ventas que se marcan sobre la línea. */
+export interface TradeMark {
+  date: string;
+  type: "buy" | "sell";
+}
+
+/**
+ * Evolución del precio de la posición (1D a 5A y «Todo», desde la primera compra), con tus compras y
+ * ventas marcadas y tu precio medio. `version` cambia al operar, para volver a pedir los datos.
+ */
+export function PositionHistory({
+  assetId,
+  currency,
+  trades,
+  average,
+  version,
+}: {
+  assetId: string;
+  currency: string;
+  trades: TradeMark[];
+  /** Precio medio en la moneda del gráfico; null si no se puede comparar. */
+  average: number | null;
+  version: string;
+}) {
+  const [range, setRange] = useState<HistoryRange>("TODO");
   const [state, setState] = useState<{ key: string; data: HistoryResult | null; error: boolean } | null>(null);
-  const key = `${assetId}:${range}`;
+  const key = `${assetId}:${range}:${version}`;
 
   useEffect(() => {
     let alive = true;
@@ -59,7 +84,8 @@ export function PositionHistory({ assetId, currency }: { assetId: string; curren
   const pickedChange = picked && points[0]?.value > 0 ? picked.value / points[0].value - 1 : null;
 
   return (
-    <section aria-label="Evolución del precio" className="bg-surface-2 rounded-inner flex flex-col gap-3 p-4">
+    <Tile className="flex flex-col gap-3">
+      <TileTitle>Precio</TileTitle>
       <p className="min-h-5 text-sm" aria-live="polite">
         {!current ? (
           <span className="text-muted">Cargando…</span>
@@ -94,23 +120,39 @@ export function PositionHistory({ assetId, currency }: { assetId: string; curren
       <Line
         points={points}
         currency={currency}
-        up={(change ?? 0) >= 0}
+        trades={trades}
+        average={average}
         active={picked ? scrub!.index : null}
         onScrub={(index) => setScrub(index == null ? null : { key, index })}
       />
       <Segmented
         label="Periodo"
         size="sm"
-        variant="pills"
+        className="grid w-full grid-cols-8 sm:flex sm:w-max [&>button]:px-0 sm:[&>button]:px-3"
         value={range}
         onChange={setRange}
         options={HISTORY_RANGES.map((r) => ({ value: r, label: LABELS[r] }))}
       />
-    </section>
+    </Tile>
   );
 }
 
 const num = (v: number) => v.toLocaleString("es-ES", { maximumFractionDigits: 4 });
+
+/** Compra: círculo hueco. Venta: cuadrado lleno (se distinguen por la forma, no por el color). */
+function Mark({ type, className, style }: { type: TradeMark["type"]; className?: string; style?: CSSProperties }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={clsx(
+        "pointer-events-none",
+        type === "buy" ? "border-text bg-bg h-3 w-3 rounded-full border-[2.5px]" : "bg-text h-2.5 w-2.5",
+        className,
+      )}
+      style={style}
+    />
+  );
+}
 
 /**
  * Línea del precio. Al tocarla o pasar el ratón muestra el precio de ese día (arriba, en la cabecera);
@@ -119,23 +161,30 @@ const num = (v: number) => v.toLocaleString("es-ES", { maximumFractionDigits: 4 
 function Line({
   points,
   currency,
-  up,
+  trades,
+  average,
   active,
   onScrub,
 }: {
   points: { date: string; value: number }[];
   currency: string;
-  up: boolean;
+  trades: TradeMark[];
+  average: number | null;
   active: number | null;
   onScrub: (index: number | null) => void;
 }) {
   const { bind } = useChartScrub({ count: points.length, onChange: onScrub });
-  if (points.length < 2) return <div className="h-32" aria-hidden="true" />;
+  if (points.length < 2) return <div className="h-44" aria-hidden="true" />;
   // Se dibujan como mucho ~250 puntos, pero al tocar se elige entre todos los días
   const step = Math.ceil(points.length / 250);
   const values = points.map((p) => p.value);
-  const min = Math.min(...values);
-  const max = Math.max(...values);
+  const low = Math.min(...values);
+  const high = Math.max(...values);
+  // El precio medio entra en la escala si queda cerca; si no, aplastaría la línea
+  const room = (high - low) * 0.6;
+  const mean = average != null && average >= low - room && average <= high + room ? average : null;
+  const min = Math.min(low, mean ?? low);
+  const max = Math.max(high, mean ?? high);
   const span = max - min || 1;
   const n = points.length - 1;
   const x = (i: number) => (i / n) * 100;
@@ -147,7 +196,14 @@ function Line({
     .join(" ");
   const first = points[0];
   const last = points[n];
-  const color = up ? "var(--finance)" : "var(--expense)";
+  const color = "var(--selected)";
+  // Cada operación, en el último día con precio hasta su fecha
+  const marks = trades.flatMap((t) => {
+    if (t.date < first.date || t.date > last.date) return [];
+    const after = points.findIndex((p) => p.date > t.date);
+    return [{ type: t.type, index: after === -1 ? n : Math.max(0, after - 1) }];
+  });
+  const has = (type: TradeMark["type"]) => marks.some((m) => m.type === type);
 
   return (
     <figure>
@@ -156,7 +212,7 @@ function Line({
         aria-label="Precio por día"
         aria-valuenow={active ?? n}
         aria-valuetext={`${fmtDate(points[active ?? n].date)}: ${num(points[active ?? n].value)} ${currency}`}
-        className="focus-visible:outline-finance relative h-32 w-full cursor-crosshair touch-pan-y rounded outline-offset-4 select-none"
+        className="focus-visible:outline-finance relative h-44 w-full cursor-crosshair touch-pan-y rounded outline-offset-4 select-none"
       >
         <svg
           viewBox="0 0 100 100"
@@ -164,16 +220,40 @@ function Line({
           className="absolute inset-0 h-full w-full overflow-visible"
           aria-hidden="true"
         >
-          <path d={`${d} L100,100 L0,100 Z`} fill={color} opacity="0.12" />
           <path
             d={d}
             fill="none"
             stroke={color}
-            strokeWidth="2.5"
+            strokeWidth="3"
             strokeLinejoin="round"
             vectorEffect="non-scaling-stroke"
           />
+          {mean != null && (
+            <line
+              x1="0"
+              x2="100"
+              y1={y(mean)}
+              y2={y(mean)}
+              stroke="var(--text-muted)"
+              strokeWidth="1.5"
+              strokeDasharray="4 5"
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
         </svg>
+        {marks.map((m, i) => (
+          <Mark
+            key={i}
+            type={m.type}
+            className="absolute -translate-x-1/2 -translate-y-1/2"
+            style={{ left: `${x(m.index)}%`, top: `${y(points[m.index].value)}%` }}
+          />
+        ))}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full"
+          style={{ left: "100%", top: `${y(last.value)}%`, background: color }}
+        />
         {active != null && (
           <>
             <span
@@ -197,6 +277,28 @@ function Line({
           {fmtDate(last.date)} · {num(last.value)} {currency}
         </span>
       </figcaption>
+      {(marks.length > 0 || mean != null) && (
+        <p className="text-muted mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          {mean != null && (
+            <span className="inline-flex items-center gap-2 tabular-nums">
+              <span aria-hidden="true" className="border-muted w-4 border-t-[1.5px] border-dashed" /> Precio medio{" "}
+              {num(mean)}
+              {"\u00a0"}
+              {currency}
+            </span>
+          )}
+          {has("buy") && (
+            <span className="inline-flex items-center gap-2">
+              <Mark type="buy" /> Compra
+            </span>
+          )}
+          {has("sell") && (
+            <span className="inline-flex items-center gap-2">
+              <Mark type="sell" /> Venta
+            </span>
+          )}
+        </p>
+      )}
     </figure>
   );
 }

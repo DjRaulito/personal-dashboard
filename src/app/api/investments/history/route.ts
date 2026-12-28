@@ -6,7 +6,7 @@ import { dailyCloses } from "@/lib/investments/refresh";
 import { createClient } from "@/lib/supabase/server";
 
 /**
- * Evolución del precio de un activo en un periodo (1D a 5A). Para 3A y 5A pide el histórico
+ * Evolución del precio de un activo en un periodo (1D a 5A, o «Todo»: desde la primera operación). Para 3A y 5A pide el histórico
  * largo a la fuente aunque la compra sea reciente; si no hay fuente, usa los precios guardados.
  */
 export async function GET(req: NextRequest) {
@@ -20,7 +20,6 @@ export async function GET(req: NextRequest) {
   if (!id.success) return NextResponse.json({ error: "Activo no válido" }, { status: 400 });
   const range = parseHistoryRange(req.nextUrl.searchParams.get("rango"));
   const today = dayKey(new Date());
-  const from = historyFrom(range, today);
 
   const { data: asset } = await supabase
     .from("assets")
@@ -28,6 +27,19 @@ export async function GET(req: NextRequest) {
     .eq("id", id.data)
     .maybeSingle();
   if (!asset) return NextResponse.json({ error: "No existe" }, { status: 404 });
+
+  let firstDate: string | null = null;
+  if (range === "TODO") {
+    const { data: first } = await supabase
+      .from("investment_operations")
+      .select("trade_date")
+      .eq("asset_id", id.data)
+      .order("trade_date")
+      .limit(1)
+      .maybeSingle();
+    firstDate = first?.trade_date ?? null;
+  }
+  const from = historyFrom(range, today, firstDate);
 
   let points: { date: string; value: number }[] = [];
   let source: "remote" | "stored" = "stored";
@@ -50,6 +62,6 @@ export async function GET(req: NextRequest) {
     points = (data ?? []).map((p) => ({ date: p.price_date, value: Number(p.close) }));
     source = "stored";
   }
-  const result = historyWindow(points, range, today);
+  const result = historyWindow(points, range, today, firstDate);
   return NextResponse.json({ ...result, source }, { headers: { "Cache-Control": "private, max-age=900" } });
 }

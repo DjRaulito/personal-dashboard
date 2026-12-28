@@ -420,7 +420,7 @@ export function PortfolioTable({
           {[
             [draft.mode === "unica" ? "Invertido" : "Aportado", eur(sim.invested), ""],
             ["Valor final", eur(sim.finalValue), ""],
-            ["Ganancia", eur(sim.gain, true), trendClass(sim.gain)],
+            ["B/P", eur(sim.gain, true), trendClass(sim.gain)],
             draft.mode === "dca"
               ? ["TIR anual", pct(sim.irr), trendClass(sim.irr)]
               : ["Rent./vol.", num(sim.stats.ratio), ""],

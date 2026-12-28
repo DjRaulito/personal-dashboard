@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { clsx } from "clsx";
 import { RISK_LABELS, RISK_PERIODS, type RiskByPeriod, type RiskPeriod } from "@/lib/investments/risk";
+import { TileTitle } from "@/components/ui";
 import { trendClass } from "@/lib/trend";
 import { DataTable } from "@/components/kit/data-table";
 import { Segmented } from "@/components/kit/segmented";
@@ -136,9 +137,9 @@ export function AssetRisk({ assetId }: { assetId: string }) {
   ];
 
   return (
-    <section aria-label="Rentabilidad y riesgo" className="bg-surface-2 rounded-inner flex flex-col gap-3 p-4">
+    <section aria-label="Rentabilidad y riesgo" className="tile flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold">Rentabilidad y riesgo</h3>
+        <TileTitle>Rentabilidad y riesgo</TileTitle>
         <PeriodTabs value={period} onChange={setPeriod} />
       </div>
       {!current ? (
