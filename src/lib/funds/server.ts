@@ -205,14 +205,52 @@ async function toEur(points: Point[], currency: string | null): Promise<Point[]>
   return points.map((p) => ({ date: p.date, value: p.value * factor * (valueOn(fx, p.date) ?? fx[0].value) }));
 }
 
-/** Morningstar (fondos) y, si no, Yahoo (ETFs; mejor en una bolsa en euros). */
-export async function resolveIsin(isin: string, today: string): Promise<Resolved | null> {
+/** Cotización que ya funciona en tus posiciones para ese ISIN (null si no lo tienes). */
+async function symbolFromPositions(supabase: Supabase, isin: string) {
+  const { data } = await supabase
+    .from("assets")
+    .select("name, price_symbol")
+    .eq("isin", isin)
+    .eq("price_source", "yahoo")
+    .not("price_symbol", "is", null)
+    .limit(1);
+  const a = data?.[0];
+  return a?.price_symbol ? { symbol: a.price_symbol, name: a.name } : null;
+}
+
+/**
+ * Lo que ya usan tus posiciones; si no, Morningstar (fondos) y, si no, Yahoo (ETFs; mejor en una
+ * bolsa en euros). `searchDown`: el buscador de Morningstar no respondió, así que puede existir.
+ */
+async function resolveIsin(
+  supabase: Supabase,
+  isin: string,
+  today: string,
+): Promise<{ found: Resolved | null; searchDown: boolean }> {
   const from = addDays(today, -5 * 366 - 30);
-  const ms = await morningstarSearch(isin).catch(() => []);
+  const known = await symbolFromPositions(supabase, isin);
+  if (known) {
+    try {
+      const { currency, points } = await closesFor(known.symbol, from, today);
+      if (fresh(points, today)) {
+        const cur = currency ?? "EUR";
+        return { found: { ...known, currency: cur, points: await toEur(points, cur) }, searchDown: false };
+      }
+    } catch {
+      // buscarlo por ISIN
+    }
+  }
+  let searchDown = false;
+  const ms = await morningstarSearch(isin).catch(() => {
+    searchDown = true;
+    return [];
+  });
   for (const hit of ms.slice(0, 2)) {
     try {
       const { points } = await morningstarDailyCloses(hit.id, from, today);
-      if (fresh(points, today)) return { symbol: `${MS_PREFIX}${hit.id}`, name: hit.name, currency: "EUR", points };
+      if (fresh(points, today)) {
+        return { found: { symbol: `${MS_PREFIX}${hit.id}`, name: hit.name, currency: "EUR", points }, searchDown };
+      }
     } catch {
       // probar el siguiente
     }
@@ -229,14 +267,41 @@ export async function resolveIsin(isin: string, today: string): Promise<Resolved
       const { currency, points } = await yahooDailyCloses(q.symbol, from, today, true);
       if (!fresh(points, today)) continue;
       const found = { symbol: q.symbol, name: q.name, currency: currency ?? "EUR", points };
-      if (found.currency === "EUR") return found;
+      if (found.currency === "EUR") return { found, searchDown };
       fallback ??= found;
     } catch {
       // probar el siguiente
     }
   }
-  if (fallback) return { ...fallback, points: await toEur(fallback.points, fallback.currency) };
-  return null;
+  if (fallback) {
+    return { found: { ...fallback, points: await toEur(fallback.points, fallback.currency) }, searchDown };
+  }
+  return { found: null, searchDown };
+}
+
+/** Pone a un fondo el código de Morningstar que has pegado, si tiene valores recientes. */
+export async function linkMorningstar(
+  supabase: Supabase,
+  id: string,
+  code: string,
+  name: string | null,
+): Promise<boolean> {
+  const today = fundsToday();
+  const { points } = await morningstarDailyCloses(code, addDays(today, -30), today);
+  if (!fresh(points, today)) return false;
+  const { error } = await supabase
+    .from("funds")
+    .update({
+      price_symbol: `${MS_PREFIX}${code}`,
+      currency: "EUR",
+      status: "pendiente",
+      status_detail: "",
+      ...(name && { name, distributing: looksDistributing(name) }),
+    })
+    .eq("id", id);
+  if (error) throw new Error("No se pudo guardar");
+  await refreshFunds(supabase, { budgetMs: 25_000, ids: [id] });
+  return true;
 }
 
 interface FundRow {
@@ -256,13 +321,15 @@ async function refreshOne(supabase: Supabase, f: FundRow, today: string): Promis
     let points: Point[];
     const patch: Record<string, unknown> = {};
     if (!symbol) {
-      const found = await resolveIsin(f.isin, today);
+      const { found, searchDown } = await resolveIsin(supabase, f.isin, today);
       if (!found) {
         await supabase
           .from("funds")
           .update({
             status: "no_encontrado",
-            status_detail: "No aparece en Morningstar ni en Yahoo con ese ISIN.",
+            status_detail: searchDown
+              ? "No está en Yahoo y el buscador de Morningstar no responde. Pega abajo su enlace de Morningstar."
+              : "No aparece en Morningstar ni en Yahoo con ese ISIN. Si lo ves en Morningstar, pega abajo su enlace.",
             refreshed_at: now,
           })
           .eq("id", f.id);
@@ -280,7 +347,6 @@ async function refreshOne(supabase: Supabase, f: FundRow, today: string): Promis
         category: details?.category?.slice(0, 120) ?? null,
         distributing: looksDistributing(name || ""),
       });
-      if (found.currency !== "EUR" && !symbol.startsWith(MS_PREFIX)) points = await toEur(points, found.currency);
     } else {
       const res = await closesFor(symbol, addDays(today, -5 * 366 - 30), today);
       points = symbol.startsWith(MS_PREFIX) ? res.points : await toEur(res.points, res.currency);

@@ -30,7 +30,20 @@ export async function morningstarSearch(isin: string): Promise<{ id: string; nam
     },
   );
   if (!res.ok) throw new Error(`Morningstar ${res.status}`);
-  return parseMorningstarSearch(await res.text());
+  const text = await res.text();
+  // Desde que rehicieron la web, el buscador antiguo devuelve la portada con un 200
+  if (/^\s*<(!doctype|html)/i.test(text)) throw new Error("El buscador de Morningstar no responde");
+  return parseMorningstarSearch(text);
+}
+
+/** Código de Morningstar (0P0000OMT9, F0GBR04NQN) dentro de un enlace a la ficha del fondo o suelto. */
+export function morningstarIdFrom(input: string): string | null {
+  const text = input.toUpperCase();
+  return (
+    /(?<![0-9A-Z])0P[0-9A-Z]{8}(?![0-9A-Z])/.exec(text)?.[0] ??
+    /(?<![0-9A-Z])F(?=[A-Z]*\d)[0-9A-Z]{9}(?![0-9A-Z])/.exec(text)?.[0] ??
+    null
+  );
 }
 
 const screenerSchema = z.object({

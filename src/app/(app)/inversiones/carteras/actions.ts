@@ -8,6 +8,7 @@ import { FUND_PERIODS, type Point } from "@/lib/funds/metrics";
 import {
   loadCatalog,
   loadHistories,
+  linkMorningstar,
   loadTypes,
   refreshFunds,
   type CatalogFund,
@@ -15,7 +16,7 @@ import {
 } from "@/lib/funds/server";
 import { BENCHMARK_PROXIES, proposeBenchmark, type ProxyKey } from "@/lib/funds/benchmark";
 import { TYPE_COLORS, typeFromCategory } from "@/lib/funds/types";
-import { morningstarFind } from "@/lib/investments/morningstar";
+import { morningstarFind, morningstarIdFrom } from "@/lib/investments/morningstar";
 import { createClient } from "@/lib/supabase/server";
 
 async function session() {
@@ -195,6 +196,25 @@ export async function retryFundAction(id: string): Promise<ActionResult> {
     .update({ price_symbol: null, status: "pendiente", status_detail: "", refreshed_at: null })
     .eq("id", uuid.parse(id));
   await refreshFunds(supabase, { budgetMs: 25_000, ids: [id] });
+  refresh();
+  return { ok: true };
+}
+
+/** Precios desde la ficha de Morningstar que has pegado (para los que no salen por ISIN). */
+export async function linkMorningstarAction(id: string, link: string, name: string): Promise<ActionResult> {
+  const { supabase } = await session();
+  const code = morningstarIdFrom(z.string().max(500).parse(link));
+  if (!code) {
+    return { ok: false, message: "En ese enlace no hay un código de Morningstar (empieza por 0P o por F)." };
+  }
+  const cleanName = z.string().trim().max(200).parse(name) || null;
+  try {
+    if (!(await linkMorningstar(supabase, uuid.parse(id), code, cleanName))) {
+      return { ok: false, message: `Morningstar no da valores recientes para ${code}.` };
+    }
+  } catch {
+    return { ok: false, message: `No se pudieron leer los precios de ${code} en Morningstar.` };
+  }
   refresh();
   return { ok: true };
 }

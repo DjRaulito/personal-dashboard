@@ -6,9 +6,11 @@ import { clsx } from "clsx";
 import {
   addFundsAction,
   deleteFundAction,
+  linkMorningstarAction,
   retryFundAction,
   updateFundAction,
 } from "@/app/(app)/inversiones/carteras/actions";
+import { notify } from "@/components/kit/feedback";
 import { Sheet } from "@/components/sheet";
 import { buttonClass, Field, inputClass } from "@/components/ui";
 import { isValidIsin } from "@/lib/funds/isin";
@@ -148,6 +150,53 @@ export function AddFundSheet({
   );
 }
 
+/** Para un fondo que no sale por ISIN: pegar el enlace de su ficha de Morningstar. */
+function MorningstarLink({ fund, onDone }: { fund: CatalogFund; onDone: () => void }) {
+  const unnamed = fund.name === fund.isin;
+  const [link, setLink] = useState("");
+  const [name, setName] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  return (
+    <form
+      className="bg-surface-2 rounded-inner flex flex-col gap-3 p-3.5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        start(async () => {
+          const r = await linkMorningstarAction(fund.id, link, name);
+          if (!r.ok) return setError(r.message ?? "No se pudo guardar.");
+          notify("Fondo encontrado", { type: "success" });
+          onDone();
+        });
+      }}
+    >
+      <Field label="Enlace de Morningstar" error={error ?? undefined}>
+        <input
+          className={inputClass}
+          value={link}
+          onChange={(e) => setLink(e.target.value)}
+          placeholder="https://global.morningstar.com/…"
+          maxLength={500}
+          autoComplete="off"
+          spellCheck={false}
+          required
+        />
+      </Field>
+      {unnamed && (
+        <Field label="Nombre del fondo">
+          <input className={inputClass} value={name} onChange={(e) => setName(e.target.value)} maxLength={200} />
+        </Field>
+      )}
+      <p className="text-muted text-xs">
+        Abre la ficha del fondo en Morningstar y copia su dirección. Comprueba que sea la misma clase: {fund.isin}.
+      </p>
+      <button type="submit" className={clsx(buttonClass.primary, "self-start")} disabled={pending}>
+        {pending ? "Comprobando…" : "Usar este enlace"}
+      </button>
+    </form>
+  );
+}
+
 /** Ficha de un fondo: métricas de todos los periodos y edición. */
 export function FundSheet({
   fund,
@@ -200,6 +249,10 @@ export function FundSheet({
           </p>
           {fund.statusDetail && <p className="text-attention mt-2 text-sm">! {fund.statusDetail}</p>}
         </div>
+
+        {(fund.status === "no_encontrado" || fund.status === "error") && (
+          <MorningstarLink fund={fund} onDone={onClose} />
+        )}
 
         <TableScroll>
           <THead>
