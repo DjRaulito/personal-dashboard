@@ -1,5 +1,5 @@
-import { niceScale, toPercent } from "@/lib/finance/chart-scale";
-import { formatCentsCompact } from "@/lib/finance/money";
+import { ChartFrame } from "@/components/kit/chart-frame";
+import { axisLabels, axisMarks, axisNumber, niceScale, toPercent } from "@/lib/finance/chart-scale";
 import { day, eur, month } from "./format";
 import { ChartScrub } from "@/components/kit/chart-scrub";
 
@@ -47,101 +47,87 @@ export function CompareChart({ points, showInvested }: { points: ComparePoint[];
           </span>
         )}
       </figcaption>
-      <div className="flex gap-2">
-        <div
+      <ChartFrame
+        marks={axisMarks(scale, axisLabels(scale.ticks, { unit: "€" }))}
+        last={{ at: y(last.value), label: axisNumber(last.value, 0, "€") }}
+        guide={false}
+        footer={
+          <>
+            <span>{month(data[0].date)}</span>
+            <span>{month(last.date)}</span>
+          </>
+        }
+      >
+        <svg
           aria-hidden="true"
-          className="text-muted relative w-12 shrink-0 text-right text-[11px] whitespace-nowrap tabular-nums"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          className="absolute inset-0 h-full w-full overflow-visible"
         >
-          {scale.ticks.map((t) => (
-            <span key={t} className="absolute right-0 -translate-y-1/2" style={{ top: `${y(t)}%` }}>
-              {formatCentsCompact(t * 100)}
-            </span>
-          ))}
-        </div>
-        <div className="relative h-48 flex-1 sm:h-56">
-          {scale.ticks.map((t) => (
-            <span
-              key={t}
-              aria-hidden="true"
-              className="bg-border absolute inset-x-0 h-px"
-              style={{ top: `${y(t)}%` }}
-            />
-          ))}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            className="absolute inset-0 h-full w-full overflow-visible"
-          >
-            {showInvested && (
-              <path
-                d={line((p) => p.invested)}
-                fill="none"
-                stroke="var(--text-muted)"
-                strokeWidth="1.5"
-                vectorEffect="non-scaling-stroke"
-              />
-            )}
-            {hasBench && (
-              <path
-                d={line((p) => p.bench)}
-                fill="none"
-                stroke="var(--content)"
-                strokeWidth="2"
-                strokeDasharray="5 4"
-                strokeLinejoin="round"
-                vectorEffect="non-scaling-stroke"
-              />
-            )}
+          {showInvested && (
             <path
-              d={line((p) => p.value)}
+              d={line((p) => p.invested)}
               fill="none"
-              stroke="var(--finance)"
-              strokeWidth="3"
-              strokeLinecap="round"
+              stroke="var(--text-muted)"
+              strokeWidth="1.5"
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
+          {hasBench && (
+            <path
+              d={line((p) => p.bench)}
+              fill="none"
+              stroke="var(--content)"
+              strokeWidth="2"
+              strokeDasharray="5 4"
               strokeLinejoin="round"
               vectorEffect="non-scaling-stroke"
             />
-          </svg>
-          <span
-            aria-hidden="true"
-            className="bg-finance border-surface absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2"
-            style={{ left: "100%", top: `${y(last.value)}%` }}
+          )}
+          <path
+            d={line((p) => p.value)}
+            fill="none"
+            stroke="var(--finance)"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
           />
-          <ChartScrub
-            label="Tu cartera frente al MSCI World por día"
-            texts={hover.map(
-              (p) =>
-                `${day(p.date)}: tu cartera ${eur(p.value)}${p.bench != null ? `, MSCI World ${eur(p.bench)}` : ""}${showInvested ? `, aportado ${eur(p.invested)}` : ""}`,
-            )}
-            tips={hover.map((p) => (
-              <>
-                <p className="font-semibold">{day(p.date)}</p>
-                <p className="mt-1 flex justify-between gap-3">
-                  <span>Tu cartera</span>
-                  <span className="tabular-nums">{eur(p.value)}</span>
+        </svg>
+        <span
+          aria-hidden="true"
+          className="bg-finance border-surface absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2"
+          style={{ left: "100%", top: `${y(last.value)}%` }}
+        />
+        <ChartScrub
+          label="Tu cartera frente al MSCI World por día"
+          texts={hover.map(
+            (p) =>
+              `${day(p.date)}: tu cartera ${eur(p.value)}${p.bench != null ? `, MSCI World ${eur(p.bench)}` : ""}${showInvested ? `, aportado ${eur(p.invested)}` : ""}`,
+          )}
+          tips={hover.map((p) => (
+            <>
+              <p className="font-semibold">{day(p.date)}</p>
+              <p className="mt-1 flex justify-between gap-3">
+                <span>Tu cartera</span>
+                <span className="tabular-nums">{eur(p.value)}</span>
+              </p>
+              {p.bench != null && (
+                <p className="flex justify-between gap-3">
+                  <span>MSCI World</span>
+                  <span className="tabular-nums">{eur(p.bench)}</span>
                 </p>
-                {p.bench != null && (
-                  <p className="flex justify-between gap-3">
-                    <span>MSCI World</span>
-                    <span className="tabular-nums">{eur(p.bench)}</span>
-                  </p>
-                )}
-                {showInvested && (
-                  <p className="text-muted flex justify-between gap-3">
-                    <span>Aportado</span>
-                    <span className="tabular-nums">{eur(p.invested)}</span>
-                  </p>
-                )}
-              </>
-            ))}
-          />
-        </div>
-      </div>
-      <div aria-hidden="true" className="text-muted mt-2 ml-14 flex justify-between text-[11px]">
-        <span>{month(data[0].date)}</span>
-        <span>{month(last.date)}</span>
-      </div>
+              )}
+              {showInvested && (
+                <p className="text-muted flex justify-between gap-3">
+                  <span>Aportado</span>
+                  <span className="tabular-nums">{eur(p.invested)}</span>
+                </p>
+              )}
+            </>
+          ))}
+        />
+      </ChartFrame>
     </figure>
   );
 }

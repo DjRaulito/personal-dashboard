@@ -1,5 +1,6 @@
+import { ChartFrame } from "@/components/kit/chart-frame";
 import { clsx } from "clsx";
-import { niceScale, toPercent } from "@/lib/finance/chart-scale";
+import { axisDecimals, axisLabels, axisMarks, axisNumber, niceScale, toPercent } from "@/lib/finance/chart-scale";
 import { formatPrice } from "@/lib/tasks/fund";
 import { ChartScrub } from "@/components/kit/chart-scrub";
 
@@ -53,77 +54,64 @@ export function PriceChart({
           </span>
         ))}
       </figcaption>
-      <div className="flex gap-2">
-        <div
-          aria-hidden="true"
-          className="text-muted relative w-14 shrink-0 text-right text-[11px] whitespace-nowrap tabular-nums"
-        >
-          {scale.ticks.map((t) => (
-            <span key={`l${t}`} className="absolute right-0 -translate-y-1/2" style={{ top: `${y(t)}%` }}>
-              {fmt(t)}
-            </span>
-          ))}
-        </div>
-        <div className="relative h-56 flex-1">
-          {scale.ticks.map((t) => (
-            <span
-              key={`g${t}`}
-              aria-hidden="true"
-              className="bg-border absolute inset-x-0 h-px"
-              style={{ top: `${y(t)}%` }}
-            />
-          ))}
-          {levels.map((l) => (
-            <span
-              key={l.label}
-              aria-hidden="true"
-              className={clsx("absolute inset-x-0 border-t-2 border-dashed opacity-80", l.tone)}
-              style={{ top: `${y(l.value)}%` }}
-            />
-          ))}
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            className="absolute inset-0 h-full w-full overflow-visible"
-          >
-            <defs>
-              <linearGradient id="task-price" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0" stopColor="var(--finance)" stopOpacity="0.25" />
-                <stop offset="1" stopColor="var(--finance)" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            <path d={area} fill="url(#task-price)" />
-            <path
-              d={line}
-              fill="none"
-              stroke="var(--finance)"
-              strokeWidth="2.5"
-              strokeLinejoin="round"
-              vectorEffect="non-scaling-stroke"
-            />
-          </svg>
+      <ChartFrame
+        marks={axisMarks(scale, axisLabels(scale.ticks, { min: 2 }))}
+        last={{ at: y(last.value), label: axisNumber(last.value, axisDecimals(scale.ticks, 2)) }}
+        guide={false}
+        height={224}
+        footer={
+          <>
+            <span>{fmtDate(data[0].date, { month: "short", year: "numeric" })}</span>
+            <span>{fmtDate(last.date, { day: "numeric", month: "short" })}</span>
+          </>
+        }
+      >
+        {levels.map((l) => (
           <span
+            key={l.label}
             aria-hidden="true"
-            className="bg-finance border-surface absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2"
-            style={{ left: "100%", top: `${y(last.value)}%` }}
+            className={clsx("absolute inset-x-0 border-t-2 border-dashed opacity-80", l.tone)}
+            style={{ top: `${y(l.value)}%` }}
           />
-          <ChartScrub
-            label="Precio por día"
-            texts={hover.map((p) => `${fmtDate(p.date, { dateStyle: "long" })}: ${fmt(p.value)}`)}
-            tips={hover.map((p) => (
-              <>
-                <p className="font-semibold">{fmtDate(p.date, { dateStyle: "long" })}</p>
-                <p className="mt-1 tabular-nums">{fmt(p.value)}</p>
-              </>
-            ))}
+        ))}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="none"
+          className="absolute inset-0 h-full w-full overflow-visible"
+        >
+          <defs>
+            <linearGradient id="task-price" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="var(--finance)" stopOpacity="0.25" />
+              <stop offset="1" stopColor="var(--finance)" stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          <path d={area} fill="url(#task-price)" />
+          <path
+            d={line}
+            fill="none"
+            stroke="var(--finance)"
+            strokeWidth="2.5"
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
           />
-        </div>
-      </div>
-      <div aria-hidden="true" className="text-muted mt-2 ml-16 flex justify-between text-[11px]">
-        <span>{fmtDate(data[0].date, { month: "short", year: "numeric" })}</span>
-        <span>{fmtDate(last.date, { day: "numeric", month: "short" })}</span>
-      </div>
+        </svg>
+        <span
+          aria-hidden="true"
+          className="bg-finance border-surface absolute h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2"
+          style={{ left: "100%", top: `${y(last.value)}%` }}
+        />
+        <ChartScrub
+          label="Precio por día"
+          texts={hover.map((p) => `${fmtDate(p.date, { dateStyle: "long" })}: ${fmt(p.value)}`)}
+          tips={hover.map((p) => (
+            <>
+              <p className="font-semibold">{fmtDate(p.date, { dateStyle: "long" })}</p>
+              <p className="mt-1 tabular-nums">{fmt(p.value)}</p>
+            </>
+          ))}
+        />
+      </ChartFrame>
     </figure>
   );
 }

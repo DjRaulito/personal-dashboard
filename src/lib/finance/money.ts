@@ -11,16 +11,10 @@ export function formatCents(cents: number, currency = "EUR", opts: { signed?: bo
   return formatted.replace(/\s/g, "\u00a0");
 }
 
-/** Versión compacta para ejes y tarjetas: 12 300 € -> "12,3 mil €". */
-export function formatCentsCompact(cents: number, currency = "EUR"): string {
-  return new Intl.NumberFormat(APP_LOCALE, {
-    style: "currency",
-    currency,
-    notation: "compact",
-    maximumFractionDigits: 1,
-  })
-    .format(cents / 100)
-    .replace(/\s/g, "\u00a0");
+/** Símbolo de una moneda para los ejes: "EUR" -> "€". */
+export function currencySign(currency: string): string {
+  const parts = new Intl.NumberFormat(APP_LOCALE, { style: "currency", currency }).formatToParts(0);
+  return parts.find((p) => p.type === "currency")?.value ?? currency;
 }
 
 /** Euros a céntimos, redondeando la mitad lejos de cero (evita 12.345 * 100 = 1234.4999…). */
